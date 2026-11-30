@@ -55,6 +55,8 @@ section>h2{font-size:clamp(1.35rem,2.5vw,1.75rem);line-height:1.35;margin-bottom
 body.topic-mode[data-topic="menu"] #topics{display:block}
 @media(max-width:620px){.topic-menu{grid-template-columns:1fr}.topic-menu button{min-height:90px}}
 body.topic-mode[data-topic="plan"] #lessonOverview,body.topic-mode[data-topic="plan"] .lesson-map-actions,body.topic-mode[data-topic="plan"] #stageContent .mission-quest{display:none}body.topic-mode[data-topic="plan"].show-overview #lessonOverview{display:grid}body.topic-mode[data-topic="plan"].show-overview .lesson-map-actions{display:flex}body.topic-mode[data-topic="plan"] #idea>p:first-of-type{display:none}body.topic-mode[data-topic="plan"] #stageContent{scroll-margin-top:90px}body.audio-stage-link #saveStage,body.audio-stage-link #nextStage{display:none}#filmPlanQuick{background:#e5f8ef;border:2px solid #80cdb0;border-radius:18px;padding:15px 20px;margin:16px 0}#filmPlanQuick a{display:inline-block;background:#067c75;color:#fff;border-radius:11px;padding:11px 17px;font-weight:850;text-decoration:none}#filmPlanQuick p{margin:5px 0 13px}
+.workroom{grid-column:1/-1;background:#f0f8ff;border:2px solid #a7d5ec;border-radius:18px;padding:18px;margin:16px 0}.workroom h3{margin-top:0!important}.workroom h4{color:#145675;font-size:1.1rem}.workroom-entry{background:#fff;border:1px solid #ccdfeb;border-radius:13px;padding:12px;margin:10px 0}.workroom-entry .fields{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.workroom-entry label{font-weight:650}.workroom-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:15px 0}.workroom-controls select{width:auto;max-width:100%;min-width:190px}.workroom-note{font-size:.91rem;color:#315b70}#filmPrintSheet{display:none}@media print{@page{size:A4;margin:14mm}body.print-film{background:#fff;color:#111;font:11pt/1.5 'Noto Sans TC',sans-serif}body.print-film>main{display:none!important}body.print-film #filmPrintSheet{display:block!important;padding:0;margin:0}#filmPrintSheet h1{font-size:19pt;color:#111}#filmPrintSheet h2{font-size:13pt;margin:14px 0 6px;color:#111}#filmPrintSheet table{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere}#filmPrintSheet th,#filmPrintSheet td{border:1px solid #555;padding:5px 6px;text-align:left;vertical-align:top}#filmPrintSheet tr{break-inside:avoid}#filmPrintSheet p{white-space:pre-wrap;overflow-wrap:anywhere}}
+#stageContent textarea[data-id="fullScript"]{min-height:260px}
 body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,body.stage-quest-mode #idea>details,body.stage-quest-mode #idea>p:first-of-type,body.stage-quest-mode #valueGuide,body.stage-quest-mode #idea>.row,body.stage-quest-mode #compiledPanel{display:none}body.stage-quest-mode.show-overview #lessonOverview,body.stage-quest-mode.show-overview .lesson-map-actions{display:flex}body.stage-quest-mode.show-overview #lessonOverview{display:grid}body.stage-quest-mode #stageContent{padding:0;border:0;background:transparent}#previewAllLessons{background:#fff;color:#17607e;font-size:.92rem;padding:9px 13px;margin:10px 0;border:1px solid #a0cbdc}body.topic-mode[data-topic="audio"] #previewAllLessons{display:none}
 .sound-quest{background:linear-gradient(145deg,#eaf7ff,#f7efff);border:2px solid #99c7ee;border-radius:24px;padding:clamp(17px,3vw,28px);margin:15px 0}.sound-hero{display:flex;gap:14px;align-items:center}.sound-hero .sound-mascot{font-size:3.6rem;line-height:1}.sound-hero h3{font-size:1.5rem!important;margin:0!important;color:#194e83!important}.sound-pips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.sound-pips button{flex:1;min-width:90px;background:#fff;color:#215a79;border:2px solid #b9d8e9;padding:10px 6px}.sound-pips button.active{background:#185b93;color:white;border-color:#185b93}.sound-pips button.won{background:#fff0b7;color:#754d05;border-color:#e6b943}.sound-task{background:white;border-radius:18px;padding:clamp(16px,3vw,25px);box-shadow:0 8px 25px #235f8a14}.sound-task h4{font-size:1.25rem;color:#1b5278;margin:7px 0}.sound-task .options{display:grid;gap:9px}.sound-task .options button{background:#f5faff;color:#164965;border:1px solid #a9c9df;text-align:left}.sound-task .options button[aria-pressed="true"]{border:3px solid #0a8391;background:#e5faf6}.sound-cta{width:100%;font-size:1.13rem;background:#0c817f;padding:15px;margin-top:12px}.sound-feedback{min-height:28px;font-weight:800;color:#225a77}.sound-nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.sound-nav button{flex:1}.sound-prize{background:#fff5ce;border:2px solid #e9c867;border-radius:15px;padding:13px;margin:14px 0;font-weight:800}.sound-sources{margin-top:16px}.sound-sources summary{color:#205d7c}body.topic-mode[data-topic="audio"] #lessonOverview,body.topic-mode[data-topic="audio"] .lesson-map-actions,body.topic-mode[data-topic="audio"] #valueGuide,body.topic-mode[data-topic="audio"] #saveStage,body.topic-mode[data-topic="audio"] #compilePlan,body.topic-mode[data-topic="audio"] #exportPlan,body.topic-mode[data-topic="audio"] #compiledPanel{display:none}body.topic-mode[data-topic="audio"] #stageContent{padding:0;border:0;background:transparent}body.topic-mode[data-topic="audio"] #status{font-size:.9rem}
 </style>
@@ -74,7 +76,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <h2>📚 今天想學哪一個主題？</h2>
 <p>從第一張「主題企畫」卡片開始，依序完成組員與分工、影片主題、完整劇本、分鏡秒數與拍攝計畫。聲音維持獨立教學。<small>（v17.57）</small></p>
 <div class="topic-menu" id="topicMenu">
-<button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>先填組員與分工、選影片主題，再寫完整劇本、預估每個畫面的時間</span></button>
+<button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>組員分工、影片主題、完整劇本、角色台詞、逐鏡秒數與可列印工作單</span></button>
 <a href="film-audio.html" class="audio-link" style="display:block;background:#fff;color:#17445b;border:2px solid #c6dfe8;border-radius:12px;padding:17px 19px;text-decoration:none;font-size:1.13rem;font-weight:800">🎧 聲音與音效教室（獨立單元）<span style="display:block;font-size:.85rem;font-weight:500">錄音、版權、免費音檔及 Canva 聲音操作</span></a>
 <button type="button" data-topic-choice="concepts">🎞️ ③ 多媒體概念四關<span>解析度、時間軸、影像與著作權基礎</span></button>
 <button type="button" data-topic-choice="ai">🤖 ④ AI 創作先修六關<span>了解 AI、查證、創意發想與安全使用</span></button>
@@ -184,6 +186,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <p class="hint" id="storyTimelineExample">先在上方選擇主題，這裡會顯示相對應的五段式故事示範。</p>
 </section>
 </main>
+<article id="filmPrintSheet" aria-label="微電影劇本與分工列印表"></article>
 <script src="../11601/config.js">
 </script>
 <script src="firebase-config.js"></script>
@@ -307,6 +310,54 @@ const done=i=>Number(window.STORE?.level?.('filmPrep','FP'+(i+1))?.stars||0)>0;
 const aiEarned=i=>Number(window.STORE?.level?.('filmPrep','FP_AI'+(i+1))?.stars||0)>0;
 const aiReady=()=>aiLessons.every((_,i)=>aiEarned(i));
 const saved=()=>{try{localStorage.setItem(key(),JSON.stringify(draft));}catch(e){}};
+// 分場劇本、角色台詞、幕後任務沿用同一份學生企畫草稿。
+const filmWorkSets=[
+ {key:'castRoles',title:'🎭 角色與演出者',intro:'角色可以是演員、旁白或受訪者；每人知道自己在哪一場出現。',add:'新增角色',fields:[['character','角色名稱','例如：小華'],['actor','演出組員','例如：王同學'],['scene','出場場次','例如：第一幕、第三幕'],['description','角色設定／工作','例如：發現問題、提出建議']]},
+ {key:'dialogueLines',title:'📝 分場台詞與動作',intro:'依劇本順序加入台詞。沒有對白的畫面，也可以填「無台詞」並描述動作。',add:'新增台詞／動作',fields:[['scene','場次／畫面','例如：第一幕・教室'],['character','說話角色','例如：小華／旁白'],['line','台詞或旁白','例如：教室怎麼還亮著燈？'],['action','動作與鏡頭提示','例如：走進教室，鏡頭切換開關特寫']]},
+ {key:'crewTasks',title:'🎬 幕後拍攝與製作分工',intro:'每項工作寫清楚負責人與要交付的成果，完成後自行勾選。',add:'新增工作',fields:[['member','負責組員','例如：陳同學'],['role','職務','例如：導演、攝影、道具、剪輯'],['task','具體工作','例如：拍攝第一幕，整理三段影片'],['due','預計完成時間','例如：週三放學前']]}
+];
+function renderFilmWorkroom(parent){
+ const shell=document.createElement('div');shell.className='workroom';shell.innerHTML='<h3>🎭 劇本與小組分工工作室</h3><p class="workroom-note">先寫完整劇本，再把角色、台詞和幕後工作逐一分配。資料會隨輸入自動暫存；可為全組或單一組員列印 A4 工作單。</p>';
+ for(const spec of filmWorkSets){
+  if(!Array.isArray(draft[spec.key]))draft[spec.key]=[];
+  const block=document.createElement('div');const head=document.createElement('h4');head.textContent=spec.title;const intro=document.createElement('p');intro.className='workroom-note';intro.textContent=spec.intro;block.append(head,intro);
+  const entries=document.createElement('div');block.append(entries);
+  const repaint=()=>{entries.replaceChildren();draft[spec.key].forEach((record,index)=>{
+   const card=document.createElement('div');card.className='workroom-entry';const title=document.createElement('strong');title.textContent='第 '+(index+1)+' 筆';card.append(title);
+   const grid=document.createElement('div');grid.className='fields';spec.fields.forEach(([id,label,placeholder])=>{
+    const wrap=document.createElement('label');wrap.textContent=label;const field=(id==='line'||id==='action'||id==='task'||id==='description')?document.createElement('textarea'):document.createElement('input');if(field.tagName==='INPUT')field.type='text';field.placeholder=placeholder;field.value=record[id]||'';field.oninput=()=>{record[id]=field.value;saved();refreshPrintMemberOptions();};wrap.append(field);grid.append(wrap);
+   });card.append(grid);
+   if(spec.key==='crewTasks'){const check=document.createElement('label');check.className='material-check';const box=document.createElement('input');box.type='checkbox';box.checked=!!record.done;box.onchange=()=>{record.done=box.checked;saved()};check.append(box,document.createTextNode('這項任務已完成'));card.append(check);}
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='移除這筆';remove.onclick=()=>{draft[spec.key].splice(index,1);saved();repaint();refreshPrintMemberOptions()};card.append(remove);entries.append(card);
+  });};
+  const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='＋ '+spec.add;add.onclick=()=>{draft[spec.key].push({});saved();repaint()};block.append(add);repaint();shell.append(block);
+ }
+ const controls=document.createElement('div');controls.className='workroom-controls';const label=document.createElement('label');label.textContent='列印範圍';const memberSelect=document.createElement('select');memberSelect.id='printFilmMember';label.append(memberSelect);
+ const printButton=document.createElement('button');printButton.type='button';printButton.textContent='🖨️ 下載／列印 A4 劇本與工作單';printButton.onclick=()=>printFilmWorkroom(memberSelect.value);controls.append(label,printButton);shell.append(controls);
+ const note=document.createElement('p');note.className='workroom-note';note.textContent='列印視窗可選「另存為 PDF」，也可以直接列印紙本。個人版只顯示與該組員相關的角色、台詞及幕後工作；全組版保留完整劇本。';shell.append(note);parent.append(shell);
+ refreshPrintMemberOptions();
+}
+function filmMemberNames(){
+ const names=String(draft.teamMembers||'').split(/[\n、，,；;]/).map(x=>x.trim()).filter(Boolean);
+ for(const key of ['castRoles','crewTasks'])for(const row of draft[key]||[]){const name=String(row.actor||row.member||'').trim();if(name&&!names.some(x=>x.includes(name)))names.push(name);}
+ return [...new Set(names)];
+}
+function refreshPrintMemberOptions(){const select=document.getElementById('printFilmMember');if(!select)return;const old=select.value;select.replaceChildren(new Option('全組完整劇本與工作單','all'));filmMemberNames().forEach(name=>select.append(new Option(name,name)));if([...select.options].some(x=>x.value===old))select.value=old;}
+function printFilmWorkroom(selected){
+ const sheet=document.getElementById('filmPrintSheet');sheet.replaceChildren();const addText=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;sheet.append(el);};
+ const table=(headers,records)=>{const el=document.createElement('table'),tr=document.createElement('tr');headers.forEach(x=>{const th=document.createElement('th');th.textContent=x;tr.append(th)});el.append(tr);records.forEach(record=>{const row=document.createElement('tr');record.forEach(value=>{const td=document.createElement('td');td.textContent=String(value??'');row.append(td)});el.append(row)});sheet.append(el);};
+ const match=name=>selected==='all'||String(name||'').trim()===selected||selected.includes(String(name||'').trim())&&!!String(name||'').trim();
+ addText('h1','🎬 微電影劇本與工作分配單');addText('p','片名：'+(draft.title||'尚未命名')+'｜主要主題：'+(draft.projectType||'未填')+'｜列印對象：'+(selected==='all'?'全組':selected));
+ addText('h2','小組名單與職務');addText('p',String(draft.teamMembers||'未填寫')+'\n'+String(draft.roles||''));
+ if(selected==='all'){addText('h2','完整影片劇本');addText('p',draft.fullScript||'尚未填寫');}
+ addText('h2','角色與演出任務');table(['角色','演出者','出場場次','角色設定'],(draft.castRoles||[]).filter(r=>match(r.actor)).map(r=>[r.character,r.actor,r.scene,r.description]));
+ const castNames=new Set((draft.castRoles||[]).filter(r=>match(r.actor)).map(r=>r.character));
+ addText('h2','分場台詞與動作');table(['場次','角色','台詞／旁白','動作與鏡頭'],(draft.dialogueLines||[]).filter(r=>selected==='all'||castNames.has(r.character)).map(r=>[r.scene,r.character,r.line,r.action]));
+ addText('h2','幕後工作清單');table(['負責人','職務','具體任務','期限','完成'],(draft.crewTasks||[]).filter(r=>match(r.member)).map(r=>[r.member,r.role,r.task,r.due,r.done?'☑':'□']));
+ if(selected==='all'){addText('h2','預估鏡頭時間');table(['鏡頭畫面','秒數'],(draft.shotTimingRows||[]).map(r=>[r.scene,r.seconds]));addText('p','合計：約 '+(draft.shotTimingRows||[]).reduce((s,r)=>s+(Number(r.seconds)||0),0)+' 秒，目標 280 秒。');}
+ document.body.classList.add('print-film');window.print();
+}
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-film'));
 const filled=v=>String(v||'').trim()||'〔待補充〕';
 function compileStoryPlan(){
  const topic=filled(draft.projectType),subtopic=filled(draft.subtopic),title=filled(draft.title);
@@ -325,6 +376,9 @@ function compileStoryPlan(){
   '影片將呈現「'+filled(draft.action)+'」，希望觀眾看見「'+value+'」。',
   '最後以「'+filled(draft.message)+'」作為故事的收束。','',
   '三、完整影片劇本',filled(draft.fullScript),'',
+  '角色與演出：',...(draft.castRoles||[]).map(r=>[r.character,r.actor,r.scene,r.description].filter(Boolean).join('｜')),
+  '分場台詞：',...(draft.dialogueLines||[]).map(r=>[r.scene,r.character,r.line,r.action].filter(Boolean).join('｜')),
+  '幕後工作分配：',...(draft.crewTasks||[]).map(r=>[r.member,r.role,r.task,r.due,r.done?'已完成':'未完成'].filter(Boolean).join('｜')),'',
   '四、逐鏡畫面與預估秒數（合計 '+(draft.shotTimingRows||[]).reduce((sum,r)=>sum+(Number(r.seconds)||0),0)+' 秒）',
   ...(draft.shotTimingRows||[]).map((r,i)=>(i+1)+'. '+filled(r.scene)+'｜'+(Number(r.seconds)||0)+' 秒'),'',
   '五、五段式分鏡與時間軸（參考總長約 280 秒）',
@@ -346,7 +400,7 @@ function compileStoryPlan(){
   '延伸到 280 秒的方式：'+filled(draft.extend),
   '最優先的下一步：'+filled(draft.next)
  ];
- return {version:1,updatedAt:Date.now(),title,projectType:topic,subtopic,value,fullScript:filled(draft.fullScript),shotTimingRows:draft.shotTimingRows||[],segments:segments.map(([label,time,detail])=>({label,time,detail:filled(detail)})),locations,storyText:lines.join('\n')};
+ return {version:1,updatedAt:Date.now(),title,projectType:topic,subtopic,value,fullScript:filled(draft.fullScript),castRoles:draft.castRoles||[],dialogueLines:draft.dialogueLines||[],crewTasks:draft.crewTasks||[],shotTimingRows:draft.shotTimingRows||[],segments:segments.map(([label,time,detail])=>({label,time,detail:filled(detail)})),locations,storyText:lines.join('\n')};
 }
 function showCompiled(plan){$('compiledPanel').hidden=false;$('compiledText').textContent=plan.storyText;$('compiledPanel').scrollIntoView({behavior:'smooth',block:'start'});}
 const previousCompiled=window.STORE?.level?.('filmPrep','FP_PLAN')?.extra?.compiledPlan||draft.compiledPlan;
@@ -751,6 +805,7 @@ function draw(){
      line.append(sceneLabel,timeLabel,remove);rows.append(line);
    });updateTotal();};
    const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='＋ 增加一個鏡頭';add.onclick=()=>{draft.shotTimingRows.push({scene:'',seconds:''});saved();paint()};timing.append(add);paint();fields.append(timing);
+   renderFilmWorkroom(fields);
  }
  if(materialBox)fields.append(materialBox);
  if(sceneBox)fields.append(sceneBox);
@@ -775,6 +830,7 @@ $('saveStage').onclick=()=>{
  if(current===1&&draft.locations.some((place,i)=>String(place).trim()&&String((draft.locationShots||[])[i]||'').trim().length<6)){$('status').textContent='🎥 請為第一站列出的每個地點安排至少一個鏡頭和秒數。';return;}
  if(current===1&&!(draft.shotTimingRows||[]).some(r=>String(r.scene||'').trim().length>=3&&Number(r.seconds)>0)){$('status').textContent='⏱️ 請至少列出一個具體鏡頭並填寫預估秒數。';return;}
  if(current===1&&String(draft.fullScript||'').trim().length<50){$('status').textContent='📝 完整劇本請至少寫 50 字，描述場景、人物、行動及對白或旁白。';const el=$('stageContent').querySelector('[data-id="fullScript"]');if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}return;}
+ if(current===1&&!(draft.crewTasks||[]).some(r=>String(r.member||'').trim()&&String(r.task||'').trim())){$('status').textContent='🎬 請在「幕後拍攝與製作分工」至少新增一筆有負責人和具體工作的任務。';return;}
  const missing=fields.find(([id,label,hint])=>String(draft[id]||'').trim().length<(['select','topicSelect'].includes(hint)?1:id==='title'?2:6));
  if(missing){$('status').textContent='✍️ 還差一步：「'+missing[1]+'」需要寫出自己的具體想法（至少 6 個字）。';
    const field=$('stageContent').querySelector('[data-id="'+missing[0]+'"]');if(field){field.focus();field.scrollIntoView({behavior:'smooth',block:'center'});}return;}

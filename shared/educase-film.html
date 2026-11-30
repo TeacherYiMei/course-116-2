@@ -143,7 +143,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 </section>
 <section id="idea">
 <h2>🌟 我的微電影企畫闖關｜五站累積五顆星</h2>
-<div id="filmPlanQuick"><b>✍️ 今天先編輯自己的影片企畫</b><p>先填主題、次主題、核心價值與片名；完成後可切換分鏡、拍攝及剪輯規劃。已寫過的草稿會保留。</p><a href="#stageContent" id="jumpFilmFields">直接前往企畫編輯區</a></div>
+<div id="filmPlanQuick"><b>✍️ 今天先編輯自己的影片企畫</b><p>先填組員名單、每人的拍攝分工，再決定主題、核心價值與片名；完成後可切換分鏡、拍攝及剪輯規劃。已寫過的草稿會保留。</p><a href="#stageContent" id="jumpFilmFields">直接前往企畫編輯區</a></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -211,6 +211,12 @@ const missions=[
  {title:'拍攝任務、同意與補鏡',fields:[['roles','小組要如何分工拍攝與整理素材？','例如：甲拍場景、乙訪問、丙錄旁白與整理檔案'],['list','列出至少三個一定要取得的鏡頭','例如：教室遠景、討論中景、動作特寫'],['consent','如果有人不想入鏡或不希望被公開，該怎麼做？','例如：事先詢問同意，改拍背影或不拍'],['backup','如果重要畫面無法拍到，可以用什麼替代鏡頭？','例如：改拍物品特寫、取得同意後補錄訪談或旁白']]},
  {title:'180 秒粗剪與補鏡討論',fields:[['rough','180 秒粗剪或預計剪輯中，各段想放什麼內容？','例如：開場 20 秒、現象 40 秒、行動 70 秒、成果 30 秒、片尾 20 秒'],['feedback','如果讓同學試看，你希望他們能說出什麼？最擔心哪裡看不懂？','例如：希望他們看懂節能行動，不要誤以為只是責備別人'],['missing','哪些畫面還缺少，會讓主題或核心價值不清楚？','例如：缺少行動前後的比較畫面'],['shotsPlan','列出至少三個要拍或補拍的鏡頭、景別與秒數','例如：空教室遠景 5 秒、關燈特寫 6 秒、訪談中景 12 秒'],['rolesPlan','誰負責拍攝或整理素材？預計何時完成？','例如：甲拍教室、乙錄訪談；週三完成'],['extend','如何把 180 秒粗剪延伸成 280 秒完整作品？','例如：增加觀察過程 30 秒、實際行動 45 秒、心得 25 秒'],['next','下一次要優先完成哪段？怎麼確認觀眾能看見核心價值？','例如：先拍實際行動，再請同學說出影片的主旨']]}
 ];
+// 組員和分工是企畫的起點；分工沿用原本的 roles 欄位，不建立重複資料。
+missions[0].title='組員、分工與影片主題';
+missions[0].fields.unshift(
+ ['teamMembers','必填｜組員名單（每位組員一行，建議註明座號與姓名）','例如：01 王小明\n02 陳小華'],
+ ['roles','必填｜影片拍攝分工（請寫出每位組員負責的工作）','例如：王小明：導演與分鏡；陳小華：攝影與整理素材；林小美：訪談與剪輯']
+);
 const concepts=[
  ['影片 1080p 與 30fps 各代表什麼？',['解析度與每秒畫格數','檔案大小與拍攝秒數','聲音音量與字幕數量'],0,'1080p 說明畫面解析度等級，30fps 代表每秒約 30 格畫面。'],
  ['要讓字幕只在某段鏡頭出現，該先確認什麼？',['字幕字型是否最漂亮','文字軌的開始與結束時間','影片檔名是否有中文'],1,'字幕是時間軸上的元素；要讓文字跟著正確鏡頭出現，必須對齊開始與結束。'],
@@ -308,6 +314,7 @@ function compileStoryPlan(){
  const locations=(draft.locations||[]).map((place,i)=>({place:String(place||'').trim(),shot:String((draft.locationShots||[])[i]||'').trim()})).filter(x=>x.place);
  const lines=[
   '🎬 '+title,'一、故事定位',
+  '組員名單：'+filled(draft.teamMembers),'拍攝分工：'+filled(draft.roles),
   '主要主題：'+topic,'次主題：'+subtopic,'核心價值：'+value,
   '目標觀眾與期待影響：'+filled(draft.audience),
   '影片想傳達的一句話：'+filled(draft.message),'目前素材：'+status,'',
@@ -732,6 +739,12 @@ function draw(){
 }
 $('saveStage').onclick=()=>{
  const m=missions[current], lesson=lessons[current];
+ if(!String(draft.teamMembers||'').trim()||!String(draft.roles||'').trim()){
+  $('status').textContent='👥 請先在第一站填寫組員名單及每人的拍攝分工，才可以完成企畫。';
+  current=0;draw();const missingId=!String(draft.teamMembers||'').trim()?'teamMembers':'roles';
+  requestAnimationFrame(()=>{const el=$('stageContent').querySelector('[data-id="'+missingId+'"]');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus({preventScroll:true});}});
+  return;
+ }
  const fields=m.fields.filter(([id])=>id!=='customValue'||draft.value==='自訂正向教育主題');
  if(current===0&&(!draft.locations.length||draft.locations.some(v=>!String(v).trim()))){$('status').textContent='📍 請把每一站的地點填寫完整，空白地點可以移除。';return;}
  if(current===0&&!draft.materialStatus){$('status').textContent='📷 請先選擇目前有沒有拍攝素材。';return;}

@@ -136,5 +136,22 @@ window.addEventListener('focus',refreshExtensionMap);
  window.addEventListener('focus',showKnowledge);
 })();
 </script>
+<script>
+(function(){
+ function showAudioUnit(){
+   const grid=document.querySelector('#hub > section.grid.g2');if(!grid)return;
+   let card=document.getElementById('film-audio-map-card');
+   if(!card){card=document.createElement('a');card.id='film-audio-map-card';card.className='card pop';card.href='../shared/film-audio.html';card.style.cssText='text-decoration:none;border-top:6px solid #16a6a0;background:linear-gradient(130deg,#fff,#edfdf8)';}
+   const knowledge=document.getElementById('knowledge-map-card');
+   if(knowledge&&knowledge.parentNode===grid)grid.insertBefore(card,knowledge);
+   else if(card.parentNode!==grid)grid.appendChild(card);
+   card.innerHTML='<div class="row between"><span class="small bold" style="color:#14766d">🎧 獨立學習單元 · 不影響影片企畫</span></div><div class="row mt2"><span style="font-size:2.8rem">🎙️</span><div><h2 class="black">聲音與音效教室</h2><p class="small soft">旁白 · 現場音 · 合法素材 · 配樂 · Canva</p></div></div><p class="small mt1">先學操作、再到 Canva 練習，聲音筆記另行保存。影片主題與分鏡仍到微電影企畫編輯。</p>';
+ }
+ const root=document.getElementById('hub');
+ if(root)new MutationObserver(()=>{if(!document.getElementById('film-audio-map-card'))showAudioUnit()}).observe(root,{childList:true,subtree:true});
+ window.addEventListener('load',showAudioUnit);
+ window.addEventListener('store:change',showAudioUnit);
+})();
+</script>
 </body>
 </html>

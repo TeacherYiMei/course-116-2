@@ -72,9 +72,9 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 </header>
 <section id="topics">
 <h2>📚 今天想學哪一個主題？</h2>
-<p>先完成影片主題與企畫，再依需要學分鏡、拍攝、剪輯。聲音移至獨立教學。<small>（簡化版 v17.55）</small></p>
+<p>從第一張「主題企畫」卡片開始，依序完成組員與分工、影片主題、完整劇本、分鏡秒數與拍攝計畫。聲音維持獨立教學。<small>（v17.57）</small></p>
 <div class="topic-menu" id="topicMenu">
-<button type="button" data-topic-choice="plan">✍️ ① 主題企畫與五段分鏡<span>選主題、寫故事、列鏡頭與整理企畫</span></button>
+<button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>先填組員與分工、選影片主題，再寫完整劇本、預估每個畫面的時間</span></button>
 <a href="film-audio.html" class="audio-link" style="display:block;background:#fff;color:#17445b;border:2px solid #c6dfe8;border-radius:12px;padding:17px 19px;text-decoration:none;font-size:1.13rem;font-weight:800">🎧 聲音與音效教室（獨立單元）<span style="display:block;font-size:.85rem;font-weight:500">錄音、版權、免費音檔及 Canva 聲音操作</span></a>
 <button type="button" data-topic-choice="concepts">🎞️ ③ 多媒體概念四關<span>解析度、時間軸、影像與著作權基礎</span></button>
 <button type="button" data-topic-choice="ai">🤖 ④ AI 創作先修六關<span>了解 AI、查證、創意發想與安全使用</span></button>
@@ -142,8 +142,8 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <p class="small">請勿將同學姓名、照片、個人資料或未經同意的影片上傳到 AI 工具。AI 的文字只能當靈感，不能直接當成真實發生的故事。</p>
 </section>
 <section id="idea">
-<h2>🌟 我的微電影企畫闖關｜五站累積五顆星</h2>
-<div id="filmPlanQuick"><b>✍️ 今天先編輯自己的影片企畫</b><p>先填組員名單、每人的拍攝分工，再決定主題、核心價值與片名；完成後可切換分鏡、拍攝及剪輯規劃。已寫過的草稿會保留。</p><a href="#stageContent" id="jumpFilmFields">直接前往企畫編輯區</a></div>
+<h2>🎬 我的微電影企畫｜依序完成創作表</h2>
+<div id="filmPlanQuick"><b>✍️ 第一步：填寫自己的影片企畫</b><p>先填組員名單、每人的拍攝分工，再決定主題、核心價值與片名；下一站可寫完整劇本與各鏡頭秒數。可以隨時回來修改。</p><a href="#stageContent" id="jumpFilmFields">開始填寫第一步</a></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -217,6 +217,8 @@ missions[0].fields.unshift(
  ['teamMembers','必填｜組員名單（每位組員一行，建議註明座號與姓名）','例如：01 王小明\n02 陳小華'],
  ['roles','必填｜影片拍攝分工（請寫出每位組員負責的工作）','例如：王小明：導演與分鏡；陳小華：攝影與整理素材；林小美：訪談與剪輯']
 );
+missions[1].title='完整劇本與鏡頭時間規劃';
+missions[1].fields.unshift(['fullScript','必填｜完整影片劇本（依順序寫出每一幕的場景、人物、動作、對白或旁白）','例如：第一幕｜早晨的教室。小華走進教室，看見還亮著的電燈。\n小華：「大家都離開了，為什麼燈還亮著？」\n第二幕｜小組訪問同學，記錄大家的想法……']);
 const concepts=[
  ['影片 1080p 與 30fps 各代表什麼？',['解析度與每秒畫格數','檔案大小與拍攝秒數','聲音音量與字幕數量'],0,'1080p 說明畫面解析度等級，30fps 代表每秒約 30 格畫面。'],
  ['要讓字幕只在某段鏡頭出現，該先確認什麼？',['字幕字型是否最漂亮','文字軌的開始與結束時間','影片檔名是否有中文'],1,'字幕是時間軸上的元素；要讓文字跟著正確鏡頭出現，必須對齊開始與結束。'],
@@ -322,18 +324,21 @@ function compileStoryPlan(){
   '故事從「'+filled(draft.problem)+'」開始。',
   '影片將呈現「'+filled(draft.action)+'」，希望觀眾看見「'+value+'」。',
   '最後以「'+filled(draft.message)+'」作為故事的收束。','',
-  '三、五段式分鏡與時間軸（總長約 280 秒）',
+  '三、完整影片劇本',filled(draft.fullScript),'',
+  '四、逐鏡畫面與預估秒數（合計 '+(draft.shotTimingRows||[]).reduce((sum,r)=>sum+(Number(r.seconds)||0),0)+' 秒）',
+  ...(draft.shotTimingRows||[]).map((r,i)=>(i+1)+'. '+filled(r.scene)+'｜'+(Number(r.seconds)||0)+' 秒'),'',
+  '五、五段式分鏡與時間軸（參考總長約 280 秒）',
   ...segments.map(([label,time,detail],i)=>(i+1)+'. '+label+'｜'+time+'\n   畫面／敘事：'+filled(detail)),
-  '','四、場景與鏡頭拍攝清單',
+  '','六、場景與鏡頭拍攝清單',
   ...(locations.length?locations.map((s,i)=>(i+1)+'. '+s.place+'\n   鏡頭規劃：'+filled(s.shot)):['〔尚未填寫場景；請回第一站規劃〕']),
   '必拍景別與畫面：'+filled(draft.shots),'其他關鍵鏡頭：'+filled(draft.list),
-  '','五、聲音、素材與分工',
+  '','七、聲音、素材與分工',
   '旁白：'+filled(draft.script),'現場聲音：'+filled(draft.ambient),'配樂情緒：'+filled(draft.music),
   ...(['開場','人物與背景','事件或轉折','行動與改變','片尾'].map((name,i)=>{const s=(draft.audioSegments||[])[i]||{};return '聲音分段 '+(i+1)+'（'+name+'）：'+filled(s.description)+'；情緒：'+filled(s.mood)+'；來源：'+filled(s.source)+'；曲名與授權：'+filled(s.license)+'；'+(s.recorded?'已備妥音訊':'待錄製或選曲')+'；'+(s.uploaded?'已自行確認匯入 Canva':'待匯入 Canva');})),
   '素材分類：'+filled(draft.folders),
   '現有素材盤點／預計拍攝：'+filled(draft.materialStatus==='none'?draft.shootingInventory:draft.canvaInventory),
   '工作分配：'+filled(draft.roles),'拍攝或整理時間：'+filled(draft.rolesPlan),
-  '','六、下學期接續任務',
+  '','八、下學期接續任務',
   '180 秒粗剪或剪輯計畫：'+filled(draft.rough),
   '試看或討論回饋：'+filled(draft.feedback),
   '缺少的素材：'+filled(draft.missing),
@@ -341,7 +346,7 @@ function compileStoryPlan(){
   '延伸到 280 秒的方式：'+filled(draft.extend),
   '最優先的下一步：'+filled(draft.next)
  ];
- return {version:1,updatedAt:Date.now(),title,projectType:topic,subtopic,value,segments:segments.map(([label,time,detail])=>({label,time,detail:filled(detail)})),locations,storyText:lines.join('\n')};
+ return {version:1,updatedAt:Date.now(),title,projectType:topic,subtopic,value,fullScript:filled(draft.fullScript),shotTimingRows:draft.shotTimingRows||[],segments:segments.map(([label,time,detail])=>({label,time,detail:filled(detail)})),locations,storyText:lines.join('\n')};
 }
 function showCompiled(plan){$('compiledPanel').hidden=false;$('compiledText').textContent=plan.storyText;$('compiledPanel').scrollIntoView({behavior:'smooth',block:'start'});}
 const previousCompiled=window.STORE?.level?.('filmPrep','FP_PLAN')?.extra?.compiledPlan||draft.compiledPlan;
@@ -730,11 +735,28 @@ function draw(){
    wrap.append(input);fields.append(wrap);
    if(id==='projectType'&&draft.projectType){const tip=document.createElement('p');tip.className='hint';tip.textContent='💡 次主題靈感：'+projectExamples[draft.projectType]+(draft.subtopic?' 已填寫過的答案仍保留；如果變更主題，請檢查原本次主題和故事是否仍相符。':'');fields.append(tip);}
  });
+ if(current===1){
+   if(!Array.isArray(draft.shotTimingRows))draft.shotTimingRows=[{scene:'',seconds:''},{scene:'',seconds:''},{scene:'',seconds:''}];
+   const timing=document.createElement('section');timing.className='mission-lesson';
+   const heading=document.createElement('h3');heading.textContent='⏱️ 每個畫面預計拍幾秒？';timing.append(heading);
+   const help=document.createElement('p');help.textContent='依劇本順序列出各鏡頭，填入預計使用的秒數。總時間會自動加總，讓你檢查影片是否接近 280 秒；目前只是預估，拍攝後可以再調整。';timing.append(help);
+   const rows=document.createElement('div');rows.style.display='grid';rows.style.gap='12px';timing.append(rows);
+   const total=document.createElement('p');total.className='hint';timing.append(total);
+   const updateTotal=()=>{const seconds=draft.shotTimingRows.reduce((sum,r)=>sum+(Number(r.seconds)||0),0);total.textContent='🎞️ 已預估 '+seconds+' 秒／目標 280 秒（'+(seconds===280?'剛好達到目標':seconds<280?'尚差 '+(280-seconds)+' 秒':'超出 '+(seconds-280)+' 秒')+'）';};
+   const paint=()=>{rows.replaceChildren();draft.shotTimingRows.forEach((entry,i)=>{
+     const line=document.createElement('div');line.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 115px auto;gap:8px;align-items:end';
+     const sceneLabel=document.createElement('label');sceneLabel.textContent='鏡頭 '+(i+1)+'｜畫面內容';const scene=document.createElement('textarea');scene.rows=2;scene.placeholder='例如：教室遠景，學生走進畫面';scene.value=entry.scene||'';scene.oninput=()=>{entry.scene=scene.value;saved()};sceneLabel.append(scene);
+     const timeLabel=document.createElement('label');timeLabel.textContent='預估秒數';const seconds=document.createElement('input');seconds.type='number';seconds.min='1';seconds.max='280';seconds.step='1';seconds.placeholder='秒';seconds.value=entry.seconds??'';seconds.style.width='100%';seconds.oninput=()=>{entry.seconds=seconds.value;saved();updateTotal()};timeLabel.append(seconds);
+     const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='移除';remove.disabled=draft.shotTimingRows.length===1;remove.onclick=()=>{draft.shotTimingRows.splice(i,1);saved();paint()};
+     line.append(sceneLabel,timeLabel,remove);rows.append(line);
+   });updateTotal();};
+   const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='＋ 增加一個鏡頭';add.onclick=()=>{draft.shotTimingRows.push({scene:'',seconds:''});saved();paint()};timing.append(add);paint();fields.append(timing);
+ }
  if(materialBox)fields.append(materialBox);
  if(sceneBox)fields.append(sceneBox);
  root.append(fields);
  $('nextStage').disabled=current===missions.length-1;
- $('nextStage').textContent=current===missions.length-1?'📚 已到最後一站，可返回其他站預習':'➡️ 預習下一站 →';
+ $('nextStage').textContent=current===missions.length-1?'已完成全部步驟，可返回修改':'下一步：'+missions[current+1].title;
  $('status').textContent='🌟 已收集 '+missions.filter((_,i)=>done(i)).length+' / 5 顆企畫星星。所有站點都可自由預習；完成各站實作後才會獲得星星。';
 }
 $('saveStage').onclick=()=>{
@@ -751,6 +773,8 @@ $('saveStage').onclick=()=>{
  if(current===1&&draft.materialStatus==='none'&&(!draft.canvaFolder||!draft.shootingList||String(draft.shootingInventory||'').trim().length<12)){$('status').textContent='🎬 還沒拍攝也能闖關：請完成資料夾、鏡頭清單與至少 12 字的拍攝規劃。';return;}
  if(current===1&&draft.materialStatus!=='none'&&(!draft.canvaFolder||!draft.canvaUpload||!draft.canvaSorted||String(draft.canvaInventory||'').trim().length<12)){$('status').textContent='🧰 請先整理現有素材並填寫至少 12 字的素材盤點。';return;}
  if(current===1&&draft.locations.some((place,i)=>String(place).trim()&&String((draft.locationShots||[])[i]||'').trim().length<6)){$('status').textContent='🎥 請為第一站列出的每個地點安排至少一個鏡頭和秒數。';return;}
+ if(current===1&&!(draft.shotTimingRows||[]).some(r=>String(r.scene||'').trim().length>=3&&Number(r.seconds)>0)){$('status').textContent='⏱️ 請至少列出一個具體鏡頭並填寫預估秒數。';return;}
+ if(current===1&&String(draft.fullScript||'').trim().length<50){$('status').textContent='📝 完整劇本請至少寫 50 字，描述場景、人物、行動及對白或旁白。';const el=$('stageContent').querySelector('[data-id="fullScript"]');if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}return;}
  const missing=fields.find(([id,label,hint])=>String(draft[id]||'').trim().length<(['select','topicSelect'].includes(hint)?1:id==='title'?2:6));
  if(missing){$('status').textContent='✍️ 還差一步：「'+missing[1]+'」需要寫出自己的具體想法（至少 6 個字）。';
    const field=$('stageContent').querySelector('[data-id="'+missing[0]+'"]');if(field){field.focus();field.scrollIntoView({behavior:'smooth',block:'center'});}return;}
@@ -767,7 +791,7 @@ $('saveStage').onclick=()=>{
 $('nextStage').onclick=()=>{
  if(current<missions.length-1){current++;draw();$('stageTabs').scrollIntoView({behavior:'smooth',block:'start'});}
 };
-$('exportPlan').onclick=async()=>{const text=missions.map((m,i)=>`【${i+1} ${m.title}】\n`+(i===0?'素材狀況：'+({none:'尚未拍攝',some:'已有部分素材',ready:'素材大致齊全'}[draft.materialStatus]||'未選')+'\n預計場景：\n'+draft.locations.map((v,j)=>`${j+1}. ${v||'（未填）'}`).join('\n')+'\n':'')+(i===1?'各場景拍攝計畫：\n'+draft.locations.map((v,j)=>`${v}：${(draft.locationShots||[])[j]||'（未填）'}`).join('\n')+'\n'+(draft.materialStatus==='none'?'拍攝清單：'+(draft.shootingInventory||'（未填）'):'素材盤點：'+(draft.canvaInventory||'（未填）'))+'\n':'')+m.fields.map(([id,label])=>`${label}：${draft[id]||'（未填）'}`).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(text);$('status').textContent='📋 已複製企畫，可貼到自己的文件保存。';}catch(e){$('status').textContent='無法自動複製，請手動選取文字。';const pre=document.createElement('textarea');pre.value=text;pre.rows=10;$('stageContent').append(pre);}};
+$('exportPlan').onclick=async()=>{const text=missions.map((m,i)=>`【${i+1} ${m.title}】\n`+(i===0?'素材狀況：'+({none:'尚未拍攝',some:'已有部分素材',ready:'素材大致齊全'}[draft.materialStatus]||'未選')+'\n預計場景：\n'+draft.locations.map((v,j)=>`${j+1}. ${v||'（未填）'}`).join('\n')+'\n':'')+(i===1?'逐鏡預估：\n'+(draft.shotTimingRows||[]).map((r,j)=>`${j+1}. ${r.scene||'（未填）'}｜${r.seconds||0} 秒`).join('\n')+'\n各場景拍攝計畫：\n'+draft.locations.map((v,j)=>`${v}：${(draft.locationShots||[])[j]||'（未填）'}`).join('\n')+'\n'+(draft.materialStatus==='none'?'拍攝清單：'+(draft.shootingInventory||'（未填）'):'素材盤點：'+(draft.canvaInventory||'（未填）'))+'\n':'')+m.fields.map(([id,label])=>`${label}：${draft[id]||'（未填）'}`).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(text);$('status').textContent='📋 已複製企畫，可貼到自己的文件保存。';}catch(e){$('status').textContent='無法自動複製，請手動選取文字。';const pre=document.createElement('textarea');pre.value=text;pre.rows=10;$('stageContent').append(pre);}};
 function showValueTip(){const panel=$('valueGuide'),t=topicTemplates[draft.projectType];if(current===0){panel.hidden=false;panel.textContent=t?'🎥「'+draft.projectType+'」建議核心價值：'+t.values+'。鏡頭可從「'+t.shots+'」開始，次主題、片名與事件要彼此呼應。': '🎥 先選主要主題，再決定次主題與片名；選好後會提供相符的範例。';}else if(current===4){panel.hidden=false;panel.textContent='📷 還沒拍攝可以先列出至少三個必拍鏡頭；已有素材卻缺少畫面時，可以補拍訪談、物品特寫或旁白，並清楚區分真實紀錄和後製畫面。';}else{panel.hidden=true;}}
 new MutationObserver(showValueTip).observe($('stageContent'),{childList:true});
 document.addEventListener('input',e=>{if(e.target?.dataset?.id==='value')showValueTip();});
@@ -778,14 +802,14 @@ function showTopic(topic,updateHash=true){
   document.body.classList.add('topic-mode');document.body.dataset.topic=valid||'menu';
   $('topicTop').hidden=!valid;$('topicName').textContent=topicNames[valid]||'';
   document.querySelectorAll('[data-topic-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topicChoice===valid)));
-  if(valid==='audio'){current=2;draw();}else if(valid==='plan'&&current===2){current=0;draw();}
+  if(valid==='audio'){current=2;draw();}else if(valid==='plan'){current=0;draw();}
   if(updateHash){history.replaceState(null,'',valid?'#'+valid:'#topics');}
   window.scrollTo({top:0,behavior:'instant'});
 }
 document.querySelectorAll('[data-topic-choice]').forEach(button=>button.addEventListener('click',()=>showTopic(button.dataset.topicChoice)));
 $('backTopics').onclick=()=>showTopic('');
 const incoming=location.hash.replace('#','');
-showTopic(({idea:'plan',aiPrimer:'ai',cut:'cut'}[incoming])||incoming||'plan',false);
+showTopic(({idea:'plan',aiPrimer:'ai',cut:'cut'}[incoming])||incoming||'',false);
 })();
 </script>
 </body>

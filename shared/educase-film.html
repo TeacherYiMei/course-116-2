@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的故事微電影｜上下學期接力</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f1f6f7;color:#16313c;font:17px/1.7 system-ui,'Noto Sans TC',sans-serif}main{max-width:960px;margin:auto;padding:20px 14px 80px}header,section,aside{border-radius:20px;background:#fff;padding:clamp(18px,3vw,28px);margin:16px 0;box-shadow:0 5px 22px #1233}header{background:linear-gradient(120deg,#163f61,#087c75);color:white}h1{font-size:clamp(29px,5vw,43px);line-height:1.3;margin:8px 0}h2{margin:5px 0 12px;color:#104f66}h3{margin:13px 0 6px}p{margin:9px 0}a{color:#075d89}header a{color:#e6ffff}nav{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}nav a,.link{padding:8px 14px;border-radius:10px;border:1px solid #9ccbd0;background:#effbfc;color:#18495c;text-decoration:none;font-weight:800}button{font:inherit;cursor:pointer;border-radius:10px;padding:10px 16px;border:1px solid #1c708c;background:#075e7e;color:#fff;font-weight:800}button.secondary{background:white;color:#115574}button:disabled{opacity:.55;cursor:not-allowed}label{display:block;font-weight:800;margin:12px 0}input,select,textarea{display:block;width:100%;padding:12px;border:1px solid #9bb5c6;border-radius:10px;font:inherit;margin-top:6px;background:#fff}textarea{min-height:70px}.hint{background:#eaf7e9;border-left:5px solid #3baf82;padding:12px;border-radius:10px}.warning{background:#fff4df;border-left:5px solid #f1b64a;padding:12px;border-radius:10px}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.steps button{background:#edf3f9;color:#194260;border-color:#bbd4e6}.steps button[aria-current="step"]{background:#174e77;color:white}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:18px}.small{font-size:.86rem;color:#4d6870}.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.timeline span{background:#dceeff;border:1px solid #8eb8cf;border-radius:8px;padding:9px 4px;text-align:center;font-size:.75rem;font-weight:800}details{border:1px solid #c9dce6;border-radius:12px;padding:12px;margin:8px 0}summary{cursor:pointer;font-weight:800}#status{min-height:1.3em;color:#125d43;font-weight:800}.term{font-size:.83rem;letter-spacing:.03em;font-weight:900;color:#bbf6e6}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.rules li{margin:7px 0}@media(max-width:550px){.timeline{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}}
-/* v17.60：影片企畫優先，所有原資料鍵保留 */
+/* v17.61：第一站實際表單優先，教學資訊可展開 */
 body.topic-mode[data-topic="plan"] header{padding:15px 24px}
 body.topic-mode[data-topic="plan"] header p{display:none}
 body.topic-mode[data-topic="plan"] header h1{font-size:clamp(1.45rem,3vw,2rem)}
@@ -15,6 +15,13 @@ body.topic-mode[data-topic="plan"] header h1{font-size:clamp(1.45rem,3vw,2rem)}
 body.topic-mode[data-topic="plan"] #idea>details,body.topic-mode[data-topic="plan"] #idea>p{display:none}
 body.topic-mode[data-topic="plan"] #idea #filmPlanQuick p{display:block}
 body.topic-mode[data-topic="plan"] #filmPlanQuick{margin:10px 0}
+body.topic-mode[data-topic="plan"] #idea>button#previewAllLessons,body.topic-mode[data-topic="plan"] #idea>.lesson-map-actions{display:none}
+body.topic-mode[data-topic="plan"] #stageContent>.film-help-expand{margin-top:20px;background:#f5fafc}
+body.topic-mode[data-topic="plan"] #stageContent>.film-help-expand summary{font-size:.94rem;color:#246383}
+body.topic-mode[data-topic="plan"] #stageContent .fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="teamMembers"]),body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="roles"]){background:#eef8fd;padding:16px;border:1px solid #b9dcea;border-radius:16px}
+body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="teamMembers"]) textarea,body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="roles"]) textarea{min-height:125px}
+@media(max-width:700px){body.topic-mode[data-topic="plan"] #stageContent .fields{grid-template-columns:1fr}}
 @media(max-width:650px){#filmMainEditor{padding:12px}}
 </style>
 <style>
@@ -157,7 +164,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 </section>
 <section id="idea">
 <h2>🎬 我的微電影企畫｜依序完成創作表</h2>
-<div id="filmPlanQuick"><b>🎬 第一步｜小組名單、拍攝分工與影片主題</b><p>請直接在下面填寫組員與每個人的工作，接著完成主題、核心價值、片名。教師會依照提交的內容進行五等第評分。資料會自動暫存，可隨時回來修改。</p><a href="#stageContent" id="jumpFilmFields">↓ 開始編輯企畫</a><p id="filmTeamCloudStatus" class="small" aria-live="polite">組員與分工會在登入後自動保存到雲端，供教師評分。</p></div>
+<div id="filmPlanQuick"><b>🎬 我的微電影企畫｜從組員與分工開始</b><p>先填組員名單與每個人的工作，再決定影片主題、次主題、核心價值與片名。隨時可保存、修改與進入下一站。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -525,7 +532,7 @@ $('expandLessons').onclick=()=>{overviewExpanded=true;renderLessonOverview();};
 $('collapseLessons').onclick=()=>{overviewExpanded=false;renderLessonOverview();};
 let showOverviewInQuest=false;
 $('previewAllLessons').onclick=()=>{showOverviewInQuest=!showOverviewInQuest;document.body.classList.toggle('show-overview',showOverviewInQuest);$('previewAllLessons').textContent=showOverviewInQuest?'📚 收起五站完整教學':'📚 查看全部五站教學（可自由預覽）';};
-document.getElementById('jumpFilmFields').onclick=e=>{e.preventDefault();current=0;draw();requestAnimationFrame(()=>{const editor=$('stageContent').querySelector('[data-id="projectType"]');(editor||$('stageContent')).scrollIntoView({behavior:'smooth',block:'center'});if(editor)editor.focus({preventScroll:true});});};
+
 const soundMissions=[
  {icon:'🎙️',name:'旁白錄音師',learn:'好的旁白不必很長。先寫一到兩句真實感受，選安靜地方試錄，前後各留兩秒，再戴耳機聽有沒有雜音。',example:'「原來有人陪伴，就能多一點勇氣。」這句話比「今天很好玩」更能說出故事。',q:'哪個做法能讓旁白比較清楚？',opts:['在吵雜教室一次錄完','先到安靜處試錄、重聽再調整'],right:1,prompt:'替你的微電影寫一句能表達核心價值的旁白（至少 12 字）。'},
  {icon:'👣',name:'現場音捕手',learn:'現場音是當時真實聽見的聲音，例如腳步、翻書、談話、車聲。先聽原片，決定要保留哪些聲音，不是每個畫面都要放配樂。',example:'關燈動作可以保留「喀」一聲，觀眾就知道角色做了什麼。',q:'哪一種聲音最能呈現人物關上門的動作？',opts:['和動作同步的關門聲','從頭到尾都播放很大的音樂'],right:0,prompt:'寫出故事中的一個動作，以及你會保留或錄製什麼現場音（至少 12 字）。'},
@@ -853,7 +860,19 @@ function draw(){
  }
  if(materialBox)fields.append(materialBox);
  if(sceneBox)fields.append(sceneBox);
- root.append(fields);
+ if(current===0){
+   // 首頁先顯示可編輯的組員／分工／主題表，不再把教學及闖關卡排在前面。
+   const heading=root.querySelector('h3');
+   const firstInfo=root.querySelector('.mission-lesson');
+   root.insertBefore(fields,firstInfo||null);
+   const extra=document.createElement('details');extra.className='film-help-expand';
+   const summary=document.createElement('summary');summary.textContent='📖 需要協助？展開主題示範與教學提示';extra.append(summary);
+   for(const node of Array.from(root.children)){
+      if(node.classList?.contains('mission-lesson')||node.classList?.contains('mission-quest'))extra.append(node);
+   }
+   root.append(extra);
+   if(heading)heading.textContent='🎬 第一步｜組員名單、拍攝分工與影片主題';
+ }else root.append(fields);
  $('nextStage').disabled=current===missions.length-1;
  $('nextStage').textContent=current===missions.length-1?'已完成全部步驟，可返回修改':'下一步：'+missions[current+1].title;
  $('status').textContent='🌟 已收集 '+missions.filter((_,i)=>done(i)).length+' / 5 顆企畫星星。所有站點都可自由預習；完成各站實作後才會獲得星星。';

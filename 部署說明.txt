@@ -1,0 +1,32 @@
+v17.59 微電影組員／拍攝分工教師五等第評分
+
+上傳 GitHub（保留資料夾路徑）：
+1. shared/educase-film.html：上學期影片企畫，組員分工自動儲存 FP_TEAM（不增加、不清除任何星星）。
+2. teacher-film-grading.html：新增教師專用評分頁面。
+3. shared/film-grading-teacher.js：教師名單、分工、評分、同組套用及 CSV（Excel 可開）匯出。
+
+教師可直接開啟：
+https://teacheryimei.github.io/course-116-2/teacher-film-grading.html
+
+重要：這是新增教師頁面，不應覆蓋原本正在使用的 teacher.html。
+如要放入教師首頁，請只在 teacher.html 登入後儀表板的工具列新增：
+<a href="teacher-film-grading.html">🎬 微電影分工評分</a>
+
+Firebase 規則：將 firestore-merge-snippet.txt 的 match 區塊合併到已部署 Firestore 規則的 
+match /databases/{database}/documents { ... } 內，先備份現有規則，再發布。
+不要以片段覆蓋全部 Firestore 規則。
+
+上學期學生填寫組員與分工，且使用穩定學生帳號登入後，系統自動儲存 
+courseProgress.11601.modules.filmPrep.levels.FP_TEAM.extra.filmTeam。
+已曾按「自動整理」者，也可從 FP_PLAN.extra.compiledPlan 的文字取得部分舊資料。
+同組評分只精確比對已登入的班級中「座號＋姓名」的組員，不能確定時不會自動評分。
+教師評分寫入獨立 filmPlanGrades/{studentUid}，學生不能透過一般闖關更新此筆分數。
+本工具不更動正式星星。
+
+五等第：優秀25、良好20、符合15、待加強10、需補交5；
+分組名單、分工明確、具體可行、合作時程共四項，總分100。
+
+測試建議：先用 902-31 測試帳號送出組員與分工，登入教師頁讀取後只對測試帳號評分，
+驗證重新整理及 CSV 匯出，確認成功才啟用全班。
+
+靜態測試已完成，但尚未連線至正式 Firebase 驗證權限與跨裝置操作。

@@ -145,7 +145,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 </section>
 <section id="idea">
 <h2>🎬 我的微電影企畫｜依序完成創作表</h2>
-<div id="filmPlanQuick"><b>✍️ 第一步：填寫自己的影片企畫</b><p>先填組員名單、每人的拍攝分工，再決定主題、核心價值與片名；下一站可寫完整劇本與各鏡頭秒數。可以隨時回來修改。</p><a href="#stageContent" id="jumpFilmFields">開始填寫第一步</a></div>
+<div id="filmPlanQuick"><b>✍️ 第一步：填寫自己的影片企畫</b><p>先填組員名單、每人的拍攝分工，再決定主題、核心價值與片名；下一站可寫完整劇本與各鏡頭秒數。可以隨時回來修改。</p><a href="#stageContent" id="jumpFilmFields">開始填寫第一步</a><p id="filmTeamCloudStatus" class="small" aria-live="polite">組員與分工會在登入後自動保存到雲端，供教師評分。</p></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -309,7 +309,39 @@ const topicText=s=>String(s).replaceAll('畢旅','故事').replaceAll('旅途','
 const done=i=>Number(window.STORE?.level?.('filmPrep','FP'+(i+1))?.stars||0)>0;
 const aiEarned=i=>Number(window.STORE?.level?.('filmPrep','FP_AI'+(i+1))?.stars||0)>0;
 const aiReady=()=>aiLessons.every((_,i)=>aiEarned(i));
-const saved=()=>{try{localStorage.setItem(key(),JSON.stringify(draft));}catch(e){}};
+let teamSaveTimer=null,lastTeamSignature='';
+const teamPayload=()=>({
+  teamMembers:String(draft.teamMembers||'').slice(0,1800),
+  roles:String(draft.roles||'').slice(0,2600),
+  title:String(draft.title||'').slice(0,200),
+  projectType:String(draft.projectType||'').slice(0,150),
+  subtopic:String(draft.subtopic||'').slice(0,240),
+  crewTasks:(Array.isArray(draft.crewTasks)?draft.crewTasks:[]).slice(0,30).map(r=>({
+    member:String(r.member||'').slice(0,90),role:String(r.role||'').slice(0,90),
+    task:String(r.task||'').slice(0,400),due:String(r.due||'').slice(0,90),done:!!r.done
+  }))
+});
+async function saveTeamToCloud(){
+  const p=window.STORE?.me?.();if(!p)return;
+  const payload=teamPayload();
+  if(!payload.teamMembers.trim()&&!payload.roles.trim()&&!payload.crewTasks.length)return;
+  const sign=JSON.stringify(payload);if(sign===lastTeamSignature)return;
+  if(!window.CourseDB?.matchesStudentProfile?.(p)){
+    const status=document.getElementById('filmTeamCloudStatus');
+    if(status)status.textContent='組員與分工已留在本機；請使用原學生帳號登入後再同步。';return;
+  }
+  const result=window.STORE?.saveLevel?.('filmPrep','FP_TEAM',{stars:0,extra:{filmTeam:{...payload,updatedAt:Date.now()}}});
+  const status=document.getElementById('filmTeamCloudStatus');
+  if(result?.error||!result?.record){if(status)status.textContent='尚未完成儲存，請保留原稿。';return;}
+  try{const res=await window.STORE.syncToCloud();if(res?.ok){lastTeamSignature=sign;if(status)status.textContent='組員與分工已同步，教師可讀取。';}
+    else if(status)status.textContent='本機已保存；雲端尚未確認，稍後可再試。';
+  }catch(e){if(status)status.textContent='本機已保存；雲端連線未完成。';}
+}
+const saved=()=>{try{localStorage.setItem(key(),JSON.stringify(draft));}catch(e){};
+  clearTimeout(teamSaveTimer);teamSaveTimer=setTimeout(saveTeamToCloud,1700);
+};
+window.addEventListener('courseauth:stable',()=>setTimeout(saveTeamToCloud,500));
+window.addEventListener('load',()=>setTimeout(saveTeamToCloud,1500));
 // 分場劇本、角色台詞、幕後任務沿用同一份學生企畫草稿。
 const filmWorkSets=[
  {key:'castRoles',title:'🎭 角色與演出者',intro:'角色可以是演員、旁白或受訪者；每人知道自己在哪一場出現。',add:'新增角色',fields:[['character','角色名稱','例如：小華'],['actor','演出組員','例如：王同學'],['scene','出場場次','例如：第一幕、第三幕'],['description','角色設定／工作','例如：發現問題、提出建議']]},

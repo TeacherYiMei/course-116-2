@@ -4,7 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>我的故事微電影｜上下學期接力</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#f1f6f7;color:#16313c;font:17px/1.7 system-ui,'Noto Sans TC',sans-serif}main{max-width:960px;margin:auto;padding:20px 14px 80px}header,section,aside{border-radius:20px;background:#fff;padding:clamp(18px,3vw,28px);margin:16px 0;box-shadow:0 5px 22px #1233}header{background:linear-gradient(120deg,#163f61,#087c75);color:white}h1{font-size:clamp(29px,5vw,43px);line-height:1.3;margin:8px 0}h2{margin:5px 0 12px;color:#104f66}h3{margin:13px 0 6px}p{margin:9px 0}a{color:#075d89}header a{color:#e6ffff}nav{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}nav a,.link{padding:8px 14px;border-radius:10px;border:1px solid #9ccbd0;background:#effbfc;color:#18495c;text-decoration:none;font-weight:800}button{font:inherit;cursor:pointer;border-radius:10px;padding:10px 16px;border:1px solid #1c708c;background:#075e7e;color:#fff;font-weight:800}button.secondary{background:white;color:#115574}button:disabled{opacity:.55;cursor:not-allowed}label{display:block;font-weight:800;margin:12px 0}input,select,textarea{display:block;width:100%;padding:12px;border:1px solid #9bb5c6;border-radius:10px;font:inherit;margin-top:6px;background:#fff}textarea{min-height:70px}.hint{background:#eaf7e9;border-left:5px solid #3baf82;padding:12px;border-radius:10px}.warning{background:#fff4df;border-left:5px solid #f1b64a;padding:12px;border-radius:10px}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.steps button{background:#edf3f9;color:#194260;border-color:#bbd4e6}.steps button[aria-current="step"]{background:#174e77;color:white}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:18px}.small{font-size:.86rem;color:#4d6870}.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.timeline span{background:#dceeff;border:1px solid #8eb8cf;border-radius:8px;padding:9px 4px;text-align:center;font-size:.75rem;font-weight:800}details{border:1px solid #c9dce6;border-radius:12px;padding:12px;margin:8px 0}summary{cursor:pointer;font-weight:800}#status{min-height:1.3em;color:#125d43;font-weight:800}.term{font-size:.83rem;letter-spacing:.03em;font-weight:900;color:#bbf6e6}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.rules li{margin:7px 0}@media(max-width:550px){.timeline{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}}</style>
+<style>*{box-sizing:border-box}body{margin:0;background:#f1f6f7;color:#16313c;font:17px/1.7 system-ui,'Noto Sans TC',sans-serif}main{max-width:960px;margin:auto;padding:20px 14px 80px}header,section,aside{border-radius:20px;background:#fff;padding:clamp(18px,3vw,28px);margin:16px 0;box-shadow:0 5px 22px #1233}header{background:linear-gradient(120deg,#163f61,#087c75);color:white}h1{font-size:clamp(29px,5vw,43px);line-height:1.3;margin:8px 0}h2{margin:5px 0 12px;color:#104f66}h3{margin:13px 0 6px}p{margin:9px 0}a{color:#075d89}header a{color:#e6ffff}nav{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}nav a,.link{padding:8px 14px;border-radius:10px;border:1px solid #9ccbd0;background:#effbfc;color:#18495c;text-decoration:none;font-weight:800}button{font:inherit;cursor:pointer;border-radius:10px;padding:10px 16px;border:1px solid #1c708c;background:#075e7e;color:#fff;font-weight:800}button.secondary{background:white;color:#115574}button:disabled{opacity:.55;cursor:not-allowed}label{display:block;font-weight:800;margin:12px 0}input,select,textarea{display:block;width:100%;padding:12px;border:1px solid #9bb5c6;border-radius:10px;font:inherit;margin-top:6px;background:#fff}textarea{min-height:70px}.hint{background:#eaf7e9;border-left:5px solid #3baf82;padding:12px;border-radius:10px}.warning{background:#fff4df;border-left:5px solid #f1b64a;padding:12px;border-radius:10px}.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.steps button{background:#edf3f9;color:#194260;border-color:#bbd4e6}.steps button[aria-current="step"]{background:#174e77;color:white}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));column-gap:18px}.small{font-size:.86rem;color:#4d6870}.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.timeline span{background:#dceeff;border:1px solid #8eb8cf;border-radius:8px;padding:9px 4px;text-align:center;font-size:.75rem;font-weight:800}details{border:1px solid #c9dce6;border-radius:12px;padding:12px;margin:8px 0}summary{cursor:pointer;font-weight:800}#status{min-height:1.3em;color:#125d43;font-weight:800}.term{font-size:.83rem;letter-spacing:.03em;font-weight:900;color:#bbf6e6}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.rules li{margin:7px 0}@media(max-width:550px){.timeline{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}}
+/* v17.60：影片企畫優先，所有原資料鍵保留 */
+body.topic-mode[data-topic="plan"] header{padding:15px 24px}
+body.topic-mode[data-topic="plan"] header p{display:none}
+body.topic-mode[data-topic="plan"] header h1{font-size:clamp(1.45rem,3vw,2rem)}
+#filmMainEditor{border:2px solid #b8dfec;border-radius:18px;background:#fff;padding:15px 18px;margin:12px 0 20px}
+#filmMainEditor #stageTabs{margin:8px 0}
+#filmMainEditor #stageContent{background:#fff}
+body.topic-mode[data-topic="plan"] #idea>details,body.topic-mode[data-topic="plan"] #idea>p{display:none}
+body.topic-mode[data-topic="plan"] #idea #filmPlanQuick p{display:block}
+body.topic-mode[data-topic="plan"] #filmPlanQuick{margin:10px 0}
+@media(max-width:650px){#filmMainEditor{padding:12px}}
+</style>
 <style>
 /* 單元首頁與關卡共用的清爽視覺語言 */
 body{background:radial-gradient(circle at top left,#e5f6fd 0,transparent 38%),linear-gradient(160deg,#f7fbfd,#edf3f7);color:#18384b}
@@ -74,7 +86,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 </header>
 <section id="topics">
 <h2>📚 今天想學哪一個主題？</h2>
-<p>從第一張「主題企畫」卡片開始，依序完成組員與分工、影片主題、完整劇本、分鏡秒數與拍攝計畫。聲音維持獨立教學。<small>（v17.57）</small></p>
+<p>從第一張「主題企畫」卡片開始，依序完成組員與分工、影片主題、完整劇本、分鏡秒數與拍攝計畫。聲音維持獨立教學。</p>
 <div class="topic-menu" id="topicMenu">
 <button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>組員分工、影片主題、完整劇本、角色台詞、逐鏡秒數與可列印工作單</span></button>
 <a href="film-audio.html" class="audio-link" style="display:block;background:#fff;color:#17445b;border:2px solid #c6dfe8;border-radius:12px;padding:17px 19px;text-decoration:none;font-size:1.13rem;font-weight:800">🎧 聲音與音效教室（獨立單元）<span style="display:block;font-size:.85rem;font-weight:500">錄音、版權、免費音檔及 Canva 聲音操作</span></a>
@@ -145,7 +157,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 </section>
 <section id="idea">
 <h2>🎬 我的微電影企畫｜依序完成創作表</h2>
-<div id="filmPlanQuick"><b>✍️ 第一步：填寫自己的影片企畫</b><p>先填組員名單、每人的拍攝分工，再決定主題、核心價值與片名；下一站可寫完整劇本與各鏡頭秒數。可以隨時回來修改。</p><a href="#stageContent" id="jumpFilmFields">開始填寫第一步</a><p id="filmTeamCloudStatus" class="small" aria-live="polite">組員與分工會在登入後自動保存到雲端，供教師評分。</p></div>
+<div id="filmPlanQuick"><b>🎬 第一步｜小組名單、拍攝分工與影片主題</b><p>請直接在下面填寫組員與每個人的工作，接著完成主題、核心價值、片名。教師會依照提交的內容進行五等第評分。資料會自動暫存，可隨時回來修改。</p><a href="#stageContent" id="jumpFilmFields">↓ 開始編輯企畫</a><p id="filmTeamCloudStatus" class="small" aria-live="polite">組員與分工會在登入後自動保存到雲端，供教師評分。</p></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -897,7 +909,17 @@ function showTopic(topic,updateHash=true){
 document.querySelectorAll('[data-topic-choice]').forEach(button=>button.addEventListener('click',()=>showTopic(button.dataset.topicChoice)));
 $('backTopics').onclick=()=>showTopic('');
 const incoming=location.hash.replace('#','');
-showTopic(({idea:'plan',aiPrimer:'ai',cut:'cut'}[incoming])||incoming||'',false);
+// 企畫是進入本單元的預設首頁；其餘課程仍可從「其他學習主題」切換。
+showTopic(({idea:'plan',aiPrimer:'ai',cut:'cut'}[incoming])||incoming||'plan',false);
+// 把真正可編輯的第一站置於頁面前端；長篇教材放在後面供需要時參考。
+const mainPlan=document.createElement('div'); mainPlan.id='filmMainEditor';
+const quick=document.getElementById('filmPlanQuick');quick.after(mainPlan);
+for(const id of ['stageTabs','stageContent','valueGuide','status']){const el=document.getElementById(id);if(el)mainPlan.appendChild(el);}
+const saveRow=document.querySelector('#idea>.row');if(saveRow)mainPlan.appendChild(saveRow);
+const preview=document.getElementById('previewAllLessons');
+if(preview){preview.textContent='📖 展開其他教學與完整說明（選用）';}
+// 第一頁只顯示當前編輯表，避免讓學生在多張選單卡中迷路。
+
 })();
 </script>
 </body>

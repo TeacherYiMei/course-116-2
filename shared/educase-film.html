@@ -55,6 +55,13 @@ body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="tea
 .collab-studio .collab-total{background:#e1f3ef;padding:10px;border-radius:10px;font-weight:800}
 body.topic-mode[data-topic="plan"] #stageContent .scene-workshop{display:none} /* 使用上方共編場景卡，避免重複填寫 */
 @media(max-width:680px){.collab-studio .collab-row,.collab-studio .tile-body{grid-template-columns:1fr}.collab-studio .tile-body label.wide{grid-column:auto}}
+
+/* v17.64 讓選主題成為新作品第一個明確操作 */
+body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="projectType"]){grid-column:1/-1;display:block;background:#e8f8f3;border:2px solid #19a38e;border-radius:18px;padding:20px;margin:4px 0 9px;font-weight:850;font-size:1.2rem;color:#114f4a;}
+body.topic-mode[data-topic="plan"] #stageContent .fields [data-id="projectType"]{display:block;width:100%;min-height:54px;margin-top:12px;border:2px solid #167f83;border-radius:12px;font-size:1.1rem;background:#fff;padding:8px 12px;}
+body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="teamMembers"]),body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="roles"]){grid-column:auto;}
+body.topic-mode[data-topic="plan"] #filmPlanQuick{background:#e8f8f3;border-color:#69c7b0;}
+body.topic-mode[data-topic="plan"] #stageTabs{overflow-x:auto;}
 </style>
 <style>
 /* 單元首頁與關卡共用的清爽視覺語言 */
@@ -124,7 +131,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <p>作品目標 <b>4 分 40 秒（280 秒）</b>。上學期完成主題、核心價值、分鏡、錄音及 <b>180 秒粗剪</b>；下學期透過討論、補拍與精剪完成作品。</p>
 </header>
 <section id="topics">
-<h2>📚 今天想學哪一個主題？</h2>
+<h2>🎬 微電影學習入口</h2>
 <p>從第一張「主題企畫」卡片開始，依序完成組員與分工、影片主題、完整劇本、分鏡秒數與拍攝計畫。聲音維持獨立教學。</p>
 <div class="topic-menu" id="topicMenu">
 <button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>組員分工、影片主題、完整劇本、角色台詞、逐鏡秒數與可列印工作單</span></button>
@@ -195,8 +202,8 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <p class="small">請勿將同學姓名、照片、個人資料或未經同意的影片上傳到 AI 工具。AI 的文字只能當靈感，不能直接當成真實發生的故事。</p>
 </section>
 <section id="idea">
-<h2>🎬 我的微電影企畫｜依序完成創作表</h2>
-<div id="filmPlanQuick"><b>🎬 我的微電影企畫｜從組員與分工開始</b><p>先填組員名單與每個人的工作，再決定影片主題、次主題、核心價值與片名。隨時可保存、修改與進入下一站。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
+<h2>🎬 開始我的微電影｜先選影片主題</h2>
+<div id="filmPlanQuick"><b>🎬 第一步：先決定想拍哪一類影片</b><p>從下方「① 選擇主要主題」下拉選單開始。選畢旅就依行程逐站新增故事；選其他主題再構思人物和事件。接著填組員、分工與影片名稱。想先討論劇情，也能稍後再填完整劇本。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
@@ -267,10 +274,10 @@ const missions=[
  {title:'180 秒粗剪與補鏡討論',fields:[['rough','180 秒粗剪或預計剪輯中，各段想放什麼內容？','例如：開場 20 秒、現象 40 秒、行動 70 秒、成果 30 秒、片尾 20 秒'],['feedback','如果讓同學試看，你希望他們能說出什麼？最擔心哪裡看不懂？','例如：希望他們看懂節能行動，不要誤以為只是責備別人'],['missing','哪些畫面還缺少，會讓主題或核心價值不清楚？','例如：缺少行動前後的比較畫面'],['shotsPlan','列出至少三個要拍或補拍的鏡頭、景別與秒數','例如：空教室遠景 5 秒、關燈特寫 6 秒、訪談中景 12 秒'],['rolesPlan','誰負責拍攝或整理素材？預計何時完成？','例如：甲拍教室、乙錄訪談；週三完成'],['extend','如何把 180 秒粗剪延伸成 280 秒完整作品？','例如：增加觀察過程 30 秒、實際行動 45 秒、心得 25 秒'],['next','下一次要優先完成哪段？怎麼確認觀眾能看見核心價值？','例如：先拍實際行動，再請同學說出影片的主旨']]}
 ];
 // 組員和分工是企畫的起點；分工沿用原本的 roles 欄位，不建立重複資料。
-missions[0].title='組員、分工與影片主題';
-missions[0].fields.unshift(
- ['teamMembers','必填｜組員名單（每位組員一行，建議註明座號與姓名）','例如：01 王小明\n02 陳小華'],
- ['roles','必填｜影片拍攝分工（請寫出每位組員負責的工作）','例如：王小明：導演與分鏡；陳小華：攝影與整理素材；林小美：訪談與剪輯']
+missions[0].title='選主題、組員與影片企畫';
+missions[0].fields.splice(1,0,
+ ['teamMembers','② 組員名單（每位組員一行，建議註明座號與姓名）','例如：01 王小明\n02 陳小華'],
+ ['roles','③ 影片拍攝分工（請寫出每位組員負責的工作）','例如：王小明：導演與分鏡；陳小華：攝影與整理素材；林小美：訪談與剪輯']
 );
 missions[1].title='完整劇本與鏡頭時間規劃';
 missions[1].fields.unshift(['fullScript','必填｜完整影片劇本（依順序寫出每一幕的場景、人物、動作、對白或旁白）','例如：第一幕｜早晨的教室。小華走進教室，看見還亮著的電燈。\n小華：「大家都離開了，為什麼燈還亮著？」\n第二幕｜小組訪問同學，記錄大家的想法……']);

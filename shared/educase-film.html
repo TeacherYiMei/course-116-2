@@ -24,7 +24,7 @@ body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="tea
 @media(max-width:700px){body.topic-mode[data-topic="plan"] #stageContent .fields{grid-template-columns:1fr}}
 @media(max-width:650px){#filmMainEditor{padding:12px}}
 
-/* v17.62: 依主題切換企畫表；每張行程卡直接完成分鏡與旁白 */
+/* v17.63: 依主題切換企畫表；每張行程卡直接完成分鏡與旁白 */
 .scene-workshop{grid-column:1/-1;background:#f5fbff;border:1px solid #bddde9;border-radius:18px;padding:18px;margin:16px 0}
 .scene-workshop h3{margin:0 0 9px;color:#155778}.scene-card{background:#fff;border:2px solid #d5e7f2;border-radius:16px;padding:17px;margin:14px 0}
 .scene-card-title{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
@@ -38,6 +38,23 @@ body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="tea
 .scene-plan-recap{grid-column:1/-1;background:#eff9f4;border:1px solid #a9d8c5;border-radius:15px;padding:16px;margin:12px 0}
 .scene-plan-recap article{border-bottom:1px solid #b9dfd1;padding:9px 0}.scene-plan-recap article:last-child{border:0}
 @media(max-width:700px){.scene-card-grid{grid-template-columns:1fr}}
+
+/* v17.63 小組共編：場景卡只開一張；清楚的共編定稿入口 */
+.collab-studio{border:2px solid #75c4be;background:linear-gradient(155deg,#effdf8,#f6fbff);border-radius:20px;padding:clamp(14px,2.5vw,24px);margin:12px 0 22px}
+.collab-studio h3{margin:3px 0 7px;color:#14536e}.collab-studio .collab-lead{color:#41616b;margin-bottom:13px}
+.collab-studio .collab-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.collab-studio .collab-row label{margin:5px 0;font-size:.93rem}
+.collab-studio .collab-row input{min-width:0}
+.collab-studio .scene-tile{background:white;border:1px solid #b6d6df;border-radius:14px;padding:13px;margin:10px 0}
+.collab-studio .scene-tile[open]{border-color:#0c958a;box-shadow:0 4px 14px #1667aa18}
+.collab-studio .scene-tile summary{display:flex;justify-content:space-between;align-items:center;gap:9px;color:#19465e;cursor:pointer}
+.collab-studio .tile-body{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.collab-studio .tile-body label{font-size:.91rem;margin:0}.collab-studio .tile-body label.wide{grid-column:1/-1}
+.collab-studio .tile-body textarea{min-height:76px}.collab-studio .collab-actions{display:flex;gap:10px;flex-wrap:wrap;margin:13px 0}
+.collab-studio .collab-note{font-size:.86rem;color:#456573}.collab-studio #collabFeedback{font-weight:750;color:#0b7063}
+.collab-studio .collab-total{background:#e1f3ef;padding:10px;border-radius:10px;font-weight:800}
+body.topic-mode[data-topic="plan"] #stageContent .scene-workshop{display:none} /* 使用上方共編場景卡，避免重複填寫 */
+@media(max-width:680px){.collab-studio .collab-row,.collab-studio .tile-body{grid-template-columns:1fr}.collab-studio .tile-body label.wide{grid-column:auto}}
 </style>
 <style>
 /* 單元首頁與關卡共用的清爽視覺語言 */
@@ -180,6 +197,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <section id="idea">
 <h2>🎬 我的微電影企畫｜依序完成創作表</h2>
 <div id="filmPlanQuick"><b>🎬 我的微電影企畫｜從組員與分工開始</b><p>先填組員名單與每個人的工作，再決定影片主題、次主題、核心價值與片名。隨時可保存、修改與進入下一站。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
+<div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -420,6 +438,74 @@ const saved=()=>{try{localStorage.setItem(key(),JSON.stringify(draft));}catch(e)
 };
 window.addEventListener('courseauth:stable',()=>setTimeout(saveTeamToCloud,500));
 window.addEventListener('load',()=>setTimeout(saveTeamToCloud,1500));
+
+// v17.63 共編工作室：Google 文件提供真正多人即時編輯；此頁保留整理與定稿，不假裝同步 Google 內容。
+function buildCleanFilmText(){
+ const trimmed=x=>String(x??'').trim();
+ const lines=[];const section=(name,items)=>{const valid=items.filter(x=>trimmed(x));if(valid.length){lines.push('【'+name+'】',...valid,'');}};
+ section('作品與組員',[trimmed(draft.title)&&'片名：'+draft.title,trimmed(draft.projectType)&&'主題：'+draft.projectType,trimmed(draft.subtopic)&&!isTrip()&&'次主題：'+draft.subtopic,trimmed(draft.value)&&'核心價值：'+draft.value,trimmed(draft.teamMembers)&&'組員：\n'+draft.teamMembers,trimmed(draft.roles)&&'拍攝分工：\n'+draft.roles]);
+ section('小組共編資料',[trimmed(draft.groupLabel)&&'小組名稱：'+draft.groupLabel,trimmed(draft.docLink)&&'共編劇本：'+draft.docLink,trimmed(draft.albumLink)&&'共用素材相簿：'+draft.albumLink]);
+ const scenes=(draft.locations||[]).map((place,i)=>({place:trimmed(place),info:draft.scenePlans?.[i]||{}})).filter(x=>x.place||Object.values(x.info).some(v=>trimmed(v)));
+ section('逐場故事與分鏡',scenes.map((x,i)=>{const data=x.info;const details=[x.place&&'場景：'+x.place,trimmed(data.action)&&'情節：'+data.action,trimmed(data.people)&&'人物互動：'+data.people,trimmed(data.shot)&&'鏡頭：'+data.shot,trimmed(data.narration)&&'旁白：'+data.narration,trimmed(data.sound)&&'環境音／音樂：'+data.sound,trimmed(data.seconds)&&'預估：'+data.seconds+' 秒',trimmed(data.owner)&&'負責：'+data.owner].filter(Boolean);return (i+1)+'. '+details.join('\n   ');}));
+ section('完整劇本',trimmed(draft.fullScript)?[draft.fullScript]:[]);
+ const tbl=(name,arr,cols)=>section(name,(Array.isArray(arr)?arr:[]).map(r=>cols.map(k=>trimmed(r[k])).filter(Boolean).join('｜')).filter(Boolean));
+ tbl('角色分配',draft.castRoles,['character','actor','scene','description']);
+ tbl('角色台詞',draft.dialogueLines,['scene','character','line','action']);
+ tbl('幕後分工',draft.crewTasks,['member','role','task','due']);
+ tbl('鏡頭秒數',draft.shotTimingRows,['scene','seconds']);
+ section('素材與補拍',[trimmed(draft.shootingInventory)&&'拍攝清單：'+draft.shootingInventory,trimmed(draft.canvaInventory)&&'素材盤點：'+draft.canvaInventory,trimmed(draft.missing)&&'待補拍：'+draft.missing,trimmed(draft.feedback)&&'試映回饋：'+draft.feedback]);
+ return lines.join('\n').trim();
+}
+function renderCollabStudio(){
+ const root=$('collabStudio');if(!root)return;root.replaceChildren();
+ const h=document.createElement('h3');h.textContent='👥 小導演共編工作室';root.append(h);
+ const intro=document.createElement('p');intro.className='collab-lead';intro.textContent='第一步：在下方第一站填組員與分工。第二步：共用一份 Google 文件討論台詞。第三步：只整理有內容的場景卡，定稿後再提交教師。';root.append(intro);
+ const row=document.createElement('div');row.className='collab-row';
+ const makeField=(name,label,placeholder)=>{const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('input');input.type='text';input.value=draft[name]||'';input.placeholder=placeholder;input.oninput=()=>{draft[name]=input.value;saved();};wrap.append(input);row.append(wrap);};
+ makeField('groupLabel','📌 小組名稱（可選）','例如：902班第3組');
+ makeField('docLink','📝 Google 文件共編連結','由組長建立 Google 文件後貼網址');
+ makeField('albumLink','📷 Google 相簿共用連結（選填）','僅供已授權組員使用');
+ root.append(row);
+ const btns=document.createElement('div');btns.className='collab-actions';
+ [['建立 Google 文件','https://docs.google.com/document/'],['開啟 Google 相簿','https://photos.google.com/']].forEach(([name,url])=>{const a=document.createElement('a');a.className='link';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=name;btns.append(a);});
+ const go=document.createElement('button');go.type='button';go.className='secondary';go.textContent='🔗 開啟我的共編文件';go.onclick=()=>{const url=String(draft.docLink||'').trim();try{const parsed=new URL(url);if(parsed.protocol!=='https:'||!['docs.google.com','drive.google.com'].includes(parsed.hostname))throw Error('invalid');window.open(parsed.href,'_blank','noopener,noreferrer');}catch(e){$('collabFeedback').textContent='請先貼上有效的 Google 文件網址（docs.google.com）。';}};btns.append(go);
+ const guide=document.createElement('details');guide.innerHTML='<summary>如何讓每位組員真正共寫同一份劇本？</summary><ol><li>組長先建立 Google 文件，命名為班級、組別與片名。</li><li>按「共用」，只加入組員的學校帳號，設定編輯權限；不要開放給任何知道連結的人。</li><li>每人先認領場景；使用留言、建議模式討論台詞，並查看版本紀錄。</li><li>定稿後，由負責人把確定的場景和旁白整理到下方卡片。Google 文件不會自動同步到本站。</li><li>Google 相簿只與組員分享，收集已取得拍攝同意的影像；原始檔另備份，最後才整理進 Canva。</li></ol>';root.append(btns,guide);
+ const line=document.createElement('div');line.className='row';const subtitle=document.createElement('h3');subtitle.textContent=isTrip()?'🧳 行程故事卡（逐站共編）':'🎬 分場故事卡（逐幕共編）';line.append(subtitle);root.append(line);
+ const hint=document.createElement('p');hint.className='collab-note';hint.textContent='只打開目前要寫的一張卡；其他場景會收合。空白場景不會出現在定稿或列印中。';root.append(hint);
+ const list=document.createElement('div');root.append(list);
+ if(!Array.isArray(draft.locations))draft.locations=[''];
+ if(!draft.locations.length)draft.locations.push('');
+ const renderSceneCards=()=>{
+  list.replaceChildren();draft.locations.forEach((place,i)=>{
+   const data=sceneAt(i),card=document.createElement('details');card.className='scene-tile';card.open=i===Number(draft.collabOpenIndex||0);
+   const summary=document.createElement('summary');const title=document.createElement('strong');title.textContent='第 '+(i+1)+' '+(isTrip()?'站':'幕')+'｜'+(String(place||'').trim()||'新場景');const sec=document.createElement('small');sec.textContent=data.seconds?data.seconds+' 秒':'尚未估時';summary.append(title,sec);card.append(summary);
+   card.addEventListener('toggle',()=>{if(card.open){draft.collabOpenIndex=i;list.querySelectorAll('details.scene-tile').forEach((other,j)=>{if(j!==i&&other.open)other.open=false;});}});
+   const content=document.createElement('div');content.className='tile-body';
+   const add=(key,label,placeholder,wide=false)=>{const l=document.createElement('label');if(wide)l.className='wide';l.textContent=label;const field=key==='seconds'?document.createElement('input'):document.createElement('textarea');if(key==='seconds'){field.type='number';field.min='0';field.max='280';}else{field.rows=2;}field.placeholder=placeholder;field.value=key==='place'?place:(data[key]||'');field.oninput=()=>{if(key==='place')draft.locations[i]=field.value;else data[key]=field.value;if(key==='shot'){draft.locationShots=draft.locationShots||[];draft.locationShots[i]=field.value;}saved();if(key==='seconds')updateTotal();};l.append(field);content.append(l);};
+   add('place',isTrip()?'行程日期與景點':'場景名稱與地點',isTrip()?'例如：D2 動物園':'例如：操場集合');
+   add('seconds','預估時間（秒）','例如：20');
+   add('action','這一幕發生什麼事？','例如：朋友看到主角緊張，主動鼓勵',true);
+   add('people','人物與互動','例如：小華扶起朋友，兩人相視一笑',true);
+   add('shot','鏡頭與畫面','例如：操場全景 5 秒 → 手部特寫 3 秒',true);
+   add('narration','旁白／台詞（可先草稿）','例如：原來最美好的，不只是目的地。',true);
+   add('sound','需要的現場聲或配樂','例如：腳步聲、輕快音樂');
+   add('owner','誰負責？','例如：攝影 03 號、旁白 07 號');
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='移除此場景';remove.onclick=()=>{if(!confirm('確定要移除這張場景卡？建議先複製備份。'))return;draft.locations.splice(i,1);draft.scenePlans.splice(i,1);draft.collabOpenIndex=0;saved();renderSceneCards();};content.append(remove);card.append(content);list.append(card);
+  });updateTotal();};
+ const total=document.createElement('p');total.className='collab-total';root.append(total);
+ function updateTotal(){const n=draft.locations.reduce((sum,place,i)=>sum+(Number(draft.scenePlans?.[i]?.seconds)||0),0);total.textContent='⏱ 已規劃 '+n+' / 280 秒（僅為估算，可在分鏡階段調整）';}
+ const actions=document.createElement('div');actions.className='collab-actions';
+ const newScene=document.createElement('button');newScene.type='button';newScene.className='secondary';newScene.textContent='＋ 新增場景';newScene.onclick=()=>{draft.locations.push('');draft.scenePlans.push({});draft.collabOpenIndex=draft.locations.length-1;saved();renderSceneCards();};actions.append(newScene);
+ const makeScript=document.createElement('button');makeScript.type='button';makeScript.textContent='🪄 整理已填場景為劇本草稿';makeScript.onclick=()=>{const scenes=draft.locations.map((place,i)=>({place,info:sceneAt(i)})).filter(x=>String(x.place||'').trim()||Object.values(x.info).some(v=>String(v||'').trim()));if(!scenes.length){$('collabFeedback').textContent='請先建立至少一個有內容的場景。';return;}const result=scenes.map((x,i)=>[(i+1)+'. '+(x.place||'未命名場景'),x.info.action&&'情節：'+x.info.action,x.info.people&&'人物：'+x.info.people,x.info.shot&&'鏡頭：'+x.info.shot,x.info.narration&&'台詞／旁白：'+x.info.narration].filter(Boolean).join('\n')).join('\n\n');if(String(draft.fullScript||'').trim()&&!confirm('完整劇本已有內容，是否將場景卡整理結果覆蓋成新的劇本草稿？'))return;draft.fullScript=result;saved();$('collabFeedback').textContent='已將有內容的場景整理為劇本草稿；可到第二站繼續修改。';};actions.append(makeScript);
+ const review=document.createElement('button');review.type='button';review.className='secondary';review.textContent='👀 預覽已填寫的定稿';review.onclick=()=>{const clean=buildCleanFilmText();const area=$('collabCleanPreview');area.hidden=false;area.textContent=clean||'尚無可整理內容，請先填組員、主題或場景。';};actions.append(review);
+ const printable=document.createElement('button');printable.type='button';printable.className='secondary';printable.textContent='🖨️ 列印 A4 定稿';printable.onclick=()=>{const clean=buildCleanFilmText();if(!clean){$('collabFeedback').textContent='目前沒有可列印的內容。';return;}const sheet=$('filmPrintSheet');sheet.replaceChildren();const title=document.createElement('h1');title.textContent='🎬 小組微電影企畫書';const pre=document.createElement('p');pre.textContent=clean;pre.style.whiteSpace='pre-wrap';sheet.append(title,pre);document.body.classList.add('print-film');window.print();};actions.append(printable);
+ const copy=document.createElement('button');copy.type='button';copy.className='secondary';copy.textContent='📋 複製乾淨定稿';copy.onclick=async()=>{const clean=buildCleanFilmText();if(!clean){$('collabFeedback').textContent='目前尚無可複製的內容。';return;}try{await navigator.clipboard.writeText(clean);$('collabFeedback').textContent='已複製填寫完成的內容，沒有空白欄位。';}catch(e){const area=$('collabCleanPreview');area.hidden=false;area.textContent=clean;$('collabFeedback').textContent='瀏覽器未允許複製，已在下方顯示文字供手動選取。';}};actions.append(copy);
+ root.append(actions);const feedback=document.createElement('p');feedback.id='collabFeedback';feedback.setAttribute('aria-live','polite');root.append(feedback);
+ const preview=document.createElement('pre');preview.id='collabCleanPreview';preview.hidden=true;preview.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:white;border:1px solid #c9dfe8;padding:14px;border-radius:12px';root.append(preview);
+ const note=document.createElement('p');note.className='collab-note';note.textContent='共編連結只記錄在此瀏覽器的企畫草稿。教師讀取組員與分工仍沿用原有雲端紀錄；完成劇本請使用下方「自動整理完整企畫與分鏡」保存整理版。';root.append(note);
+ renderSceneCards();
+}
+
 // 分場劇本、角色台詞、幕後任務沿用同一份學生企畫草稿。
 const filmWorkSets=[
  {key:'castRoles',title:'🎭 角色與演出者',intro:'角色可以是演員、旁白或受訪者；每人知道自己在哪一場出現。',add:'新增角色',fields:[['character','角色名稱','例如：小華'],['actor','演出組員','例如：王同學'],['scene','出場場次','例如：第一幕、第三幕'],['description','角色設定／工作','例如：發現問題、提出建議']]},
@@ -458,13 +544,14 @@ function printFilmWorkroom(selected){
  const table=(headers,records)=>{const el=document.createElement('table'),tr=document.createElement('tr');headers.forEach(x=>{const th=document.createElement('th');th.textContent=x;tr.append(th)});el.append(tr);records.forEach(record=>{const row=document.createElement('tr');record.forEach(value=>{const td=document.createElement('td');td.textContent=String(value??'');row.append(td)});el.append(row)});sheet.append(el);};
  const match=name=>selected==='all'||String(name||'').trim()===selected||selected.includes(String(name||'').trim())&&!!String(name||'').trim();
  addText('h1','🎬 微電影劇本與工作分配單');addText('p','片名：'+(draft.title||'尚未命名')+'｜主要主題：'+(draft.projectType||'未填')+'｜列印對象：'+(selected==='all'?'全組':selected));
- addText('h2','小組名單與職務');addText('p',String(draft.teamMembers||'未填寫')+'\n'+String(draft.roles||''));
- if(selected==='all'){addText('h2','完整影片劇本');addText('p',draft.fullScript||'尚未填寫');}
+ if(String(draft.teamMembers||'').trim()||String(draft.roles||'').trim()){addText('h2','小組名單與職務');addText('p',[draft.teamMembers,draft.roles].filter(v=>String(v||'').trim()).join('\n'));}
+ if(selected==='all'&&String(draft.fullScript||'').trim()){addText('h2','完整影片劇本');addText('p',draft.fullScript);}
  addText('h2','角色與演出任務');table(['角色','演出者','出場場次','角色設定'],(draft.castRoles||[]).filter(r=>match(r.actor)).map(r=>[r.character,r.actor,r.scene,r.description]));
  const castNames=new Set((draft.castRoles||[]).filter(r=>match(r.actor)).map(r=>r.character));
  addText('h2','分場台詞與動作');table(['場次','角色','台詞／旁白','動作與鏡頭'],(draft.dialogueLines||[]).filter(r=>selected==='all'||castNames.has(r.character)).map(r=>[r.scene,r.character,r.line,r.action]));
  addText('h2','幕後工作清單');table(['負責人','職務','具體任務','期限','完成'],(draft.crewTasks||[]).filter(r=>match(r.member)).map(r=>[r.member,r.role,r.task,r.due,r.done?'☑':'□']));
  if(selected==='all'){addText('h2','預估鏡頭時間');table(['鏡頭畫面','秒數'],(draft.shotTimingRows||[]).map(r=>[r.scene,r.seconds]));addText('p','合計：約 '+(draft.shotTimingRows||[]).reduce((s,r)=>s+(Number(r.seconds)||0),0)+' 秒，目標 280 秒。');}
+ if(selected==='all'){const scenes=(draft.locations||[]).map((place,i)=>({place,info:draft.scenePlans?.[i]||{}})).filter(x=>String(x.place||'').trim()||Object.values(x.info).some(v=>String(v||'').trim()));if(scenes.length){addText('h2','逐場拍攝故事卡');scenes.forEach((x,i)=>{const items=[x.place,x.info.action,x.info.people,x.info.shot,x.info.narration,x.info.owner].filter(v=>String(v||'').trim());addText('p','第 '+(i+1)+' 場｜'+items.join('｜'));});}} 
  document.body.classList.add('print-film');window.print();
 }
 window.addEventListener('afterprint',()=>document.body.classList.remove('print-film'));
@@ -510,7 +597,7 @@ function compileStoryPlan(){
   '延伸到 280 秒的方式：'+filled(draft.extend),
   '最優先的下一步：'+filled(draft.next)
  ];
- return {version:1,updatedAt:Date.now(),title,projectType:topic,subtopic,value,fullScript:filled(draft.fullScript),castRoles:draft.castRoles||[],dialogueLines:draft.dialogueLines||[],crewTasks:draft.crewTasks||[],shotTimingRows:draft.shotTimingRows||[],segments:segments.map(([label,time,detail])=>({label,time,detail:filled(detail)})),locations,scenePlans:draft.scenePlans||[],storyText:lines.join('\n')};
+ return {version:1,updatedAt:Date.now(),title,projectType:topic,subtopic,value,fullScript:filled(draft.fullScript),castRoles:draft.castRoles||[],dialogueLines:draft.dialogueLines||[],crewTasks:draft.crewTasks||[],shotTimingRows:draft.shotTimingRows||[],segments:segments.map(([label,time,detail])=>({label,time,detail:filled(detail)})),locations,scenePlans:draft.scenePlans||[],storyText:buildCleanFilmText()};
 }
 function showCompiled(plan){$('compiledPanel').hidden=false;$('compiledText').textContent=plan.storyText;$('compiledPanel').scrollIntoView({behavior:'smooth',block:'start'});}
 const previousCompiled=window.STORE?.level?.('filmPrep','FP_PLAN')?.extra?.compiledPlan||draft.compiledPlan;
@@ -967,7 +1054,7 @@ $('saveStage').onclick=()=>{
 $('nextStage').onclick=()=>{
  if(current<missions.length-1){current++;draw();$('stageTabs').scrollIntoView({behavior:'smooth',block:'start'});}
 };
-$('exportPlan').onclick=async()=>{const text=missions.map((m,i)=>`【${i+1} ${m.title}】\n`+(i===0?'素材狀況：'+({none:'尚未拍攝',some:'已有部分素材',ready:'素材大致齊全'}[draft.materialStatus]||'未選')+'\n預計場景：\n'+draft.locations.map((v,j)=>`${j+1}. ${v||'（未填）'}`).join('\n')+'\n':'')+(i===1?'逐鏡預估：\n'+(draft.shotTimingRows||[]).map((r,j)=>`${j+1}. ${r.scene||'（未填）'}｜${r.seconds||0} 秒`).join('\n')+'\n各場景拍攝計畫：\n'+draft.locations.map((v,j)=>`${v}：${(draft.locationShots||[])[j]||'（未填）'}`).join('\n')+'\n'+(draft.materialStatus==='none'?'拍攝清單：'+(draft.shootingInventory||'（未填）'):'素材盤點：'+(draft.canvaInventory||'（未填）'))+'\n':'')+m.fields.map(([id,label])=>`${label}：${draft[id]||'（未填）'}`).join('\n')).join('\n\n');try{await navigator.clipboard.writeText(text);$('status').textContent='📋 已複製企畫，可貼到自己的文件保存。';}catch(e){$('status').textContent='無法自動複製，請手動選取文字。';const pre=document.createElement('textarea');pre.value=text;pre.rows=10;$('stageContent').append(pre);}};
+$('exportPlan').onclick=async()=>{const clean=buildCleanFilmText();if(!clean){$('status').textContent='請先填寫企畫內容。';return;}try{await navigator.clipboard.writeText(clean);$('status').textContent='📋 已複製整理好的企畫，空白欄位已略過。';}catch(e){$('status').textContent='瀏覽器不允許自動複製，可從共編工作室的預覽區手動選取。';const area=$('collabCleanPreview');if(area){area.hidden=false;area.textContent=clean;}}};
 function showValueTip(){const panel=$('valueGuide'),t=topicTemplates[draft.projectType];if(current===0){panel.hidden=false;panel.textContent=t?'🎥「'+draft.projectType+'」建議核心價值：'+t.values+'。鏡頭可從「'+t.shots+'」開始，'+(isTrip()?'按實際行程安排場景與旁白，不必硬加次主題。':'次主題、片名與事件要彼此呼應。'): '🎥 先選主要主題，再規劃故事與片名；選好後會提供相符的範例。';}else if(current===4){panel.hidden=false;panel.textContent='📷 還沒拍攝可以先列出至少三個必拍鏡頭；已有素材卻缺少畫面時，可以補拍訪談、物品特寫或旁白，並清楚區分真實紀錄和後製畫面。';}else{panel.hidden=true;}}
 new MutationObserver(showValueTip).observe($('stageContent'),{childList:true});
 document.addEventListener('input',e=>{if(e.target?.dataset?.id==='value')showValueTip();});
@@ -994,6 +1081,8 @@ for(const id of ['stageTabs','stageContent','valueGuide','status']){const el=doc
 const saveRow=document.querySelector('#idea>.row');if(saveRow)mainPlan.appendChild(saveRow);
 const preview=document.getElementById('previewAllLessons');
 if(preview){preview.textContent='📖 展開其他教學與完整說明（選用）';}
+renderCollabStudio();
+document.addEventListener('change',e=>{if(e.target?.dataset?.id==='projectType'){renderCollabStudio();}});
 // 第一頁只顯示當前編輯表，避免讓學生在多張選單卡中迷路。
 
 })();

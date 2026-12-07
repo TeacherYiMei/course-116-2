@@ -117,6 +117,17 @@ body.topic-mode[data-topic="plan"] #lessonOverview,body.topic-mode[data-topic="p
 #stageContent textarea[data-id="fullScript"]{min-height:260px}
 body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,body.stage-quest-mode #idea>details,body.stage-quest-mode #idea>p:first-of-type,body.stage-quest-mode #valueGuide,body.stage-quest-mode #idea>.row,body.stage-quest-mode #compiledPanel{display:none}body.stage-quest-mode.show-overview #lessonOverview,body.stage-quest-mode.show-overview .lesson-map-actions{display:flex}body.stage-quest-mode.show-overview #lessonOverview{display:grid}body.stage-quest-mode #stageContent{padding:0;border:0;background:transparent}#previewAllLessons{background:#fff;color:#17607e;font-size:.92rem;padding:9px 13px;margin:10px 0;border:1px solid #a0cbdc}body.topic-mode[data-topic="audio"] #previewAllLessons{display:none}
 .sound-quest{background:linear-gradient(145deg,#eaf7ff,#f7efff);border:2px solid #99c7ee;border-radius:24px;padding:clamp(17px,3vw,28px);margin:15px 0}.sound-hero{display:flex;gap:14px;align-items:center}.sound-hero .sound-mascot{font-size:3.6rem;line-height:1}.sound-hero h3{font-size:1.5rem!important;margin:0!important;color:#194e83!important}.sound-pips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.sound-pips button{flex:1;min-width:90px;background:#fff;color:#215a79;border:2px solid #b9d8e9;padding:10px 6px}.sound-pips button.active{background:#185b93;color:white;border-color:#185b93}.sound-pips button.won{background:#fff0b7;color:#754d05;border-color:#e6b943}.sound-task{background:white;border-radius:18px;padding:clamp(16px,3vw,25px);box-shadow:0 8px 25px #235f8a14}.sound-task h4{font-size:1.25rem;color:#1b5278;margin:7px 0}.sound-task .options{display:grid;gap:9px}.sound-task .options button{background:#f5faff;color:#164965;border:1px solid #a9c9df;text-align:left}.sound-task .options button[aria-pressed="true"]{border:3px solid #0a8391;background:#e5faf6}.sound-cta{width:100%;font-size:1.13rem;background:#0c817f;padding:15px;margin-top:12px}.sound-feedback{min-height:28px;font-weight:800;color:#225a77}.sound-nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.sound-nav button{flex:1}.sound-prize{background:#fff5ce;border:2px solid #e9c867;border-radius:15px;padding:13px;margin:14px 0;font-weight:800}.sound-sources{margin-top:16px}.sound-sources summary{color:#205d7c}body.topic-mode[data-topic="audio"] #lessonOverview,body.topic-mode[data-topic="audio"] .lesson-map-actions,body.topic-mode[data-topic="audio"] #valueGuide,body.topic-mode[data-topic="audio"] #saveStage,body.topic-mode[data-topic="audio"] #compilePlan,body.topic-mode[data-topic="audio"] #exportPlan,body.topic-mode[data-topic="audio"] #compiledPanel{display:none}body.topic-mode[data-topic="audio"] #stageContent{padding:0;border:0;background:transparent}body.topic-mode[data-topic="audio"] #status{font-size:.9rem}
+
+/* v17.66: 聲音課程只有一個入口，一個五關教室；企畫表不與教室混排 */
+body.topic-mode[data-topic="audio"] #filmMainEditor,
+body.topic-mode[data-topic="audio"] #filmPlanQuick,
+body.topic-mode[data-topic="audio"] #collabStudio,
+body.topic-mode[data-topic="audio"] #previewAllLessons,
+body.topic-mode[data-topic="audio"] #idea>p,
+body.topic-mode[data-topic="audio"] #idea>.row,
+body.topic-mode[data-topic="audio"] #compiledPanel {display:none!important}
+body.topic-mode[data-topic="audio"] #audioQuestArea{display:block!important}
+body.topic-mode:not([data-topic="audio"]) #audioQuestArea{display:none!important}
 </style>
 </head>
 <body>
@@ -135,7 +146,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <p>從第一張「主題企畫」卡片開始，依序完成組員與分工、影片主題、完整劇本、分鏡秒數與拍攝計畫。聲音維持獨立教學。</p>
 <div class="topic-menu" id="topicMenu">
 <button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>組員分工、影片主題、完整劇本、角色台詞、逐鏡秒數與可列印工作單</span></button>
-<a href="film-audio.html" class="audio-link" style="display:block;background:#fff;color:#17445b;border:2px solid #c6dfe8;border-radius:12px;padding:17px 19px;text-decoration:none;font-size:1.13rem;font-weight:800">🎧 聲音與音效教室（獨立單元）<span style="display:block;font-size:.85rem;font-weight:500">錄音、版權、免費音檔及 Canva 聲音操作</span></a>
+<button type="button" data-topic-choice="audio">🎧 ② 聲音與音效教室　⭐ 0 / 5<span>五關逐步學習：錄音、現場音、音檔授權、配樂與 Canva 混音；每關 1 顆星</span></button>
 <button type="button" data-topic-choice="concepts">🎞️ ③ 多媒體概念四關<span>解析度、時間軸、影像與著作權基礎</span></button>
 <button type="button" data-topic-choice="ai">🤖 ④ AI 創作先修六關<span>了解 AI、查證、創意發想與安全使用</span></button>
 <button type="button" data-topic-choice="calendar">📅 ⑤ 課程進度與寒假準備<span>上學期時程、Canva 素材整理與備份</span></button>
@@ -205,6 +216,7 @@ body.stage-quest-mode #lessonOverview,body.stage-quest-mode .lesson-map-actions,
 <h2>🎬 開始我的微電影｜先選影片主題</h2>
 <div id="filmPlanQuick"><b>🎬 第一步：先決定想拍哪一類影片</b><p>從下方「① 選擇主要主題」下拉選單開始。選畢旅就依行程逐站新增故事；選其他主題再構思人物和事件。接著填組員、分工與影片名稱。想先討論劇情，也能稍後再填完整劇本。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
+<div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
 <p>先挑選一個有教育意義的主題，再縮小為自己能拍的次主題。從「觀察到什麼 → 想傳達什麼 → 準備拍什麼」一步步形成作品。<b>五個站點全部開放，可以先預習與練習 Canva；完成該站實作再領星星。</b></p>
 <div class="lesson-map-actions"><button type="button" id="expandLessons">📖 展開全部五站教學</button><button type="button" id="collapseLessons">收合教學內容</button></div>
@@ -269,7 +281,7 @@ const valueTips={
 const missions=[
  {title:'選主題、次主題與影片名稱',fields:[['projectType','① 選擇主要主題','topicSelect'],['subtopic','② 聚焦你的次主題：想探討哪一件具體事情？','例如：校園用電｜教室沒人在時，燈與冷氣是否仍開著？'],['title','③ 幫影片取一個吸引人又切合主題的名稱','例如：離開教室前的最後一件事'],['value','④ 想透過故事讓觀眾感受到哪個核心價值？','select'],['customValue','若選自訂，請寫下核心價值','例如：願意主動負責'],['audience','⑤ 這部影片想讓誰觀看？希望他們有什麼感受或行動？','例如：讓同學知道每個人都能從一件小事開始'],['problem','⑥ 你觀察到什麼現象、問題或值得記錄的故事？','例如：放學後，有些空教室仍開著燈'],['action','⑦ 影片中準備拍到哪些行動或改變？','例如：訪問同學、記錄現況、試著提醒與觀察改善'],['message','⑧ 用一句話說出影片最後要傳達的訊息','例如：節能不只是口號，是每天的小習慣']]},
  {title:'故事分段與分鏡規劃',fields:[['open','0–20 秒｜用什麼具體畫面引起注意？','例如：空教室燈光特寫，字幕「誰忘了關燈？」'],['visit','20–65 秒｜要交代哪些場景、人物與背景？','例如：拍攝教室、走廊，再訪問同學的觀察'],['conflict','65–140 秒｜為什麼值得關心？出現什麼問題或轉折？','例如：發現大家以為最後一位離開的人會關燈'],['solve','140–235 秒｜準備採取什麼行動？如何呈現核心價值？','例如：全班討論提醒方式，實際觀察一週的改變'],['ending','235–280 秒｜最後留下哪個畫面與一句話？','例如：學生關燈離開教室，字幕「從我做起」'],['shots','要安排哪些遠景、中景、特寫？','例如：走廊遠景、分工中景、電燈開關特寫'],['folders','素材資料夾如何分類？','例如：01_開場、02_觀察、03_行動、04_成果、05_片尾']]},
- {title:'旁白與聲音設計',fields:[['script','寫一句帶出核心價值的旁白','例如：改善環境，從留心身邊的小事開始'],['ambient','想錄哪些真實的現場聲音？','例如：下課鐘聲、腳步聲、關燈的聲音'],['music','影片不同段落需要什麼音樂情緒？','例如：開場好奇、探索平穩、片尾溫暖'],['quality','試錄兩遍旁白後，哪一版比較清楚？為什麼？','例如：第二次放慢語速，感情更自然']]},
+ {title:'故事旁白草稿（劇本內容）',fields:[['script','寫一句帶出核心價值的旁白','例如：改善環境，從留心身邊的小事開始'],['ambient','想錄哪些真實的現場聲音？','例如：下課鐘聲、腳步聲、關燈的聲音'],['music','影片不同段落需要什麼音樂情緒？','例如：開場好奇、探索平穩、片尾溫暖'],['quality','試錄兩遍旁白後，哪一版比較清楚？為什麼？','例如：第二次放慢語速，感情更自然']]},
  {title:'拍攝任務、同意與補鏡',fields:[['roles','小組要如何分工拍攝與整理素材？','例如：甲拍場景、乙訪問、丙錄旁白與整理檔案'],['list','列出至少三個一定要取得的鏡頭','例如：教室遠景、討論中景、動作特寫'],['consent','如果有人不想入鏡或不希望被公開，該怎麼做？','例如：事先詢問同意，改拍背影或不拍'],['backup','如果重要畫面無法拍到，可以用什麼替代鏡頭？','例如：改拍物品特寫、取得同意後補錄訪談或旁白']]},
  {title:'180 秒粗剪與補鏡討論',fields:[['rough','180 秒粗剪或預計剪輯中，各段想放什麼內容？','例如：開場 20 秒、現象 40 秒、行動 70 秒、成果 30 秒、片尾 20 秒'],['feedback','如果讓同學試看，你希望他們能說出什麼？最擔心哪裡看不懂？','例如：希望他們看懂節能行動，不要誤以為只是責備別人'],['missing','哪些畫面還缺少，會讓主題或核心價值不清楚？','例如：缺少行動前後的比較畫面'],['shotsPlan','列出至少三個要拍或補拍的鏡頭、景別與秒數','例如：空教室遠景 5 秒、關燈特寫 6 秒、訪談中景 12 秒'],['rolesPlan','誰負責拍攝或整理素材？預計何時完成？','例如：甲拍教室、乙錄訪談；週三完成'],['extend','如何把 180 秒粗剪延伸成 280 秒完整作品？','例如：增加觀察過程 30 秒、實際行動 45 秒、心得 25 秒'],['next','下一次要優先完成哪段？怎麼確認觀眾能看見核心價值？','例如：先拍實際行動，再請同學說出影片的主旨']]}
 ];
@@ -789,7 +801,7 @@ function renderSoundQuest(root){
  const s=soundMissions[soundCurrent],won=soundWon(soundCurrent),all=soundMissions.every((_,i)=>soundWon(i));
  const shell=document.createElement('div');shell.className='sound-quest';
  const hero=document.createElement('div');hero.className='sound-hero';hero.innerHTML='<div class="sound-mascot" aria-hidden="true">🎧</div><div><h3>聲音魔法師的五個試煉</h3><p>一次只挑戰一關，每通過一關獲得 ⭐；已通過的關卡也能回來複習。</p></div>';shell.append(hero);
- const pips=document.createElement('div');pips.className='sound-pips';soundMissions.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className=(i===soundCurrent?'active ':'')+(soundWon(i)?'won':'');b.textContent=(soundWon(i)?'⭐ ':'☆ ')+(i+1)+' '+m.name;b.onclick=()=>{soundCurrent=i;draw();};pips.append(b)});shell.append(pips);
+ const pips=document.createElement('div');pips.className='sound-pips';soundMissions.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className=(i===soundCurrent?'active ':'')+(soundWon(i)?'won':'');b.textContent=(soundWon(i)?'⭐ ':'☆ ')+(i+1)+' '+m.name;b.onclick=()=>{soundCurrent=i;renderSoundQuest(root);};pips.append(b)});shell.append(pips);
  const card=document.createElement('div');card.className='sound-task';
  const tag=document.createElement('div');tag.className='small';tag.textContent='試煉 '+(soundCurrent+1)+' / 5　｜　'+(won?'⭐ 已獲得星星':'☆ 等待挑戰');card.append(tag);
  const heading=document.createElement('h4');heading.textContent=s.icon+' '+s.name;card.append(heading);
@@ -809,8 +821,9 @@ function renderSoundQuest(root){
   if(savedStar?.error||!savedStar?.record){result.textContent='星星尚未儲存成功，請保留畫面並告訴老師。';return;}
   if(soundMissions.every((_,i)=>soundWon(i))){window.STORE.saveLevel('filmPrep','FP3',{stars:1,done:true,extra:{kind:'sound-design',version:'17.51'}});}
   renderSoundQuest(root);
+  const btn=document.querySelector('[data-topic-choice="audio"]');if(btn)btn.firstChild.textContent='🎧 ② 聲音與音效教室　⭐ '+soundMissions.filter((_,i)=>soundWon(i)).length+' / 5';
  };card.append(earn);
- const nav=document.createElement('div');nav.className='sound-nav';if(soundCurrent>0){const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='上一關';back.onclick=()=>{soundCurrent--;draw()};nav.append(back)}if(soundCurrent<4){const next=document.createElement('button');next.type='button';next.textContent='前往下一關';next.onclick=()=>{soundCurrent++;draw()};nav.append(next)}card.append(nav);shell.append(card);
+ const nav=document.createElement('div');nav.className='sound-nav';if(soundCurrent>0){const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='上一關';back.onclick=()=>{soundCurrent--;renderSoundQuest(root)};nav.append(back)}if(soundCurrent<4){const next=document.createElement('button');next.type='button';next.textContent='前往下一關';next.onclick=()=>{soundCurrent++;renderSoundQuest(root)};nav.append(next)}card.append(nav);shell.append(card);
  const prize=document.createElement('div');prize.className='sound-prize';prize.textContent=all?'🏆 恭喜完成聲音五關！已收集 5 / 5 顆星，可以回顧或修改內容。':'✨ 我的聲音星星：'+soundMissions.filter((_,i)=>soundWon(i)).length+' / 5 顆（可自由預習，每關分別領星）';shell.append(prize);
  const sources=document.createElement('details');sources.className='sound-sources';sources.innerHTML='<summary>📚 我需要免費音效網站、授權說明與 Canva 操作步驟</summary><p>免費不等於無著作權。選音檔前，請看該首的授權，記下作者、音檔名、網址與查核日期。</p><ul><li><a href="https://mixkit.co/free-sound-effects/" target="_blank" rel="noopener noreferrer">Mixkit 音效</a>：核對 Free License。</li><li><a href="https://freesound.org/" target="_blank" rel="noopener noreferrer">Freesound</a>：逐首看 CC0、BY 或其他條件。</li><li><a href="https://www.youtube.com/audiolibrary" target="_blank" rel="noopener noreferrer">YouTube 音效庫</a>：查看是否需要署名。</li><li><a href="https://pixabay.com/sound-effects/" target="_blank" rel="noopener noreferrer">Pixabay</a>：核對內容授權及限制。</li></ul><p>Canva 練習：開啟影片專案 → 上傳音檔 → 拖到時間軸 → 修剪 → 調整音量 → 播放檢查。</p>';shell.append(sources);
  root.replaceChildren(shell);
@@ -834,7 +847,10 @@ function draw(){
  progress.innerHTML='<span>🎮 微電影導演挑戰</span>'+missions.map((_,i)=>`<span class="${done(i)?'earned':''}">${done(i)?'⭐':'☆'}</span>`).join('')+'<span>第 '+(current+1)+' / 5 站</span>';
  root.append(progress);
  const h=document.createElement('h3');h.textContent=`🎯 第 ${current+1} 站｜${topicText(missions[current].title)}`;root.append(h);
- if(current===2){root.innerHTML='<section class="mission-lesson"><h3>🎧 聲音設計已獨立成單元</h3><p>影片企畫仍可先完成主題與分鏡，錄音、音效、免費音檔授權及 Canva 配樂則到獨立聲音教室學習。</p><a class="link" href="film-audio.html">開啟聲音與音效教室</a></section>';return;}
+ if(current===2){
+   root.innerHTML='<section class="mission-lesson"><h3>🎙️ 故事旁白草稿</h3><p>這裡只寫劇本中的旁白內容。錄音、音檔授權與 Canva 混音集中在首頁唯一的「聲音與音效教室」，不必在兩個地方重複完成。</p><label>想用什麼旁白串起自己的故事？<textarea id="filmScriptOnly" rows="5" placeholder="例如：回頭想想，這趟旅程最難忘的不是景點，而是一路同行的人。"></textarea></label><p class="small" id="narrationSaved">輸入內容會自動保存在本機企畫草稿中。</p></section>';
+   const a=root.querySelector('#filmScriptOnly');a.value=draft.script||'';a.addEventListener('input',()=>{draft.script=a.value;saved();});return;
+  }
  if(!classicStageOpen[current]){renderStageQuest(root);return;}
  const backToQuest=document.createElement('button');backToQuest.type='button';backToQuest.className='secondary';backToQuest.textContent='🎮 返回一關一關闖關';backToQuest.onclick=()=>{classicStageOpen[current]=false;draw()};root.append(backToQuest);
  const lesson=lessons[current];
@@ -1109,13 +1125,21 @@ function showValueTip(){const panel=$('valueGuide'),t=topicTemplates[draft.proje
 new MutationObserver(showValueTip).observe($('stageContent'),{childList:true});
 document.addEventListener('input',e=>{if(e.target?.dataset?.id==='value')showValueTip();});
 draw();drawConcepts();drawAI();showValueTip();
-const topicNames={plan:'主題企畫與分鏡',audio:'聲音、音效與版權',concepts:'多媒體概念四關',ai:'AI 創作先修',calendar:'課程進度與寒假準備',cut:'故事時間軸'};
+const topicNames={plan:'主題企畫與分鏡',audio:'聲音與音效教室 ⭐',concepts:'多媒體概念四關',ai:'AI 創作先修',calendar:'課程進度與寒假準備',cut:'故事時間軸'};
 function showTopic(topic,updateHash=true){
   const valid=Object.prototype.hasOwnProperty.call(topicNames,topic)?topic:'';
   document.body.classList.add('topic-mode');document.body.dataset.topic=valid||'menu';
   $('topicTop').hidden=!valid;$('topicName').textContent=topicNames[valid]||'';
+  const ideaTitle=$('idea').querySelector('h2');if(ideaTitle)ideaTitle.textContent=valid==='audio'?'🎧 聲音與音效教室｜五關收集五顆星':'🎬 開始我的微電影｜先選影片主題';
   document.querySelectorAll('[data-topic-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.topicChoice===valid)));
-  if(valid==='audio'){current=2;draw();}else if(valid==='plan'){current=0;draw();}
+  if(valid==='audio'){
+    const audioRoot=$('audioQuestArea');audioRoot.hidden=false;renderSoundQuest(audioRoot);
+    const audioButton=document.querySelector('[data-topic-choice="audio"]');
+    if(audioButton)audioButton.firstChild.textContent='🎧 ② 聲音與音效教室　⭐ '+soundMissions.filter((_,i)=>soundWon(i)).length+' / 5';
+  }else{
+    $('audioQuestArea').hidden=true;
+    if(valid==='plan'){current=0;draw();}
+  }
   if(updateHash){history.replaceState(null,'',valid?'#'+valid:'#topics');}
   window.scrollTo({top:0,behavior:'instant'});
 }

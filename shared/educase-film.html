@@ -134,6 +134,16 @@ body.topic-mode[data-topic="audio"] #compiledPanel {display:none!important}
 body.topic-mode[data-topic="audio"] #audioQuestArea{display:block!important}
 body.topic-mode:not([data-topic="audio"]) #audioQuestArea{display:none!important}
 </style>
+<style id="film-team-v1770">
+.film-team-editor{grid-column:1/-1;background:#f0f9ff;border:2px solid #a7d7ea;border-radius:17px;padding:19px;margin:12px 0}
+.film-team-editor h3{margin:0 0 6px}.film-team-editor>p{color:#345c6e;line-height:1.65}
+.film-team-rows{display:grid;gap:12px;margin:14px 0}.film-member-card{display:grid;grid-template-columns:95px minmax(110px,1fr) minmax(155px,1fr) minmax(190px,1.5fr) auto;gap:9px;align-items:end;background:white;border:1px solid #c5dbe8;padding:13px;border-radius:13px}
+.film-member-card label{display:flex;flex-direction:column;gap:7px!important;margin:0!important;font-size:.92rem!important}
+.film-member-card input,.film-member-card select{width:100%;min-width:0;min-height:43px;padding:7px;border:1px solid #a9c6d7;border-radius:9px}
+.film-member-card button{margin:0;min-height:43px}.film-team-editor details{margin-top:14px;border-top:1px solid #c9dfe9;padding-top:12px}.film-team-editor details textarea{width:100%}
+@media(max-width:850px){.film-member-card{grid-template-columns:95px 1fr 1fr}.film-member-card label:nth-child(4){grid-column:1/-1}}
+@media(max-width:550px){.film-member-card{grid-template-columns:1fr 1fr}.film-member-card label:nth-child(3),.film-member-card label:nth-child(4){grid-column:1/-1}}
+</style>
 </head>
 <body>
 <main>
@@ -215,7 +225,7 @@ body.topic-mode:not([data-topic="audio"]) #audioQuestArea{display:none!important
 </section>
 <section id="idea">
 <h2>🎬 開始我的微電影｜先選影片主題</h2>
-<div id="filmPlanQuick"><b>🎬 第一步：先決定想拍哪一類影片</b><p>從下方「① 選擇主要主題」下拉選單開始。選畢旅就依行程逐站新增故事；選其他主題再構思人物和事件。接著填組員、分工與影片名稱。想先討論劇情，也能稍後再填完整劇本。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
+<div id="filmPlanQuick"><b>🎬 第一步：先決定想拍哪一類影片</b><p>先選擇影片主題，再於「組員名單與工作認領」選座號、主要職務並寫下個人任務。之後每幕還可指定不同負責人；劇本可分幕完成，不必由一人獨寫。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
@@ -289,7 +299,7 @@ const missions=[
 // 組員和分工是企畫的起點；分工沿用原本的 roles 欄位，不建立重複資料。
 missions[0].title='選主題、組員與影片企畫';
 missions[0].fields.splice(1,0,
- ['teamMembers','② 組員名單（每位組員一行，建議註明座號與姓名）','例如：01 王小明\n02 陳小華'],
+ ['teamMembers','② 組員名單與角色下拉式分工','例如：01 王小明\n02 陳小華'],
  ['roles','③ 影片拍攝分工（請寫出每位組員負責的工作）','例如：王小明：導演與分鏡；陳小華：攝影與整理素材；林小美：訪談與剪輯']
 );
 missions[1].title='完整劇本與鏡頭時間規劃';
@@ -848,6 +858,53 @@ function renderSoundQuest(root){
  root.replaceChildren(shell);
  $('status').textContent='🎧 聲音五關獨立紀錄星星；原本五站企畫星星與答案不會被清除。';
 }
+// v17.70：第一站小組結構化分工。保持舊 teamMembers / roles 相容；不更動星星。
+const filmRoleChoices=['導演／統籌','編劇','分幕導演','攝影','演員','場記','道具／場景','素材整理','剪輯','旁白／訪談','其他'];
+function initFilmTeamRows(){
+ if(Array.isArray(draft.filmTeamRows))return;
+ const raw=String(draft.teamMembers||'').split(/[\n；;]/).map(x=>x.trim()).filter(Boolean);
+ const roleText=String(draft.roles||'');
+ draft.filmTeamRows=raw.map(line=>{
+  const m=line.match(/^(\d{1,2})[\s.、-]*(.*)$/);
+  const seat=m?m[1]:'';const name=m?m[2].trim():line;
+  const old=roleText.split(/[\n；;]/).find(r=>r.includes(name)&&name)||'';
+  const found=filmRoleChoices.find(r=>old.includes(r))||'';
+  return {seat,name,role:found,task:old.replace(/^.*?[：:]/,'').trim()};
+ });
+ if(!draft.filmTeamRows.length)draft.filmTeamRows=[{seat:'',name:'',role:'',task:''}];
+}
+function renderFilmTeamEditor(){
+ initFilmTeamRows();
+ const shell=document.createElement('section');shell.className='film-team-editor';shell.dataset.id='teamMembers';
+ const h=document.createElement('h3');h.textContent='👥 第二步｜組員名單與工作認領';shell.append(h);
+ const info=document.createElement('p');info.textContent='每位組員選座號、填姓名，從選單選主要職務，再寫出本週真正要完成的成果。可一人兼任，也可以到每幕工作卡再分配。';shell.append(info);
+ const rows=document.createElement('div');rows.className='film-team-rows';shell.append(rows);
+ const sync=()=>{
+  const filled=draft.filmTeamRows.filter(r=>String(r.name||'').trim());
+  draft.teamMembers=filled.map(r=>[String(r.seat||'').trim().padStart(2,'0'),String(r.name||'').trim()].filter(Boolean).join(' ')).join('\n');
+  draft.roles=filled.map(r=>String(r.name||'').trim()+'：'+[r.role,r.task].filter(Boolean).join('｜')).join('；');
+  saved();
+ };
+ const paint=()=>{
+  rows.replaceChildren();draft.filmTeamRows.forEach((item,index)=>{
+   const card=document.createElement('div');card.className='film-member-card';
+   const label=(title,control)=>{const l=document.createElement('label');l.textContent=title;l.append(control);card.append(l);};
+   const seat=document.createElement('select');seat.append(new Option('座號',''));for(let i=1;i<=40;i++)seat.append(new Option(String(i).padStart(2,'0'),String(i).padStart(2,'0')));if(item.seat&&!Array.from(seat.options).some(o=>Number(o.value)===Number(item.seat)))seat.append(new Option(item.seat,item.seat));seat.value=item.seat?String(item.seat).padStart(2,'0'):'';seat.onchange=()=>{item.seat=seat.value;sync();};label('座號',seat);
+   const name=document.createElement('input');name.placeholder='組員姓名';name.value=item.name||'';name.oninput=()=>{item.name=name.value;sync();};label('姓名',name);
+   const role=document.createElement('select');role.append(new Option('選擇主要職務',''));filmRoleChoices.forEach(r=>role.append(new Option(r,r)));if(item.role&&!filmRoleChoices.includes(item.role))role.append(new Option(item.role,item.role));role.value=item.role||'';role.onchange=()=>{item.role=role.value;sync();};label('主要職務',role);
+   const task=document.createElement('input');task.placeholder='例如：完成第二幕三句台詞';task.value=item.task||'';task.oninput=()=>{item.task=task.value;sync();};label('本週要交付的具體成果',task);
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='移除';remove.disabled=draft.filmTeamRows.length===1;remove.onclick=()=>{draft.filmTeamRows.splice(index,1);sync();paint();};card.append(remove);rows.append(card);
+  });
+ };
+ const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='＋ 新增組員';add.onclick=()=>{draft.filmTeamRows.push({seat:'',name:'',role:'',task:''});saved();paint();};
+ shell.append(add);
+ const legacy=document.createElement('details');const summary=document.createElement('summary');summary.textContent='📋 舊版自由文字資料／進階修正（保留相容）';legacy.append(summary);
+ [['teamMembers','原組員名單'],['roles','原拍攝分工']].forEach(([id,label])=>{
+  const l=document.createElement('label');l.textContent=label;const a=document.createElement('textarea');a.rows=3;a.dataset.id=id;a.value=draft[id]||'';a.oninput=()=>{draft[id]=a.value;delete draft.filmTeamRows;saved();};l.append(a);legacy.append(l);
+ });
+ const reload=document.createElement('button');reload.type='button';reload.className='secondary';reload.textContent='依上方文字重新載入組員';reload.onclick=()=>{delete draft.filmTeamRows;initFilmTeamRows();saved();paint();};legacy.append(reload);shell.append(legacy);
+ paint();return shell;
+}
 function draw(){
  document.body.classList.toggle('stage-quest-mode',current!==2&&!classicStageOpen[current]);
  document.body.classList.toggle('show-overview',showOverviewInQuest);
@@ -1043,6 +1100,8 @@ function draw(){
  missions[current].fields.forEach(([id,label,hint])=>{
    if(id==='customValue'&&draft.value!=='自訂正向教育主題')return;
    if(isTrip()&&id==='subtopic')return;
+   if(current===0&&id==='teamMembers'){fields.append(renderFilmTeamEditor());return;}
+   if(current===0&&id==='roles')return;
    const wrap=document.createElement('label');const customQuestion=current===0?activeTopicForm().questions[id]:null;wrap.textContent=customQuestion?customQuestion[0]:topicText(label);
    let input;if(hint==='topicSelect'){
      input=document.createElement('select');input.append(new Option('請選擇主要主題',''));projectTypes.forEach(v=>input.append(new Option(v,v)));input.value=draft[id]||'';

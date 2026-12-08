@@ -56,7 +56,7 @@ async function init(){try{
 }catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。可先預覽檔案，雲端儲存須等待連線正常。');}}
 function render(){container.replaceChildren();msg('已讀取雲端小組資料；個人編輯只有按下「儲存我的工作」才會送出。');
  const header=mk('div',container);mk('h3',header,'🎬 '+membership.className+' 班｜第 '+membership.groupLabel+' 組');
- const roster=(group.members||[]).map(r=>String(r.seatNo).padStart(2,'0')+' '+r.name).join('、');mk('p',header,'組員：'+roster);
+ const roster=(group.members||[]).map(r=>String(r.seatNo).padStart(2,'0')+(r.name?' '+r.name:'')+(r.isLeader?'（組長）':'')).join('、');mk('p',header,'組員：'+roster);
  const source=mk('section',container);mk('h3',source,'① 小組討論資料（全組共用）');
  mk('p',source,'由任一位組員上傳原本 TXT／Word 或貼上 Google 文件文字。匯入前保留原內容，其他組員登入會看到相同資料。');
  const raw=input(source,'之前討論的文字',stagedText||group.sourceText||'',7);
@@ -102,7 +102,7 @@ async function renderSummary(){const box=document.getElementById('filmGroupSumma
  try{const snap=await fs.getDocs(fs.collection(db,'filmGroups',groupId,'contributions'));
   const list=snap.docs.map(s=>s.data()).sort((a,b)=>Number(a.seatNo)-Number(b.seatNo));
   for(const r of list){const card=mk('div',box);card.className='film-contrib';card.style.cssText='border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:8px 0';
-   mk('strong',card,String(r.seatNo).padStart(2,'0')+' '+r.name+'｜'+r.scene+'｜'+r.role+'（'+r.status+'）');mk('p',card,r.task);const detail=mk('p',card,r.content||'尚未填寫內容');detail.style.whiteSpace='pre-wrap';}
+   mk('strong',card,String(r.seatNo).padStart(2,'0')+(r.name?' '+r.name:'')+(r.isLeader?'（組長）':'')+'｜'+r.scene+'｜'+r.role+'（'+r.status+'）');mk('p',card,r.task);const detail=mk('p',card,r.content||'尚未填寫內容');detail.style.whiteSpace='pre-wrap';}
   if(!list.length)mk('p',box,'尚無組員交件').className='film-contrib';
  }catch(e){msg('讀取小組成果失敗：'+(e.code||e.message));}}
 window.addEventListener('courseauth:stable',init);window.addEventListener('coursedb:ready',init);init();

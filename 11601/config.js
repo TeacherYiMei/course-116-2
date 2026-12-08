@@ -87,7 +87,7 @@ window.CONFIG = {
       href: '5016b.html', maxStars: 15, levels: ['S1','S2','S3','S4','S5'],
       desc: '感測器取樣、條件判斷、主迴圈、資料上雲端，最後做出自己的教室小幫手。', chapter: '跨章專題' },
     { id: 'filmPrep', no: '六', title: '創意微電影｜上學期企畫', sub: '多媒體概念 4 星＋AI 創作 6 星＋企畫實作 5 星', icon: '🎬', color: 'u4',
-      href: '../shared/educase-film.html#concepts', maxStars: 15, levels: ['FP_C1','FP_C2','FP_C3','FP_C4','FP_AI1','FP_AI2','FP_AI3','FP_AI4','FP_AI5','FP_AI6','FP1','FP2','FP3','FP4','FP5'],
+      href: '../shared/educase-film.html#plan', maxStars: 15, levels: ['FP_C1','FP_C2','FP_C3','FP_C4','FP_AI1','FP_AI2','FP_AI3','FP_AI4','FP_AI5','FP_AI6','FP1','FP2','FP3','FP4','FP5'],
       desc: '先學影像與 AI 素養，再選擇主題、次主題和片名；從拍攝計畫、五格分鏡到 180 秒粗剪逐步創作。', chapter: '跨學期創意微電影' }
   ],
 

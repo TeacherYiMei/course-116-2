@@ -189,6 +189,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <div id="loginError" class="error"></div><button id="loginBtn" class="primary">登入教師端</button>
 </section>
 <section id="dashboard" class="hidden">
+<section class="card" id="filmGroupTeacher" style="border:2px solid #8bc6ed;padding:18px;margin:12px 0"></section>
 <div class="card">
 <div class="toolbar"><b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
 <button id="refreshBtn" class="soft">重新整理</button><button id="exportBtn" class="export">📗 下載此班 Excel</button><button id="trashStudentBtn" class="soft" type="button">🗃️ 回收桶</button><a class="auditLink" href="teacher-audit.html">🔎 異常檢查</a><span id="dbStatus" class="status"></span></div>
@@ -363,4 +364,5 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <script src="shared/password-reset-config.js?v=16.32"></script>
 <script src="shared/teacher-dashboard.js?v=17.10"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
+<script src="shared/film-group-teacher.js?v=17.80" defer></script>
 </body></html>

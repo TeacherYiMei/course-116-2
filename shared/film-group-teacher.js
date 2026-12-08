@@ -3,7 +3,7 @@
 const root=document.getElementById('filmGroupTeacher');if(!root)return;
 const mk=(tag,parent,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;parent.append(e);return e};
 const say=t=>{info.textContent=t};let db,auth,fs,profile=null,pending=[];
-mk('h2',root,'🎬 微電影｜分組與個人任務管理（v17.86）');mk('p',root,'本區顯示分組資料；下方「畢旅微電影核心價值與影片企畫」是原本的個人星星評分，兩者不同。');mk('p',root,'可直接使用「904」換行「第一組：2、5、6 組長：2」的格式，不需要姓名；也相容原本的「班級,組別,座號,姓名」CSV／Tab。姓名可留空；分組以班級＋座號為準，不需學生先建立雲端紀錄，也不修改原本星星或個人資料。');
+mk('h2',root,'🎬 微電影｜分組與個人任務管理（v17.88）');mk('p',root,'本區顯示分組資料；下方「畢旅微電影核心價值與影片企畫」是原本的個人星星評分，兩者不同。');mk('p',root,'可直接使用「904」換行「第一組：2、5、6 組長：2」的格式，不需要姓名；也相容原本的「班級,組別,座號,姓名」CSV／Tab。姓名可留空；分組以班級＋座號為準，不需學生先建立雲端紀錄，也不修改原本星星或個人資料。');
 const file=mk('input',root);file.type='file';file.accept='.txt,text/plain';file.style.margin='10px';
 const preview=mk('pre',root,'尚未選擇檔案');preview.style.cssText='white-space:pre-wrap;max-height:230px;overflow:auto';
 const info=mk('p',root,'請先登入教師帳號');const send=mk('button',root,'✅ 核對無誤，寫入小組名單');send.type='button';send.disabled=true;
@@ -59,12 +59,17 @@ view.onclick=async()=>{if(!profile){say('請先登入教師帳號');return;}resu
  const groupDocs=classes? (await Promise.all(classes.map(cls=>fs.getDocs(fs.query(fs.collection(db,'filmGroups'),fs.where('className','==',cls)))))).flatMap(x=>x.docs): (await fs.getDocs(fs.collection(db,'filmGroups'))).docs;
  const ordered=[...groupDocs].sort((a,b)=>String(a.data().className).localeCompare(String(b.data().className))||Number(a.data().groupLabel)-Number(b.data().groupLabel));
  let groupCount=0;for(const doc of ordered){const g=doc.data(),cls=String(g.className||'');groupCount++;{mk('h3',results,cls+'班 第'+g.groupLabel+'組：'+(g.members||[]).map(m=>m.seatNo+' '+(m.name||'')+(m.isLeader?'（組長）':'')).join('、'));
+ const sourceBox=mk('details',results);const sourceHead=mk('summary',sourceBox,'📖 查看小組討論原稿與分幕');
+ const raw=mk('pre',sourceBox,g.sourceText||'尚未上傳討論原稿');raw.style.cssText='white-space:pre-wrap;max-height:220px;overflow:auto';
+ (g.scenes||[]).forEach((sc,i)=>{const d=mk('details',sourceBox);mk('summary',d,'第'+(i+1)+'幕');mk('pre',d,sc.content||'').style.whiteSpace='pre-wrap';});
  const contributions=await fs.getDocs(fs.collection(db,'filmGroups',doc.id,'contributions'));
  const bySeat=new Map(contributions.docs.map(c=>{const d=c.data();return [String(Number(d.seatNo||0)),d]}));
  const table=mk('table',results);table.style.cssText='width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:.94rem';
- const head=mk('tr',table);['座號','身分','職務','負責幕次','工作狀態'].forEach(x=>mk('th',head,x).style.cssText='padding:8px;border:1px solid #d3e4ea;background:#e5f4f8;text-align:left');
+ const head=mk('tr',table);['座號','身分','個人任務與內容','進度','更新時間'].forEach(x=>mk('th',head,x).style.cssText='padding:8px;border:1px solid #d3e4ea;background:#e5f4f8;text-align:left');
  for(const m of g.members||[]){const d=bySeat.get(String(Number(m.seatNo)));const tr=mk('tr',table);
- [String(m.seatNo).padStart(2,'0'),m.isLeader?'組長':'組員',d?.role||'尚未認領',d?.scene||'—',d?.status||'未開始'].forEach(x=>mk('td',tr,x).style.cssText='padding:7px;border:1px solid #d3e4ea');}
+ [String(m.seatNo).padStart(2,'0'),m.isLeader?'組長':'組員',
+ d ? (Array.isArray(d.tasks) ? d.tasks.map(t=>[t.scene,t.role,t.task,t.content].filter(Boolean).join('｜')).join('\n\n') : [d.scene,d.role,d.task,d.content].filter(Boolean).join('｜')) : '尚未認領',
+ d?.status||'未開始',d?.updatedAt?.toDate?.()?.toLocaleString('zh-TW')||'—'].forEach(x=>mk('td',tr,x).style.cssText='padding:7px;border:1px solid #d3e4ea;white-space:pre-wrap');}
  }}
  viewInfo.textContent=groupCount?'✅ Firebase 已建立 '+groupCount+' 組，資料如下（若找不到預期班級，請確認匯入成功及教師帳號權限）。':'⚠️ Firebase 尚未找到分組資料，請先上傳 TXT，點「核對無誤，寫入小組名單」，看到成功訊息後再重新讀取。';
  }catch(e){viewInfo.textContent='❌ Firebase 查詢失敗：'+(e.code||e.message);say('查詢失敗：'+(e.code||e.message));}};
@@ -72,16 +77,32 @@ send.onclick=async()=>{if(!profile||!pending.length)return;send.disabled=true;tr
  const errors=[];
  for(const r of pending){if(profile.role!=='admin'&&!(Array.isArray(profile.classes)&&profile.classes.map(String).includes(r.cls))){errors.push(r.cls+' 班無授權');}}
  if(errors.length)throw Error(errors.join('；'));
- // 舊學生資料可能有重複 uid 或尚未同步。分組以正式班級+座號作唯一鍵，不阻止匯入。
+ // 以班級為單位完整替換名單：一次原子提交，並撤銷移出小組的舊權限。
+ const classesInFile=[...new Set(pending.map(r=>r.cls))];
  const memberships=pending.map(r=>({...r,groupId:r.cls+'_'+r.group,membershipId:r.cls+'_'+r.seat}));
- // 不讀取不存在的學生紀錄；直接按班級、座號更新對應分組。
- // 若重分組，原小組劇本與個人作品仍保留，不自動移轉。
- if(!confirm('確認匯入 '+memberships.length+' 人、'+new Set(memberships.map(x=>x.groupId)).size+' 組？只寫入小組名單，不影響原有學習資料。'))return;
  const byGroup=new Map();for(const m of memberships){if(!byGroup.has(m.groupId))byGroup.set(m.groupId,[]);byGroup.get(m.groupId).push(m);}
- // 不刪除舊組成員作品；對原 group metadata 更新每次教師名單。
- for(const [id,ms] of byGroup){const ref=fs.doc(db,'filmGroups',id);const data={className:ms[0].cls,groupLabel:ms[0].group,members:ms.map(x=>({seatNo:x.seat,name:x.name||'',isLeader:x.leaderSeat===x.seat})),memberEmails:ms.map(x=>'python1151-'+x.cls+'-'+x.seat+'@student.course115.local'),leaderSeatNo:ms.find(x=>x.leaderSeat)?.leaderSeat||'',updatedAt:fs.serverTimestamp()};
- await fs.setDoc(ref,data,{merge:true});}
- for(const m of memberships)await fs.setDoc(fs.doc(db,'filmSeatMemberships',m.membershipId),{className:m.cls,seatNo:m.seat,name:m.name||'',isLeader:m.leaderSeat===m.seat,groupId:m.groupId,groupLabel:m.group,updatedAt:fs.serverTimestamp()});
+ const oldGroups=(await Promise.all(classesInFile.map(c=>fs.getDocs(fs.query(fs.collection(db,'filmGroups'),fs.where('className','==',c)))))).flatMap(s=>s.docs);
+ const oldMembers=(await Promise.all(classesInFile.map(c=>fs.getDocs(fs.query(fs.collection(db,'filmSeatMemberships'),fs.where('className','==',c)))))).flatMap(s=>s.docs);
+ const missing=oldMembers.filter(d=>!memberships.some(m=>m.membershipId===d.id));
+ const removedGroups=oldGroups.filter(d=>!byGroup.has(d.id));
+ const nops=byGroup.size+memberships.length+missing.length+removedGroups.length;
+ if(nops>450)throw Error('本次異動 '+nops+' 筆超過安全批次上限；請按班級分開上傳 TXT。');
+ const changed=oldMembers.filter(d=>memberships.some(m=>m.membershipId===d.id&&m.groupId!==d.data().groupId));
+ if(!confirm('這次將完整替換檔案內 '+classesInFile.join('、')+' 班分組\n'+memberships.length+' 人、'+byGroup.size+' 組；換組 '+changed.length+' 人，移出 '+missing.length+' 人。\n舊作品保留，但移出成員將失去舊組存取權。確定執行？'))return;
+ // Firestore writeBatch 為原子提交，任何一筆規則或網路失敗則整批不寫入。
+ const batch=fs.writeBatch(db);
+ for(const [id,ms] of byGroup){batch.set(fs.doc(db,'filmGroups',id),{
+ className:ms[0].cls,groupLabel:ms[0].group,
+ members:ms.map(x=>({seatNo:x.seat,name:x.name||'',isLeader:x.leaderSeat===x.seat})),
+ memberEmails:ms.map(x=>'python1151-'+x.cls+'-'+x.seat+'@student.course115.local'),
+ leaderSeatNo:ms.find(x=>x.leaderSeat)?.leaderSeat||'',updatedAt:fs.serverTimestamp()
+ },{merge:true});}
+ for(const d of removedGroups)batch.update(d.ref,{members:[],memberEmails:[],leaderSeatNo:'',updatedAt:fs.serverTimestamp()});
+ for(const d of missing)batch.delete(d.ref);
+ for(const m of memberships)batch.set(fs.doc(db,'filmSeatMemberships',m.membershipId),{
+ className:m.cls,seatNo:m.seat,name:m.name||'',isLeader:m.leaderSeat===m.seat,
+ groupId:m.groupId,groupLabel:m.group,updatedAt:fs.serverTimestamp()});
+ await batch.commit();
  say('✅ Firebase 寫入完成：'+memberships.length+' 人、'+byGroup.size+' 組。下方已重新讀取分組結果。');await view.onclick();
- }catch(e){say('匯入未完成：'+(e.code||e.message)+'（若網路途中中斷，可能有部分寫入，請重新核對）')}finally{send.disabled=false;}};
+ }catch(e){say('匯入未完成：'+(e.code||e.message)+'（原子提交失敗不會留下半套異動，請確認權限及規則）')}finally{send.disabled=false;}};
 })();

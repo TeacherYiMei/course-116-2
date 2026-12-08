@@ -165,15 +165,13 @@ service cloud.firestore {
       allow create, update: if isTeacher() && teachesClass(request.resource.data.className) &&
         memberId == request.resource.data.className + '_' + request.resource.data.seatNo &&
         request.resource.data.groupId is string;
-      allow delete: if false;
+      allow delete: if isTeacher() && teachesClass(resource.data.className);
     }
+    // 存取權以教師最新小組名單為準，歷史 UID 關聯不能保留舊組權限。
     function ownFilmMembership(groupId) {
-      return signedIn() && (
-        (exists(/databases/$(database)/documents/filmMemberships/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/filmMemberships/$(request.auth.uid)).data.groupId == groupId) ||
-        (exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
-         request.auth.token.email in get(/databases/$(database)/documents/filmGroups/$(groupId)).data.memberEmails)
-      );
+      return signedIn() &&
+        exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+        request.auth.token.email in get(/databases/$(database)/documents/filmGroups/$(groupId)).data.memberEmails;
     }
     match /filmMemberships/{studentUid} {
       allow get: if signedIn() && (request.auth.uid == studentUid || isAdmin() || teachesClass(resource.data.className));
@@ -200,10 +198,16 @@ service cloud.firestore {
       match /contributions/{studentUid} {
         allow read: if ownFilmMembership(groupId) || isAdmin() ||
           (isTeacher() && teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));
-        allow create, update: if ownFilmMembership(groupId) && request.auth.uid == studentUid &&
-          request.resource.data.uid == request.auth.uid &&
-          request.resource.data.content is string && request.resource.data.content.size() <= 15000 &&
-          request.resource.data.task is string && request.resource.data.task.size() <= 1000;
+        function validTask() {
+          return ownFilmMembership(groupId) && request.auth.uid == studentUid &&
+            request.resource.data.uid == request.auth.uid &&
+            request.resource.data.content is string && request.resource.data.content.size() <= 15000 &&
+            request.resource.data.task is string && request.resource.data.task.size() <= 1000 &&
+            request.resource.data.get('tasks',[]) is list && request.resource.data.get('tasks',[]).size() <= 8 &&
+            request.resource.data.get('revision',0) is int;
+        }
+        allow create: if validTask() && request.resource.data.revision == 1;
+        allow update: if validTask() && request.resource.data.revision == resource.data.get('revision',0) + 1;
         allow delete: if false;
       }
     }

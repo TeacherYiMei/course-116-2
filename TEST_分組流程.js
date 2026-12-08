@@ -1,0 +1,24 @@
+// 離線回歸：名單解析、輸入異常與安全欄位；不連線 Firebase。
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
+const root=__dirname;
+const src=fs.readFileSync(path.join(root,'shared/film-group-teacher.js'),'utf8');
+const block=src.slice(src.indexOf('const normalize='),src.indexOf('file.onchange='));
+const parse=vm.runInNewContext(block+'\nparse;',{});
+const txt=fs.readFileSync(path.join(root,'TEST_影片分組.txt'),'utf8');
+const rows=parse(txt);
+const groups=new Set(rows.map(x=>x.cls+'_'+x.group));
+const classes=new Set(rows.map(x=>x.cls));
+assert.equal(classes.size,7);assert.equal(groups.size,43);assert.equal(rows.length,193);
+assert(rows.every(x=>/^\d{3}$/.test(x.cls)&&/^\d{2}$/.test(x.seat)));
+assert(rows.some(x=>x.cls==='902'&&x.group==='4'&&x.seat==='23'&&x.leaderSeat==='23'));
+assert.throws(()=>parse('902\n第一組：1、1、2 組長：1'),/座號重複分組/);
+assert.throws(()=>parse('902\n第一組：1、2 組長：3'),/不在組員名單/);
+assert.throws(()=>parse('第一組：1、2 組長：1'),/缺少班級/);
+const s=fs.readFileSync(path.join(root,'shared/film-group-student.js'),'utf8');
+const r=fs.readFileSync(path.join(root,'firestore.rules'),'utf8');
+assert(s.includes('filmSeatMemberships'));assert(!s.includes("fs.doc(db,'filmMemberships',uid)"));
+assert(s.includes('tasks,status:workStatus.value'));assert(s.includes('fs.runTransaction'));
+assert(r.includes('allow delete: if isTeacher() && teachesClass(resource.data.className);'));
+assert(!r.includes('request.auth.uid)).data.groupId == groupId'));
+assert(src.includes('writeBatch(db)'));assert(src.includes('batch.commit()'));
+console.log('PASS：七班、43組、193名座號；TXT異常3例；批次寫入、個人多任務及權限回歸靜態檢查。');

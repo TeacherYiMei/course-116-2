@@ -146,6 +146,19 @@ body.topic-mode[data-topic="audio"] #compiledPanel {display:none!important}
 body.topic-mode[data-topic="audio"] #audioQuestArea{display:block!important}
 body.topic-mode:not([data-topic="audio"]) #audioQuestArea{display:none!important}
 </style>
+<style id="film-team-v1787">
+/* Only the group workspace is initially visible on the plan page. The old form remains accessible. */
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #filmMainEditor,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #collabStudio,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #previewAllLessons,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #lessonOverview,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>.lesson-map-actions,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {display:none!important}
+#filmGroupWorkspace{min-height:170px}
+#filmGroupWorkspace .film-group-status{padding:13px;background:#fff9e5;border:1px solid #e6d6a2;border-radius:10px;font-weight:800}
+#filmGroupWorkspace table{width:100%;border-collapse:collapse;margin:10px 0}
+#filmGroupWorkspace th,#filmGroupWorkspace td{padding:9px;border:1px solid #c5dae5;text-align:left}
+</style>
 <style id="film-team-v1770">
 .film-team-editor{grid-column:1/-1;background:#f0f9ff;border:2px solid #a7d7ea;border-radius:17px;padding:19px;margin:12px 0}
 .film-team-editor h3{margin:0 0 6px}.film-team-editor>p{color:#345c6e;line-height:1.65}
@@ -238,7 +251,7 @@ body.topic-mode:not([data-topic="audio"]) #audioQuestArea{display:none!important
 <section id="idea">
 <h2>🎬 開始我的微電影｜先選影片主題</h2>
 
-<section id="filmGroupWorkspace" class="mission-lesson" data-version="17.86" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 小組共用劇本與個人任務</h2><p><b>📤 在這裡上傳之前討論的 TXT／Word 檔案，或貼上 Google 文件內容。</b> 尚未匯入分組名單也可先預覽；完成分組後才可儲存給全組。</p></section>
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="17.88" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 小組共用劇本與個人任務</h2><p><b>📤 在這裡上傳之前討論的 TXT／Word 檔案，或貼上 Google 文件內容。</b> 尚未匯入分組名單也可先預覽；完成分組後才可儲存給全組。</p></section>
 <div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 先完成小組共用資料與個人分工</b><p>上方會顯示小組及已填寫內容；沒有分組時會明確顯示待匯入或登入狀態。舊版個人企畫仍可在下方選擇開啟。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
@@ -393,6 +406,22 @@ let current=0;
 const identity=()=>{const p=window.STORE?.me?.();return p?`${p.cls}_${p.seat}`:'guest';};
 const key=()=>`educase_11601_plan_${identity()}`;
 let draft={};try{draft=JSON.parse(localStorage.getItem(key())||'{}');}catch(e){}
+// v17.87: 回填教師匯入的組員座號至舊企畫表（只補空白、絕不覆蓋已寫劇本）。
+window.addEventListener('filmgroup:loaded', event=>{
+ const members=event.detail?.members;
+ if(!Array.isArray(members)||!members.length)return;
+ const existing=new Map((Array.isArray(draft.filmTeamRows)?draft.filmTeamRows:[])
+   .filter(r=>r&&r.seat).map(r=>[String(Number(r.seat)),r]));
+ const blank=!String(draft.teamMembers||'').trim() &&
+   (!Array.isArray(draft.filmTeamRows)||draft.filmTeamRows.every(r=>!r.seat&&!r.name));
+ if(!blank)return; // Existing handwritten work always takes priority.
+ draft.filmTeamRows=members.map(m=>{
+   const old=existing.get(String(Number(m.seatNo)))||{};
+   return {seat:String(m.seatNo).padStart(2,'0'),name:m.name||old.name||'',role:old.role||'',task:old.task||''};
+ });
+ draft.teamMembers=draft.filmTeamRows.map(m=>m.seat+(m.name?' '+m.name:'')).join('\n');
+ saved();draw();
+});
 // 保留舊版 place / visit 欄位：僅在新格式完全未建立時，從舊答案建立可編輯的地點清單。
 if(!Array.isArray(draft.locations)){
  const old=String(draft.place||'').trim();
@@ -1261,6 +1290,6 @@ document.getElementById('showLegacyFilmPlan')?.addEventListener('click',function
   this.textContent=open?'📖 收合舊版個人企畫':'📖 展開舊版個人企畫（選用）';
 });
 </script>
-<script src="film-group-student.js?v=17.86" defer></script>
+<script src="film-group-student.js?v=17.88" defer></script>
 </body>
 </html>

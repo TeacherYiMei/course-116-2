@@ -152,10 +152,28 @@ service cloud.firestore {
     }
 
     // ===== 微電影小組協作（與個人星星分離） =====
+    // 正式學生帳號的固定信箱與班級、座號綁定；不依賴歷史 students 文件的數量。
+    function filmSeatOwner(className, seatNo) {
+      return signedIn() && request.auth.token.email ==
+        ('python1151-' + className + '-' + seatNo + '@student.course115.local');
+    }
+    match /filmSeatMemberships/{memberId} {
+      allow get: if (filmSeatOwner(resource.data.className, resource.data.seatNo) &&
+        memberId == resource.data.className + '_' + resource.data.seatNo) ||
+        isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if isTeacher() && teachesClass(request.resource.data.className) &&
+        memberId == request.resource.data.className + '_' + request.resource.data.seatNo &&
+        request.resource.data.groupId is string;
+      allow delete: if false;
+    }
     function ownFilmMembership(groupId) {
-      return signedIn() &&
-        exists(/databases/$(database)/documents/filmMemberships/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/filmMemberships/$(request.auth.uid)).data.groupId == groupId;
+      return signedIn() && (
+        (exists(/databases/$(database)/documents/filmMemberships/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/filmMemberships/$(request.auth.uid)).data.groupId == groupId) ||
+        (exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+         request.auth.token.email in get(/databases/$(database)/documents/filmGroups/$(groupId)).data.memberEmails)
+      );
     }
     match /filmMemberships/{studentUid} {
       allow get: if signedIn() && (request.auth.uid == studentUid || isAdmin() || teachesClass(resource.data.className));

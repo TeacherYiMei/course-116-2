@@ -49,8 +49,17 @@ async function init(){try{
   await new Promise(resolve=>{let stop=()=>{};stop=au.onAuthStateChanged(auth,()=>{stop();resolve()})});
   const user=auth.currentUser;if(!user||user.isAnonymous){container.replaceChildren();previewImport();msg('可先匯入檔案預覽；要存成全組共用資料，請先以正式學生帳號登入。');return;}
   uid=user.uid;
-  const s=await fs.getDoc(fs.doc(db,'filmMemberships',uid));if(!s.exists()){container.replaceChildren();previewImport();msg('尚未有你的分組：可先匯入檔案並預覽；教師匯入 TXT 分組名單後才能儲存到小組。');return;}
-  membership=s.data();groupId=String(membership.groupId||'');if(!/^[0-9]{3}_[A-Za-z0-9_-]{1,30}$/.test(groupId))throw Error('小組代碼格式錯誤');
+  // 從 Firebase 正式學生登入信箱取得班級與座號，不以舊 students 文件當唯一來源。
+  const match=String(user.email||'').toLowerCase().match(/^python1151-(\d{3})-(\d{2})@student\.course115\.local$/);
+  if(!match){container.replaceChildren();previewImport();msg('請使用原本的班級座號學生帳號登入，才能自動讀取分組。');return;}
+  const studentClass=match[1],studentSeat=match[2];
+  let s=await fs.getDoc(fs.doc(db,'filmSeatMemberships',studentClass+'_'+studentSeat));
+  if(!s.exists()){ // 相容教師曾經成功匯入的 v17.83 依 uid 分組資料
+    s=await fs.getDoc(fs.doc(db,'filmMemberships',uid));
+  }
+  if(!s.exists()){container.replaceChildren();previewImport();msg('教師尚未匯入 '+studentClass+' 班 '+studentSeat+' 號的分組。可以先預覽舊討論檔，但暫時不會存入小組。');return;}
+  membership=s.data();
+  if(String(membership.className)!==studentClass||Number(membership.seatNo)!==Number(studentSeat))throw Error('分組名單與登入的班級座號不符');groupId=String(membership.groupId||'');if(!/^[0-9]{3}_[A-Za-z0-9_-]{1,30}$/.test(groupId))throw Error('小組代碼格式錯誤');
   const me=window.STORE?.me?.();if(me&&(String(me.cls)!==String(membership.className)||Number(me.seat)!==Number(membership.seatNo)))throw Error('登入身分與分組資料不符');
   await Promise.all([fetchGroup(),fetchMine()]);render();
 }catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。可先預覽檔案，雲端儲存須等待連線正常。');}}

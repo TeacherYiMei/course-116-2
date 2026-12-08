@@ -61,7 +61,11 @@ view.onclick=async()=>{if(!profile){say('請先登入教師帳號');return;}resu
  let groupCount=0;for(const doc of ordered){const g=doc.data(),cls=String(g.className||'');groupCount++;{mk('h3',results,cls+'班 第'+g.groupLabel+'組：'+(g.members||[]).map(m=>m.seatNo+' '+(m.name||'')+(m.isLeader?'（組長）':'')).join('、'));
  const sourceBox=mk('details',results);const sourceHead=mk('summary',sourceBox,'📖 查看小組討論原稿與分幕');
  const raw=mk('pre',sourceBox,g.sourceText||'尚未上傳討論原稿');raw.style.cssText='white-space:pre-wrap;max-height:220px;overflow:auto';
- (g.scenes||[]).forEach((sc,i)=>{const d=mk('details',sourceBox);mk('summary',d,'第'+(i+1)+'幕');mk('pre',d,sc.content||'').style.whiteSpace='pre-wrap';});
+  (g.scenes||[]).forEach((sc,i)=>{const d=mk('details',sourceBox);mk('summary',d,'原始討論第'+(i+1)+'幕');mk('pre',d,sc.content||'').style.whiteSpace='pre-wrap';});
+  const finalDetails=mk('details',results);mk('summary',finalDetails,'📘 組長彙整的三場景正式劇本（教師唯讀）');
+  const finalized=Array.isArray(g.finalizedScenes)?g.finalizedScenes:[];
+  if(!finalized.length)mk('p',finalDetails,'組長尚未發布正式劇本');
+  finalized.forEach((sc,i)=>{mk('h4',finalDetails,'場景 '+(i+1));const pre=mk('pre',finalDetails,sc.content||'');pre.style.whiteSpace='pre-wrap';});
  const contributions=await fs.getDocs(fs.collection(db,'filmGroups',doc.id,'contributions'));
  const bySeat=new Map(contributions.docs.map(c=>{const d=c.data();return [String(Number(d.seatNo||0)),d]}));
  const table=mk('table',results);table.style.cssText='width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:.94rem';

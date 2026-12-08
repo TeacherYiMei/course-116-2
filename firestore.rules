@@ -193,7 +193,14 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sourceText','scenes','updatedAt','sourceUpdatedBy']) &&
           request.resource.data.sourceUpdatedBy == request.auth.uid &&
           request.resource.data.sourceText is string && request.resource.data.sourceText.size() <= 30000 &&
-          request.resource.data.scenes is list && request.resource.data.scenes.size() <= 8);
+          request.resource.data.scenes is list && request.resource.data.scenes.size() <= 8)
+        || (ownFilmMembership(groupId) &&
+          filmSeatOwner(resource.data.className, resource.data.leaderSeatNo) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finalizedScenes','finalizedBy','finalizedAt']) &&
+          request.resource.data.finalizedBy == request.auth.uid &&
+          request.resource.data.finalizedAt == request.time &&
+          request.resource.data.finalizedScenes is list &&
+          request.resource.data.finalizedScenes.size() == 3);
       allow delete: if false;
       match /contributions/{studentUid} {
         allow read: if ownFilmMembership(groupId) || isAdmin() ||

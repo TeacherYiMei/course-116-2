@@ -8,6 +8,7 @@ const status=h('p','讀取分組資料中…',root);
 const container=h('div','',root);
 const mk=(tag,parent,text)=>h(tag,text,parent);
 let auth,db,fs,groupId='',membership=null,group=null,uid='',myDoc=null;
+let stagedText='';
 const work=['導演／統籌','編劇／台詞','分鏡／鏡頭設計','攝影','演員／表演','場記／進度','道具／場景','素材整理','其他'];
 function input(parent,label,value='',rows=0){const l=mk('label',parent,label);l.style.display='block';l.style.margin='8px 0';const i=mk(rows?'textarea':'input',l);i.style.width='100%';i.style.padding='9px';if(rows)i.rows=rows;i.value=value||'';return i;}
 function btn(parent,title,fn){const b=mk('button',parent,title);b.type='button';b.style.margin='6px';b.onclick=fn;return b;}
@@ -22,25 +23,46 @@ function sections(raw){const t=String(raw||'').replace(/\r/g,'').trim();const li
 }
 async function fetchGroup(){const s=await fs.getDoc(fs.doc(db,'filmGroups',groupId));if(!s.exists())throw Error('教師尚未建立小組資料');group=s.data();}
 async function fetchMine(){const s=await fs.getDoc(fs.doc(db,'filmGroups',groupId,'contributions',uid));myDoc=s.exists()?s.data():{};}
+function previewImport(){
+ const preview=mk('section',container);preview.style.cssText='padding:12px;background:#fff;border:1px solid #bcd5ea;border-radius:12px;margin:10px 0';
+ mk('h3',preview,'📤 上傳之前的小組討論檔案');
+ mk('p',preview,'可先選 TXT／Word（.docx）檔案或貼上 Google 文件文字。教師尚未匯入分組名單時，可以先讀取預覽，但不會儲存到小組資料庫。');
+ const file=mk('input',preview);file.type='file';file.accept='.txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document';file.style.cssText='display:block;width:100%;margin:10px 0;padding:10px;background:#f0f7ff;border:1px dashed #79a8cd;border-radius:8px';file.setAttribute('aria-label','選擇之前的小組討論檔案');
+ const raw=input(preview,'或貼上之前 Google 文件的討論文字',stagedText,5);
+ const note=mk('p',preview,'');note.style.fontWeight='bold';
+ file.onchange=async()=>{const f=file.files?.[0];if(!f)return;try{
+ if(f.size>2*1024*1024)throw Error('檔案不可超過 2MB');
+ if(/\.docx$/i.test(f.name)){if(!window.mammoth)throw Error('Word 讀取元件尚未載入，請稍後重試或改用 TXT');const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});raw.value=r.value;}
+ else if(/\.txt$/i.test(f.name))raw.value=await f.text();else throw Error('僅支援 TXT／DOCX；Google 文件可先下載為 Word');
+ stagedText=raw.value;note.textContent='✅ 已讀取 '+f.name+'（'+raw.value.length+' 字），請確認內容，再繼續。';
+ }catch(e){note.textContent='⚠️ '+e.message;}};
+ btn(preview,'👀 預覽已讀取的討論與分幕',()=>{stagedText=raw.value;const old=preview.querySelector('[data-staged-preview]');old?.remove();const panel=mk('div',preview);panel.dataset.stagedPreview='1';
+ if(!stagedText.trim()){panel.textContent='請先選擇檔案或貼上文字。';return;}
+ const parts=sections(stagedText);mk('p',panel,'已讀取 '+stagedText.length+' 字；分幕預覽共 '+parts.length+' 段。');parts.forEach((x,i)=>{const d=mk('details',panel);mk('summary',d,'第 '+(i+1)+' 段');const pre=mk('p',d,x);pre.style.whiteSpace='pre-wrap';});
+ mk('p',panel,'教師匯入分組並用學生帳號登入後，在此頁按「確認並儲存全組共用內容」才能讓組員看到。');
+ });
+}
 async function init(){try{
   const cfg=window.COURSE115_FIREBASE_CONFIG;if(!cfg?.enabled)throw Error('Firebase 尚未啟用');
   const [am,au,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js')]);
   const app=am.getApps().length?am.getApp():am.initializeApp(cfg);auth=au.getAuth(app);db=f.getFirestore(app);fs=f;
   await new Promise(resolve=>{let stop=()=>{};stop=au.onAuthStateChanged(auth,()=>{stop();resolve()})});
-  const user=auth.currentUser;if(!user||user.isAnonymous){msg('請先以正式學生帳號登入，再進入微電影小組工作室。');return;}
+  const user=auth.currentUser;if(!user||user.isAnonymous){container.replaceChildren();previewImport();msg('可先匯入檔案預覽；要存成全組共用資料，請先以正式學生帳號登入。');return;}
   uid=user.uid;
-  const s=await fs.getDoc(fs.doc(db,'filmMemberships',uid));if(!s.exists()){msg('尚未有你的分組。請教師先在教師端匯入 TXT 分組名單。');return;}
+  const s=await fs.getDoc(fs.doc(db,'filmMemberships',uid));if(!s.exists()){container.replaceChildren();previewImport();msg('尚未有你的分組：可先匯入檔案並預覽；教師匯入 TXT 分組名單後才能儲存到小組。');return;}
   membership=s.data();groupId=String(membership.groupId||'');if(!/^[0-9]{3}_[A-Za-z0-9_-]{1,30}$/.test(groupId))throw Error('小組代碼格式錯誤');
   const me=window.STORE?.me?.();if(me&&(String(me.cls)!==String(membership.className)||Number(me.seat)!==Number(membership.seatNo)))throw Error('登入身分與分組資料不符');
   await Promise.all([fetchGroup(),fetchMine()]);render();
-}catch(e){msg('小組載入失敗：'+(e.code||e.message));}}
+}catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。可先預覽檔案，雲端儲存須等待連線正常。');}}
 function render(){container.replaceChildren();msg('已讀取雲端小組資料；個人編輯只有按下「儲存我的工作」才會送出。');
  const header=mk('div',container);mk('h3',header,'🎬 '+membership.className+' 班｜第 '+membership.groupLabel+' 組');
  const roster=(group.members||[]).map(r=>String(r.seatNo).padStart(2,'0')+' '+r.name).join('、');mk('p',header,'組員：'+roster);
  const source=mk('section',container);mk('h3',source,'① 小組討論資料（全組共用）');
  mk('p',source,'由任一位組員上傳原本 TXT／Word 或貼上 Google 文件文字。匯入前保留原內容，其他組員登入會看到相同資料。');
- const raw=input(source,'之前討論的文字',group.sourceText||'',7);
- const file=mk('input',source);file.type='file';file.accept='.txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+ const raw=input(source,'之前討論的文字',stagedText||group.sourceText||'',7);
+ if(stagedText)mk('p',source,'✅ 已帶入剛才預覽的討論文字；請檢查後按下方「建立分幕與分工建議」及「確認並儲存」。');
+ const fileLabel=mk('label',source,'📤 選擇之前的小組討論檔案（TXT／Word）');fileLabel.style.cssText='display:block;font-weight:800;margin:12px 0 4px';
+ const file=mk('input',source);file.type='file';file.accept='.txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document';file.style.cssText='display:block;width:100%;padding:12px;background:#eaf5ff;border:2px dashed #74a9d0;border-radius:10px';
  file.onchange=async()=>{const f=file.files?.[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('檔案不可超過 2MB');
  if(/\.docx$/i.test(f.name)){if(!window.mammoth)throw Error('Word 讀取元件尚未載入，請下載成 TXT 後匯入');const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});raw.value=r.value;}
  else if(/\.txt$/i.test(f.name))raw.value=await f.text();else throw Error('請使用 TXT 或 DOCX');
@@ -53,7 +75,7 @@ function render(){container.replaceChildren();msg('已讀取雲端小組資料�
  btn(propose,'✅ 確認並儲存全組共用內容',async()=>{try{
  if(group.sourceText&&group.sourceText!==raw.value&&!confirm('這會更換全組原有討論文字及建議幕次。原本個人任務仍會保留，確定嗎？'))return;
  const scenes=fields.map((f,i)=>({number:i+1,content:f.value.slice(0,12000)}));
- await fs.runTransaction(db,async tx=>{const ref=fs.doc(db,'filmGroups',groupId);const existing=await tx.get(ref);if(!existing.exists()||(existing.data().sourceText||'')!==(group.sourceText||''))throw Error('其他組員已更新資料，請先重新整理以免覆蓋。');tx.update(ref,{sourceText:raw.value.slice(0,30000),scenes,updatedAt:fs.serverTimestamp(),sourceUpdatedBy:uid});});await fetchGroup();render();msg('✅ 原始討論與分幕已儲存，全組登入即可讀取。');
+ await fs.runTransaction(db,async tx=>{const ref=fs.doc(db,'filmGroups',groupId);const existing=await tx.get(ref);if(!existing.exists()||(existing.data().sourceText||'')!==(group.sourceText||''))throw Error('其他組員已更新資料，請先重新整理以免覆蓋。');tx.update(ref,{sourceText:raw.value.slice(0,30000),scenes,updatedAt:fs.serverTimestamp(),sourceUpdatedBy:uid});});stagedText='';await fetchGroup();render();msg('✅ 原始討論與分幕已儲存，全組登入即可讀取。');
  }catch(e){msg('共用儲存失敗：'+(e.code||e.message))}});
  });
  if(group.sourceText){mk('p',source,'已存雲端討論資料（'+group.sourceText.length+' 字）');}

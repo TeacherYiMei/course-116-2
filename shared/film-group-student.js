@@ -1,4 +1,4 @@
-// v17.80 微電影小組共用資料 / 個人任務；不操作原有星星與個人企畫。
+// v17.86 微電影小組共用資料 / 個人任務；不操作原有星星與個人企畫。
 (async()=>{
 'use strict';
 const root=document.getElementById('filmGroupWorkspace'); if(!root)return;
@@ -7,7 +7,7 @@ const msg=(t)=>{status.textContent=t};
 const status=h('p','讀取分組資料中…',root);
 const container=h('div','',root);
 const mk=(tag,parent,text)=>h(tag,text,parent);
-let auth,db,fs,groupId='',membership=null,group=null,uid='',myDoc=null;
+let auth,db,fs,authListenerInstalled=false,authLoading=false,groupId='',membership=null,group=null,uid='',myDoc=null;
 let stagedText='';
 const work=['導演／統籌','編劇／台詞','分鏡／鏡頭設計','攝影','演員／表演','場記／進度','道具／場景','素材整理','其他'];
 function input(parent,label,value='',rows=0){const l=mk('label',parent,label);l.style.display='block';l.style.margin='8px 0';const i=mk(rows?'textarea':'input',l);i.style.width='100%';i.style.padding='9px';if(rows)i.rows=rows;i.value=value||'';return i;}
@@ -43,15 +43,21 @@ function previewImport(){
  });
 }
 async function init(){try{
-  const cfg=window.COURSE115_FIREBASE_CONFIG;if(!cfg?.enabled)throw Error('Firebase 尚未啟用');
-  const [am,au,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js')]);
-  const app=am.getApps().length?am.getApp():am.initializeApp(cfg);auth=au.getAuth(app);db=f.getFirestore(app);fs=f;
-  await new Promise(resolve=>{let stop=()=>{};stop=au.onAuthStateChanged(auth,()=>{stop();resolve()})});
-  const user=auth.currentUser;if(!user||user.isAnonymous){container.replaceChildren();previewImport();msg('可先匯入檔案預覽；要存成全組共用資料，請先以正式學生帳號登入。');return;}
+ if(authListenerInstalled)return;
+ const cfg=window.COURSE115_FIREBASE_CONFIG;if(!cfg?.enabled)throw Error('Firebase 尚未啟用');
+ const [am,au,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js')]);
+ const app=am.getApps().length?am.getApp():am.initializeApp(cfg);auth=au.getAuth(app);db=f.getFirestore(app);fs=f;
+ if(authListenerInstalled)return;
+ authListenerInstalled=true;
+ au.onAuthStateChanged(auth,()=>{loadStudent();});
+}catch(e){container.replaceChildren();previewImport();msg('初始化失敗：'+(e.code||e.message));}}
+async function loadStudent(){if(authLoading)return;authLoading=true;try{
+ const user=auth.currentUser;groupId='';membership=null;group=null;myDoc=null;uid='';
+ if(!user||user.isAnonymous){container.replaceChildren();previewImport();msg('目前尚未登入正式學生帳號。可先預覽討論資料；登入後本頁會自動重新載入分組。');return;}
   uid=user.uid;
   // 從 Firebase 正式學生登入信箱取得班級與座號，不以舊 students 文件當唯一來源。
   const match=String(user.email||'').toLowerCase().match(/^python1151-(\d{3})-(\d{2})@student\.course115\.local$/);
-  if(!match){container.replaceChildren();previewImport();msg('請使用原本的班級座號學生帳號登入，才能自動讀取分組。');return;}
+  if(!match){container.replaceChildren();previewImport();msg('目前 Firebase 登入信箱不是班級座號格式；請由闖關地圖使用正式學生帳號登入後重新開啟此頁。');return;}
   const studentClass=match[1],studentSeat=match[2];
   let s=await fs.getDoc(fs.doc(db,'filmSeatMemberships',studentClass+'_'+studentSeat));
   if(!s.exists()){ // 相容教師曾經成功匯入的 v17.83 依 uid 分組資料
@@ -60,9 +66,9 @@ async function init(){try{
   if(!s.exists()){container.replaceChildren();previewImport();msg('教師尚未匯入 '+studentClass+' 班 '+studentSeat+' 號的分組。可以先預覽舊討論檔，但暫時不會存入小組。');return;}
   membership=s.data();
   if(String(membership.className)!==studentClass||Number(membership.seatNo)!==Number(studentSeat))throw Error('分組名單與登入的班級座號不符');groupId=String(membership.groupId||'');if(!/^[0-9]{3}_[A-Za-z0-9_-]{1,30}$/.test(groupId))throw Error('小組代碼格式錯誤');
-  const me=window.STORE?.me?.();if(me&&(String(me.cls)!==String(membership.className)||Number(me.seat)!==Number(membership.seatNo)))throw Error('登入身分與分組資料不符');
+  const me=window.STORE?.me?.();if(me&&(String(me.cls)!==String(membership.className)||Number(me.seat)!==Number(membership.seatNo)))throw Error('地圖登入身分與 Firebase 帳號不一致；請使用同一名學生帳號登入');
   await Promise.all([fetchGroup(),fetchMine()]);render();
-}catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。可先預覽檔案，雲端儲存須等待連線正常。');}}
+}catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。請確認教師已完成匯入與 Firestore 規則部署。');}finally{authLoading=false;}}
 function render(){container.replaceChildren();msg('已讀取雲端小組資料；個人編輯只有按下「儲存我的工作」才會送出。');
  const header=mk('div',container);mk('h3',header,'🎬 '+membership.className+' 班｜第 '+membership.groupLabel+' 組');
  const roster=(group.members||[]).map(r=>String(r.seatNo).padStart(2,'0')+(r.name?' '+r.name:'')+(r.isLeader?'（組長）':'')).join('、');mk('p',header,'組員：'+roster);
@@ -114,5 +120,5 @@ async function renderSummary(){const box=document.getElementById('filmGroupSumma
    mk('strong',card,String(r.seatNo).padStart(2,'0')+(r.name?' '+r.name:'')+(r.isLeader?'（組長）':'')+'｜'+r.scene+'｜'+r.role+'（'+r.status+'）');mk('p',card,r.task);const detail=mk('p',card,r.content||'尚未填寫內容');detail.style.whiteSpace='pre-wrap';}
   if(!list.length)mk('p',box,'尚無組員交件').className='film-contrib';
  }catch(e){msg('讀取小組成果失敗：'+(e.code||e.message));}}
-window.addEventListener('courseauth:stable',init);window.addEventListener('coursedb:ready',init);init();
+window.addEventListener('courseauth:stable',()=>{if(authListenerInstalled)loadStudent();else init();});window.addEventListener('coursedb:ready',init);init();
 })();

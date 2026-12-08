@@ -67,6 +67,18 @@ body.topic-mode[data-topic="plan"] #stageContent .fields [data-id="projectType"]
 body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="teamMembers"]),body.topic-mode[data-topic="plan"] #stageContent .fields label:has([data-id="roles"]){grid-column:auto;}
 body.topic-mode[data-topic="plan"] #filmPlanQuick{background:#e8f8f3;border-color:#69c7b0;}
 body.topic-mode[data-topic="plan"] #stageTabs{overflow-x:auto;}
+
+/* v17.86: the group workspace, not the old individual form, is the primary screen. */
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #stageTabs,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #stageContent,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #valueGuide,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #lessonOverview,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #previewAllLessons,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #collabStudio,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #filmMainEditor>.row,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>.lesson-map-actions,
+body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {display:none!important;}
+body.topic-mode[data-topic="plan"] #filmGroupWorkspace{display:block!important;scroll-margin-top:75px;}
 </style>
 <style>
 /* 單元首頁與關卡共用的清爽視覺語言 */
@@ -225,8 +237,9 @@ body.topic-mode:not([data-topic="audio"]) #audioQuestArea{display:none!important
 </section>
 <section id="idea">
 <h2>🎬 開始我的微電影｜先選影片主題</h2>
-<div id="filmPlanQuick"><b>🎬 第一步：先決定想拍哪一類影片</b><p>先選擇影片主題，再於「組員名單與工作認領」選座號、主要職務並寫下個人任務。之後每幕還可指定不同負責人；劇本可分幕完成，不必由一人獨寫。</p><p id="filmTeamCloudStatus" class="small" aria-live="polite">請使用原學生帳號登入，填寫後會儲存企畫資料。</p></div>
-<section id="filmGroupWorkspace" class="mission-lesson" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 小組共用劇本與個人任務</h2><p><b>📤 在這裡上傳之前討論的 TXT／Word 檔案，或貼上 Google 文件內容。</b> 尚未匯入分組名單也可先預覽；完成分組後才可儲存給全組。</p></section>
+
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="17.86" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 小組共用劇本與個人任務</h2><p><b>📤 在這裡上傳之前討論的 TXT／Word 檔案，或貼上 Google 文件內容。</b> 尚未匯入分組名單也可先預覽；完成分組後才可儲存給全組。</p></section>
+<div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 先完成小組共用資料與個人分工</b><p>上方會顯示小組及已填寫內容；沒有分組時會明確顯示待匯入或登入狀態。舊版個人企畫仍可在下方選擇開啟。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
@@ -1241,6 +1254,13 @@ document.addEventListener('change',e=>{if(e.target?.dataset?.id==='projectType')
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.1/mammoth.browser.min.js" defer></script>
-<script src="film-group-student.js?v=17.84" defer></script>
+<script>
+// Only toggles presentation. The old draft is still stored and can be reopened.
+document.getElementById('showLegacyFilmPlan')?.addEventListener('click',function(){
+  const open=document.body.classList.toggle('legacy-plan-open');
+  this.textContent=open?'📖 收合舊版個人企畫':'📖 展開舊版個人企畫（選用）';
+});
+</script>
+<script src="film-group-student.js?v=17.86" defer></script>
 </body>
 </html>

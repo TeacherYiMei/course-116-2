@@ -286,6 +286,14 @@
     const termStatus=$('#teacherTermStatus');
     if(termStatus)termStatus.textContent=currentTerm==='year'?'全學年｜上下學期分開核對後加總':currentTerm==='11601'?'116-1 上學期':'116-2 下學期';
     const rows=filtered();
+    // v17.86: 在微電影單元直接顯示小組管理，舊個人星星表僅供選用。
+    const filmMode=currentUnit==='filmPrep';
+    const filmPanel=document.getElementById('filmGroupTeacher');
+    const filmLegacy=document.getElementById('filmLegacyProgress');
+    const filmTable=document.querySelector('.moduleTable');
+    if(filmPanel)filmPanel.hidden=!filmMode;
+    if(filmLegacy)filmLegacy.hidden=!filmMode;
+    if(filmTable)filmTable.style.display=filmMode&&!window.__filmShowLegacyStars?'none':'';
     const cfgUnit=UNIT_CONFIG[currentUnit]||UNIT_CONFIG.unit1;
     const mapped=rows.map(row=>({...row,_score:getStudentUnitData(row,currentUnit)}));
     const bySeat=new Map();
@@ -1121,3 +1129,10 @@
 
   init();
 })();
+
+// v17.86 optional legacy film stars toggle; does not alter progress records.
+document.getElementById('filmLegacyToggle')?.addEventListener('click',()=>{
+  window.__filmShowLegacyStars=!window.__filmShowLegacyStars;
+  const t=document.querySelector('.moduleTable');if(t)t.style.display=window.__filmShowLegacyStars?'':'none';
+  const b=document.getElementById('filmLegacyToggle');if(b)b.textContent=window.__filmShowLegacyStars?'📊 收合舊版個人星星表':'📊 顯示舊版個人星星表（選用）';
+});

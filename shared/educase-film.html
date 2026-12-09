@@ -257,7 +257,7 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
 <p>先完成自己的故事構想，再練習如何請 AI 協助；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
 <details id="filmPromptToggle"><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🎬 開啟五站互動小教室（從主題到提示詞）</summary>
-<iframe title="AI 提示詞創作冒險" src="film-prompt-adventure.html" loading="lazy" style="width:100%;height:840px;max-width:100%;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
+<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 本教室顯示的是練習星，不會直接計入原本 Firebase 星星或教師成績；可匯出 TXT 筆記，再帶入小組劇本討論。</p>
 </section>
 <div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 先完成小組共用資料與個人分工</b><p>上方會顯示小組及已填寫內容；沒有分組時會明確顯示待匯入或登入狀態。舊版個人企畫仍可在下方選擇開啟。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
@@ -1299,5 +1299,12 @@ document.getElementById('showLegacyFilmPlan')?.addEventListener('click',function
 });
 </script>
 <script src="film-group-student.js?v=17.88" defer></script>
-</body>
+<script>/* v17.93 只保留網頁外層單一捲動區 */
+window.addEventListener('message',function(e){
+ const frame=document.getElementById('filmPromptFrame');
+ if(!frame || e.source!==frame.contentWindow || e.origin!==location.origin || !e.data || e.data.type!=='film-prompt-height-v1793')return;
+ const height=Number(e.data.height);
+ if(Number.isFinite(height)&&height>150&&height<20000)frame.style.height=Math.ceil(height+12)+'px';
+});
+</script></body>
 </html>

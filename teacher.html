@@ -214,12 +214,17 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <button type="button" class="moduleTab" data-module="filmPrep">🎬 畢旅微電影企畫</button>
   </div>
   <div class="moduleTabs hidden" data-term-group="11602" role="group" aria-label="選擇下學期學習單元">
-    <button type="button" class="moduleTab" data-module="media">🎬 90 秒旅拍與 AI</button>
+    <button type="button" class="moduleTab" data-module="media">🎬 280 秒微電影與多媒體</button>
     <button type="button" class="moduleTab" data-module="network">🌐 網路世界</button>
     <button type="button" class="moduleTab" data-module="data">🕵️ 資料偵探</button>
     <button type="button" class="moduleTab" data-module="sheet">📊 試算表實作</button>
     <button type="button" class="moduleTab" data-module="cipher">🔐 密碼特務</button>
     <button type="button" class="moduleTab" data-module="arduino2">💡 5016B 守護站 2.0</button>
+    <div style="flex-basis:100%;margin-top:9px;background:#eff9ff;border:1px solid #abd1e3;border-radius:12px;padding:12px;line-height:1.8">
+      <b>📘 116-2 多媒體教師備課入口</b>｜音效移至下學期，舊旅拍技術檢測另外保留歷史查詢<br>
+      <a href="11602/audio.html" target="_blank" rel="noopener">🎧 聲音與音效教室</a>　·　<a href="11602/film-workflow.html" target="_blank" rel="noopener">🎞️ 280 秒 Canva 六步工作站</a>　·　<a href="11602/media.html" target="_blank" rel="noopener">🎬 多媒體闖關首頁</a>
+      <div style="font-size:.88rem;color:#4b6577">操作筆記只存在學生目前使用的裝置；五關舊星星另沿用原紀錄，沒有將自我勾選當作教師評分。</div>
+    </div>
   </div>
   <p class="term-hint hidden" data-term-group="year">全學年總覽分別統計兩學期星數，不把未標註學期的舊資料當成下學期成績。</p>
   <div class="moduleFocus"><div><strong id="moduleFocusTitle">單元一｜數位時代</strong><br><small id="moduleFocusNote">每位學生的本單元星星及各關卡紀錄</small></div><div><span class="focusCount" id="moduleFocusAverage">0</span> <small>平均星星</small></div></div>
@@ -227,12 +232,14 @@ dialog.manageDialog::backdrop{background:#22314a80}
   <div id="filmLegacyProgress" hidden style="margin:8px 0"><button type="button" id="filmLegacyToggle" class="soft" style="padding:9px 13px">📊 顯示舊版個人星星表（選用）</button></div>
   <div class="tableWrap moduleTable"><table><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="maintainCol">維護</th><th id="moduleStarHeader">單元一星星</th><th>各關卡星星</th><th>完成度</th><th>最近更新</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
-<section class="card" id="travelTeacherPanel" style="border:2px solid #73c8b7">
-  <h2>🐣🎬 90 秒旅拍｜免費技術檢測進度</h2>
+<details class="card" style="border:1px solid #d6e2e8"><summary style="cursor:pointer;font-weight:800;padding:5px">📂 舊版 90 秒旅拍技術檢測｜歷史紀錄（點此展開，非 280 秒微電影評分）</summary>
+<section id="travelTeacherPanel" style="padding:12px 0">
+  <h2>📼 舊版 90 秒旅拍｜技術檢測歷史資料</h2>
   <p class="status">學生自行在瀏覽器分析影片，不上傳影片檔。教師可見技術檢測分數（85 分以上顯示達標），<b>但本機產生的數據未經伺服器驗證，不作為正式作品品質認證。</b></p>
   <div class="toolbar"><button type="button" class="soft" id="travelTeacherRefresh">🔄 更新旅拍技術檢測清單</button><button type="button" class="export" id="travelTeacherExport">📗 下載旅拍分數 Excel</button><span id="travelTeacherStatus" class="status">請先登入教師帳號</span></div>
   <div id="travelTeacherList" style="display:grid;gap:12px"></div>
 </section>
+</details>
 </section></main>
 
 
@@ -364,7 +371,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <script src="shared/firebase-config.js?v=16.36"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="shared/password-reset-config.js?v=16.32"></script>
-<script src="shared/teacher-dashboard.js?v=17.86"></script>
+<script src="shared/teacher-dashboard.js?v=17.94"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=17.88" defer></script>
 </body></html>

@@ -188,7 +188,7 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>組員分工、影片主題、完整劇本、角色台詞、逐鏡秒數與可列印工作單</span></button>
 <a class="film-next-term-link" href="../11602/audio.html">🎧 下學期課程｜聲音與音效教室 <span>旁白錄音、現場音、音檔授權、配樂與 Canva 混音；上學期無須完成</span></a>
 <button type="button" data-topic-choice="concepts">🎞️ ② 多媒體概念四關<span>解析度、時間軸、影像與著作權基礎</span></button>
-<a class="film-next-term-link" href="film-prompt-adventure.html" target="_blank" rel="noopener">✍️ AI 提示詞創作冒險（五站）<span>完整範例、互動問答、三場景連貫、自己的 AI 指令練習；另開測試頁</span></a>
+<button type="button" data-topic-choice="plan">✍️ AI 提示詞創作冒險（五站）<span>在第一站下方直接開啟正式五站；登入後逐站領取星星，教師端同步查看</span></button>
 <button type="button" data-topic-choice="ai">🤖 ③ AI 創作先修六關<span>了解 AI、查證、創意發想與安全使用</span></button>
 <button type="button" data-topic-choice="calendar">📅 ④ 課程進度與寒假準備<span>上學期時程、Canva 素材整理與備份</span></button>
 </div>
@@ -256,9 +256,9 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="filmPromptEntry" style="background:linear-gradient(110deg,#eef0ff,#e6f7f3);border:2px solid #9fb0dc;border-radius:15px;padding:16px;margin:18px 0" aria-label="AI 提示詞小教室">
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
 <p>先完成自己的故事構想，再練習如何請 AI 協助；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
-<details id="filmPromptToggle"><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🎬 開啟五站互動小教室（從主題到提示詞）</summary>
-<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
-</details><p style="font-size:.9em">⭐ 本教室顯示的是練習星，不會直接計入原本 Firebase 星星或教師成績；可匯出 TXT 筆記，再帶入小組劇本討論。</p>
+<details id="filmPromptToggle"><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 開啟正式五站闖關｜每站 1 星、共 5 星</summary>
+<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=17.94" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
+</details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
 <div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 先完成小組共用資料與個人分工</b><p>上方會顯示小組及已填寫內容；沒有分組時會明確顯示待匯入或登入狀態。舊版個人企畫仍可在下方選擇開啟。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
@@ -1272,7 +1272,7 @@ function showTopic(topic,updateHash=true){
   if(updateHash){history.replaceState(null,'',valid?'#'+valid:'#topics');}
   window.scrollTo({top:0,behavior:'instant'});
 }
-document.querySelectorAll('[data-topic-choice]').forEach(button=>button.addEventListener('click',()=>showTopic(button.dataset.topicChoice)));
+document.querySelectorAll('[data-topic-choice]').forEach(button=>button.addEventListener('click',()=>{showTopic(button.dataset.topicChoice);if(button.textContent.includes('AI 提示詞創作冒險')){const d=document.getElementById('filmPromptToggle');if(d)d.open=true;d?.scrollIntoView({block:'start',behavior:'smooth'});}}));
 $('backTopics').onclick=()=>showTopic('');
 const incoming=location.hash.replace('#','');
 // 企畫是進入本單元的預設首頁；其餘課程仍可從「其他學習主題」切換。

@@ -1,3 +1,4 @@
+// v17.95 草稿可留空，完成時才檢查欄位；不變動既有星星。
 // v17.88 微電影小組共用資料 / 個人任務；不操作原有星星與個人企畫。
 (async()=>{
 'use strict';
@@ -150,25 +151,57 @@ function render(){container.replaceChildren();msg('已讀取雲端小組資料�
  };
  if(taskList.length)taskList.forEach(drawTask);else drawTask();
  btn(personal,'＋ 新增另一項幕次或兼任職務',()=>{if(forms.children.length>=8)return msg('每人最多認領 8 項任務');drawTask();});
- const workStatus=select(personal,'我的整體進度',['未開始','進行中','已完成'],myDoc.status||'未開始');
- let dirty=false;forms.addEventListener('input',()=>{dirty=true;msg('⚠️ 工作尚未儲存')});forms.addEventListener('change',()=>{dirty=true;msg('⚠️ 工作尚未儲存')});
- btn(personal,'💾 儲存我的工作',async()=>{try{
+ const currentProgress=mk('p',personal,'目前進度：'+(myDoc.status||'未開始'));
+ currentProgress.style.cssText='font-weight:700;padding:7px 10px;background:#f0f7ff;border-radius:8px';
+ mk('p',personal,'💾 只寫一半也可以存草稿：所有文字欄位與職務、幕次都可先留空；按「標記已完成」才檢查必要內容。草稿不代表已經交件，也不會額外增加星星。');
+ const draftButton=btn(personal,'💾 儲存草稿（可留空）',()=>savePersonal(false));
+ const finishButton=btn(personal,'✅ 標記已完成',()=>savePersonal(true));
+ let dirty=false;
+ const flagDirty=()=>{dirty=true;msg('⚠️ 有尚未儲存的劇本內容，請按「儲存草稿」。');};
+ forms.addEventListener('input',flagDirty);forms.addEventListener('change',flagDirty);
+ // 重新整理後沿用原本的 revision，避免不同分頁互相覆蓋。
+ async function savePersonal(markComplete){
+  draftButton.disabled=true;finishButton.disabled=true;
+  try{
    const tasks=[...forms.children].filter(c=>c.filmInputs).map(c=>{
-     const x=c.filmInputs;return {role:x.role.value,scene:x.scene.value,task:x.task.value.trim().slice(0,1000),content:x.content.value.slice(0,15000),location:x.location.value.slice(0,250),characters:x.characters.value.slice(0,500),plot:x.plot.value.slice(0,5000),dialogue:x.dialogue.value.slice(0,5000),shots:x.shots.value.slice(0,5000),seconds:x.seconds.value.slice(0,30)};
+    const x=c.filmInputs;
+    return {role:x.role.value,scene:x.scene.value,task:x.task.value.trim().slice(0,1000),
+      content:x.content.value.slice(0,15000),location:x.location.value.slice(0,250),
+      characters:x.characters.value.slice(0,500),plot:x.plot.value.slice(0,5000),
+      dialogue:x.dialogue.value.slice(0,5000),shots:x.shots.value.slice(0,5000),seconds:x.seconds.value.slice(0,30)};
    });
-   if(!tasks.length||tasks.some(t=>!t.role||!t.scene||!t.task))throw Error('每項任務都要選擇職務、幕次並填寫具體工作');
-   if(tasks.reduce((n,t)=>n+[t.content,t.plot,t.dialogue,t.shots].reduce((a,v)=>a+v.length,0),0)>15000)throw Error('個人劇本內容合計上限 15000 字');
+   if(tasks.reduce((n,t)=>n+[t.content,t.plot,t.dialogue,t.shots].reduce((a,v)=>a+v.length,0),0)>15000)
+     throw Error('個人劇本內容合計上限 15000 字；請分段精簡後再儲存。');
+   // 空白任務不會阻止草稿儲存。只有主動標記完成時才驗證。
+   if(markComplete){
+     if(!tasks.length||tasks.some(t=>!t.role||!t.scene||!t.task))
+       throw Error('尚未完成提交：每項任務需指定職務、場景及具體工作。你仍可按「儲存草稿」保留目前內容。');
+     if(tasks.some(t=>![t.content,t.plot,t.dialogue,t.shots].some(v=>v.trim())))
+       throw Error('尚未完成提交：請為每項任務寫出至少一段劇情、台詞、分鏡或補充內容。仍可先儲存草稿。');
+   }
+   const hasWriting=tasks.some(t=>[t.role,t.scene,t.task,t.content,t.location,t.characters,t.plot,t.dialogue,t.shots,t.seconds].some(v=>String(v||'').trim()));
+   const nextStatus=markComplete?'已完成':(hasWriting?'進行中':'未開始');
    const ref=fs.doc(db,'filmGroups',groupId,'contributions',uid);
    await fs.runTransaction(db,async tx=>{
      const current=await tx.get(ref);
      const expected=Number(myDoc.revision||0);
-     if(current.exists() && Number(current.data().revision||0)!==expected)throw Error('個人任務已在其他分頁更新，請重新讀取後再編輯');
-     const first=tasks[0];tx.set(ref,{uid,seatNo:membership.seatNo,name:membership.name||'',
-       role:first.role,scene:first.scene,task:first.task,content:tasks.map(t=>scriptText(t)).join('\n\n').slice(0,15000),
-       tasks,status:workStatus.value,revision:expected+1,updatedAt:fs.serverTimestamp()});
+     if(current.exists() && Number(current.data().revision||0)!==expected)
+       throw Error('其他分頁已更新這份草稿；請先複製目前文字備份，再重新讀取，避免覆蓋。');
+     // 舊教師端依然使用 task/content；新稿仍放在 tasks 中，不變更資料集合。
+     const first=tasks[0]||{role:'',scene:'',task:''};
+     tx.set(ref,{uid,seatNo:membership.seatNo,name:membership.name||'',
+       role:first.role,scene:first.scene,task:first.task,
+       content:tasks.map(t=>scriptText(t)).join('\n\n').slice(0,15000),
+       tasks,status:nextStatus,revision:expected+1,updatedAt:fs.serverTimestamp()});
    });
-   await fetchMine();dirty=false;await renderSummary();msg('✅ 工作已儲存到雲端；重新登入可接續編輯。');
- }catch(e){msg('❌ 儲存失敗：'+(e.code||e.message))}});
+   await fetchMine();
+   dirty=false;
+   currentProgress.textContent='目前進度：'+nextStatus;
+   await renderSummary();
+   msg(markComplete?'✅ 已標記完成並儲存至小組雲端。':'✅ 草稿已儲存至小組雲端；未填完也可下次繼續。');
+  }catch(e){msg('❌ '+(markComplete?'完成提交':'草稿儲存')+'失敗：'+(e.code||e.message)+'；目前文字仍保留在此畫面，請不要直接關閉。');}
+  finally{draftButton.disabled=false;finishButton.disabled=false;}
+ }
  const summary=mk('section',container);summary.id='filmGroupSummary';mk('h3',summary,'③ 小組劇本彙整與各人進度');
  btn(summary,'🔄 更新全組成果',renderSummary);renderSummary();
 }

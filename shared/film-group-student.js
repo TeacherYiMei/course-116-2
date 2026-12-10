@@ -97,6 +97,61 @@ function textFromOldTask(t){
  // 舊式純文字只存 content，不要重複輸出「補充：」。
  return (Object.keys(t).some(k=>['plot','dialogue','shots','location','characters','seconds'].includes(k)&&String(t[k]||'').trim()))?bits:String(t.content||'');
 }
+// v18.00: collect per-scene guided plan without replacing any hand-written draft.
+const guidedSceneNo=fields=>Number((String(fields?.scene||'').match(/[123]/)||[])[0])||0;
+const guidedContent=(fields,i)=>[
+ ['故事主題',fields.theme],['片名',fields.title],['核心訊息',fields.message],
+ ['開場',fields.opening],['本場景構想',fields['act'+i]],['AI 提問詞',fields.prompt]
+].filter(([,v])=>String(v||'').trim()).map(([k,v])=>k+'：'+String(v).trim()).join('\n');
+const fixedScenes=()=>Array.from({length:3},(_,i)=>({number:i+1,...(Array.isArray(group?.scenes)?group.scenes[i]:null)}));
+const mySeat=()=>String(membership?.seatNo||'').padStart(2,'0');
+function isDirector(i){return String(fixedScenes()[i-1]?.directorSeatNo||'').padStart(2,'0')===mySeat();}
+function guidedFromStore(){try{return window.STORE?.level?.('filmPrep','FP_GUIDED')?.extra?.guidedPlan?.fields||null;}catch{return null;}}
+let importingGuided=false;
+async function syncGuided(fields,quiet=false){
+ if(importingGuided||!groupId||!membership||!uid||!fields)return;
+ const i=guidedSceneNo(fields);if(i<1||i>3)return;
+ const idea=guidedContent(fields,i);if(!idea.trim())return;
+ importingGuided=true;
+ try{
+  const ref=fs.doc(db,'filmGroups',groupId,'contributions',uid);
+  // Use a distinct, uniquely identified task. Never change manually edited tasks.
+  await fs.runTransaction(db,async tx=>{
+   const s=await tx.get(ref),d=s.exists()?s.data():{},tasks=Array.isArray(d.tasks)?d.tasks.map(t=>({...t})):[];
+   const ix=tasks.findIndex(t=>t.source==='guided-prompt-v1800');
+   const next={source:'guided-prompt-v1800',role:'場景構想',scene:'第 '+i+' 幕',task:'AI 提示詞闖關成果（自動帶入）',content:idea.slice(0,8000)};
+   if(ix>=0&&tasks[ix].content===next.content&&tasks[ix].scene===next.scene)return;
+   if(ix>=0)tasks[ix]=next;else if(tasks.length<8)tasks.push(next);else throw Error('個人任務已達八項上限，請先整理舊任務');
+   const combined=tasks.map(t=>textFromOldTask(t)).join('\n\n').slice(0,15000);
+   const revision=Number(d.revision||0);
+   tx.set(ref,{uid,seatNo:membership.seatNo,name:membership.name||'',role:tasks[0]?.role||'',scene:tasks[0]?.scene||'',task:tasks[0]?.task||'',content:combined,tasks,status:d.status||'進行中',revision:revision+1,updatedAt:fs.serverTimestamp()});
+  });
+  // If this student is the scene's assigned director, also put the idea into the shared scene.
+  if(isDirector(i))await updateScenes(scenes=>{scenes[i-1].promptIdea=idea.slice(0,8000);scenes[i-1].promptAuthorSeatNo=mySeat();return scenes;});
+  await fetchMine();if(!quiet){msg('✅ 闖關構想已自動存到第 '+i+' 場景；全組可閱讀，場景導演可接續整理。');await renderSummary();}
+ }catch(e){msg('⚠️ 闖關構想尚未成功寫入小組：'+(e.code||e.message)+'。原本企畫資料仍保留。');}
+ finally{importingGuided=false;}
+}
+async function updateScenes(mutator){
+ const ref=fs.doc(db,'filmGroups',groupId);
+ await fs.runTransaction(db,async tx=>{
+  const s=await tx.get(ref);if(!s.exists())throw Error('找不到小組');
+  const existing=s.data(),raw=Array.isArray(existing.scenes)?existing.scenes:[];
+  const scenes=Array.from({length:3},(_,i)=>({number:i+1,...(raw[i]||{})}));
+  const next=mutator(scenes,existing);if(!next)return;
+  // Compatible with the existing filmGroups Firestore rules: change only allowed keys.
+  tx.update(ref,{sourceText:String(existing.sourceText||''),scenes:next,updatedAt:fs.serverTimestamp(),sourceUpdatedBy:uid});
+ });
+ await fetchGroup();
+}
+function buildImprovePrompt(sceneNo,part,story,dialogue,idea){
+ const request=part==='dialogue'?'優化本場景的台詞，使語氣自然、角色分明、符合國中校園演出；保留角色的原意。':'檢查劇情的因果、人物動作和銜接，提出兩種可以實際拍攝的修改建議。';
+ return ['你是協助國中生拍攝校園微電影的編劇顧問。','我們負責第 '+sceneNo+' 場景。',
+ '本場景原始構想：\n'+(idea||'尚在構思'), '目前劇情：\n'+(story||'尚在構思'),
+ '目前台詞：\n'+(dialogue||'尚未撰寫'), '請協助：'+request,
+ '限制：不可更換原有核心價值或主要角色；拍攝以校內可行的場地和現有道具為主。',
+ '請依「問題／建議 A／建議 B／為什麼」四段簡短回答；不要直接替學生決定定稿。'].join('\n\n');
+}
 function render(){
  container.replaceChildren();
  msg('✅ 已登入小組工作區。請先學提示詞，再在這裡寫劇本；按下儲存才會更新 Firebase。');
@@ -112,8 +167,8 @@ function render(){
  const jump=btn(guide,'🤖 回到 AI 提示詞五站',()=>document.getElementById('filmPromptEntry')?.scrollIntoView({behavior:'smooth',block:'start'}));
  jump.style.cssText='background:#6753bd;color:white';
  const workPanel=mk('section',container);workPanel.style.cssText='border:2px solid #76a5cc;border-radius:15px;background:#fff;padding:16px;margin:14px 0';
- mk('h3',workPanel,'✏️ 現在編寫劇本｜這裡是唯一主要編輯區');
- mk('p',workPanel,'只需選一個場景、在大方框寫內容，再按儲存草稿。空白、寫一半都能儲存。');
+ mk('h3',workPanel,'📝 我的場景構想與個人草稿（全組可讀）');
+ mk('p',workPanel,'AI 闖關中選擇場景並成功儲存後，構想會自動歸到這個場景。這裡保留你的個人草稿，場景導演會將大家的內容整理成共享版。');
  const taskList=Array.isArray(myDoc.tasks)?myDoc.tasks.map(t=>({...t})):((myDoc.role||myDoc.content)?[{role:myDoc.role||'',scene:myDoc.scene||'',task:myDoc.task||'',content:myDoc.content||''}]:[]);
  const selection=select(workPanel,'我負責的場景',['第 1 幕','第 2 幕','第 3 幕'],taskList.find(t=>/第 [123] 幕/.test(t.scene||''))?.scene||'第 1 幕');
  const label=mk('label',workPanel,'我寫的劇本草稿（只有這個主要文字框）');label.style.cssText='display:block;font-weight:800;margin:12px 0 4px';
@@ -138,21 +193,90 @@ function render(){
    const updated={...original,scene:currentScene,role:original.role||'編劇／台詞',task:original.task||'編寫'+currentScene+'劇本',content:editor.value.slice(0,14000),plot:'',dialogue:'',shots:'',location:'',characters:'',seconds:''};
    if(index>=0)nextTasks[index]=updated;else nextTasks.push(updated);
    if(nextTasks.length>8)throw Error('原本已建立超過 8 個個人任務，請先通知教師協助整理。');
-   const combined=nextTasks.map(t=>textFromOldTask(t)).join('\n\n').slice(0,15000);
    const nextStatus=markComplete?'已完成':'進行中';
    const ref=fs.doc(db,'filmGroups',groupId,'contributions',uid);
    await fs.runTransaction(db,async tx=>{
     const snap=await tx.get(ref),expected=Number(myDoc.revision||0);
     if(snap.exists()&&Number(snap.data().revision||0)!==expected)throw Error('你的草稿已在其他分頁更新，請先複製文字備份再重新整理。');
-    tx.set(ref,{uid,seatNo:membership.seatNo,name:membership.name||'',role:nextTasks[0]?.role||'',scene:nextTasks[0]?.scene||'',task:nextTasks[0]?.task||'',content:combined,tasks:nextTasks,status:nextStatus,revision:expected+1,updatedAt:fs.serverTimestamp()});
+    const existingTasks=Array.isArray(snap.data()?.tasks)?snap.data().tasks:[];
+    const guided=existingTasks.find(t=>t.source==='guided-prompt-v1800');
+    const merged=nextTasks.map(t=>({...t}));
+    if(guided&&!merged.some(t=>t.source==='guided-prompt-v1800'))merged.push(guided);
+    if(merged.length>8)throw Error('原本已有 8 項任務，請先整理再存檔');
+    const combined=merged.map(t=>textFromOldTask(t)).join('\n\n').slice(0,15000);
+    tx.set(ref,{uid,seatNo:membership.seatNo,name:membership.name||'',role:merged[0]?.role||'',scene:merged[0]?.scene||'',task:merged[0]?.task||'',content:combined,tasks:merged,status:nextStatus,revision:expected+1,updatedAt:fs.serverTimestamp()});
    });
-   await fetchMine();taskList.splice(0,taskList.length,...nextTasks);localDrafts.delete(currentScene);
+   await fetchMine();taskList.splice(0,taskList.length,...(Array.isArray(myDoc.tasks)?myDoc.tasks:nextTasks));localDrafts.delete(currentScene);
    progress.textContent='目前狀態：'+nextStatus;
    await renderSummary();
    msg(markComplete?'✅ 已完成並儲存到小組雲端，組員可看到你的稿件。':'✅ 已儲存到小組雲端；組員可在下方閱讀，組長可用於整理共享劇本。');
   }catch(e){msg('❌ 儲存未成功：'+(e.code||e.message)+'。文字仍在畫面中，請先不要關閉。');}
   finally{draftBtn.disabled=completeBtn.disabled=false;}
  }
+ const directorPanel=mk('section',container);directorPanel.style.cssText='border:2px solid #55a996;border-radius:16px;background:#effbf6;padding:16px;margin:16px 0';
+ mk('h3',directorPanel,'🎥 三個場景｜導演負責整理、全組共享');
+ mk('p',directorPanel,'組長先為每場指定一位導演（可兼演員）。每位同學在 AI 闖關選自己的場景；構想自動歸檔。場景導演在這裡優化劇情及台詞，存檔後全組可見。');
+ const sceneCards=mk('div',directorPanel);
+ async function refreshSceneCards(){
+  sceneCards.replaceChildren();
+  const assigned=fixedScenes();
+  for(let idx=0;idx<3;idx++){
+   const i=idx+1,s=assigned[idx];
+   const card=mk('section',sceneCards);card.style.cssText='padding:13px;background:white;border:1px solid #a6dbce;border-radius:12px;margin:12px 0';
+   mk('h4',card,sceneNames[idx]);
+   const director=String(s.directorSeatNo||'').padStart(2,'0');
+   if(isLeader()){
+    const roster=(group.members||[]).map(m=>String(m.seatNo).padStart(2,'0'));
+    const choice=select(card,'本場景導演（可兼任演員）',roster,roster.includes(director)?director:'');
+    btn(card,'💾 儲存本場景導演',async()=>{
+     try{await updateScenes(items=>{items[idx].directorSeatNo=choice.value||'';return items;});await refreshSceneCards();msg('✅ 第 '+i+' 場景導演已更新，請導演開始編寫。');}
+     catch(e){msg('❌ 指定導演失敗：'+(e.code||e.message));}
+    });
+   }else mk('p',card,'本場景導演：'+(director!=='00'?director+' 號':'尚未指定'));
+   const guide=mk('details',card);mk('summary',guide,'📖 查看 AI 闖關自動帶入的場景構想');
+   const origin=mk('pre',guide,s.promptIdea||'尚無導演的 AI 場景構想；組員的成果可在下方「三個編劇小隊交稿狀況」查看。');origin.style.whiteSpace='pre-wrap';
+   const canEdit=isDirector(i);
+   if(canEdit){
+    mk('p',card,'👑 你是這個場景的導演。你負責本場劇情與台詞，未完成也能儲存；其他組員立即可閱讀。');
+    const script=input(card,'🎬 本場景劇情（動作、轉折、鏡頭）',s.content||'',5);
+    const dialogue=input(card,'💬 本場景角色台詞',s.dialogue||'',5);
+    let changed=false;script.addEventListener('input',()=>{changed=true;script.dataset.dirty='1';});dialogue.addEventListener('input',()=>{changed=true;dialogue.dataset.dirty='1';});
+    const saveBtn=btn(card,'💾 儲存本場景共享劇情與台詞',async()=>{
+     saveBtn.disabled=true;
+     try{await updateScenes((items,existing)=>{
+       const original=existing.scenes?.[idx]||{};
+       if(String(original.content||'')!==String(s.content||'')||String(original.dialogue||'')!==String(s.dialogue||''))throw Error('其他裝置已更新本場景，請備份文字後重新讀取');
+       if(String(items[idx].directorSeatNo||'').padStart(2,'0')!==mySeat())throw Error('你目前不是此場景導演');
+       items[idx].content=script.value.slice(0,12000);items[idx].dialogue=dialogue.value.slice(0,12000);items[idx].editedBySeatNo=mySeat();return items;});
+       changed=false;await refreshSceneCards();msg('✅ 第 '+i+' 場景已寫入 Firebase，全組重新讀取即可查看。');
+     }catch(e){msg('❌ 場景儲存失敗：'+(e.code||e.message)+'；請先保留畫面文字。');}
+     finally{saveBtn.disabled=false;}
+    });saveBtn.style.cssText='background:#137d72;color:white;font-weight:800;padding:12px';
+    const tips=mk('details',card);mk('summary',tips,'🤖 AI 小教練：優化劇本與台詞（先儲存原稿）');
+    mk('p',tips,'先看自己的原稿，再複製適合的提問詞到老師允許的 AI 工具。比較 AI 建議後，自己修改上方劇情或台詞並再次儲存。');
+    for(const mode of ['story','dialogue']){
+     btn(tips,mode==='story'?'✨ 複製劇本優化提示詞':'💬 複製台詞優化提示詞',async()=>{
+      const prompt=buildImprovePrompt(i,mode,script.value,dialogue.value,s.promptIdea);
+      try{await navigator.clipboard.writeText(prompt);msg('✅ 已複製 '+(mode==='story'?'劇本':'台詞')+'優化提問詞，請貼到教師允許的 AI 工具；再自己修改原稿。');}
+      catch{const display=mk('textarea',tips);display.rows=7;display.value=prompt;display.focus();display.select();msg('無法自動複製，已顯示完整提問詞供手動複製。');}
+     });
+    }
+   }else{
+    const p=mk('pre',card,'劇情：\n'+(s.content||'導演尚未填寫')+'\n\n台詞：\n'+(s.dialogue||'導演尚未填寫'));p.style.cssText='white-space:pre-wrap;background:#f4faf8;padding:10px;border-radius:8px';
+    if(!director||director==='00')mk('p',card,'請組長先指定本場景導演。');
+   }
+  }
+ }
+ refreshSceneCards();
+ // Keep shared scenes current when another director/leader saves. Avoid erasing unsaved typing.
+ let hasSceneInput=false;
+ const syncCardDisplay=()=>{
+  hasSceneInput=[...sceneCards.querySelectorAll('textarea')].some(x=>x.matches(':focus')||x.dataset.dirty==='1');
+  if(!hasSceneInput)refreshSceneCards();
+ };
+ const refreshDirectorCards=syncCardDisplay;
+ // Student prompt page posts only after cloud confirmation; other tabs can resume on load.
+ setTimeout(()=>{const fields=guidedFromStore();if(fields)syncGuided(fields,true);},900);
  const leaderPanel=mk('section',container);leaderPanel.style.cssText='border:2px solid #bd99dc;border-radius:15px;padding:16px;background:#faf6ff;margin:14px 0';
  mk('h3',leaderPanel,'📘 全組共享三場景｜組長編輯、所有組員可見');
  mk('p',leaderPanel,'這裡才是全組共同看的版本。組長存檔後，不必等三幕都寫完，所有組員重新讀取或即時更新就看得到。');
@@ -200,6 +324,7 @@ function render(){
  sharedPreviewUpdater=()=>{
   if(!leaderDirty)latestVersion=String(group.finalizedAt?.seconds||'')+':'+String(group.finalizedAt?.nanoseconds||'');
   showPublished();
+  refreshDirectorCards();
   if(isLeader()&&!leaderDirty&&Array.isArray(group.finalizedScenes))group.finalizedScenes.forEach((x,i)=>{if(leaderInputs[i])leaderInputs[i].value=String(x.content||'');});
   if(isLeader()&&leaderDirty)msg('ℹ️ 共享版已由其他裝置更新；你仍有未儲存文字，請先備份，避免覆蓋。');
  };
@@ -215,7 +340,7 @@ function render(){
  renderSummary();
  const old=mk('details',container);old.style.cssText='margin:18px 0;border:1px solid #c9d5e5;padding:12px;border-radius:10px';
  mk('summary',old,'📂 舊討論檔案／原始三場景（需要時才展開）');
- mk('p',old,'本區只用來保存舊討論、匯入參考資料；不是本次劇本的主要編輯區。');
+ mk('p',old,'警告：儲存舊討論資料會重新建立三個場景原稿，可能覆蓋導演工作稿。建議只查看，不要在已開始分工後使用此功能。');
  const raw=input(old,'原始討論資料',stagedText||group.sourceText||'',5);
  const file=mk('input',old);file.type='file';file.accept='.txt,.docx';file.style.width='100%';
  file.onchange=async()=>{const f=file.files?.[0];if(!f)return;try{if(f.size>2*1024*1024)throw Error('檔案不可超過 2MB');if(/\.docx$/i.test(f.name)){if(!window.mammoth)throw Error('Word 元件未載入');raw.value=(await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;}else raw.value=await f.text();}catch(e){msg('讀檔失敗：'+e.message);}};
@@ -242,5 +367,8 @@ async function renderSummary(){
  }catch(e){msg('讀取組員草稿失敗：'+(e.code||e.message));}
 }
 
+window.addEventListener('film-prompt-scene-saved-v1800',event=>{
+ if(event.detail?.fields)syncGuided(event.detail.fields,false);
+});
 window.addEventListener('courseauth:stable',()=>{if(authListenerInstalled)loadStudent();else init();});window.addEventListener('coursedb:ready',init);init();
 })();

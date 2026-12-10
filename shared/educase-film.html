@@ -256,10 +256,10 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
 <p>先做這一步，再進入下方三場景編寫。 每一題先寫自己的構想，再練習向 AI 提問，自己選擇如何修改；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
 <details id="filmPromptToggle" open><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 第一步：先學 AI 提示詞（五站各 1 星）</summary>
-<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=17.99" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
+<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=18.00" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
-<section id="filmGroupWorkspace" class="mission-lesson" data-version="17.96" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先學 AI 提示詞，再編寫場景。</b> 每人一個主要劇本輸入框；組長整理的三場景會同步讓全組看到。</p></section>
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.00" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先完成 AI 提示詞，再由組長指定三位場景導演。</b> 闖關的個人構想會自動歸入所選場景；場景導演整理劇情與台詞供全組查看，組長最後定稿。</p></section>
 
 <div id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0"><h3>🎥 下一關｜從三場景劇本到拍攝分鏡</h3><p>完成上方故事編寫後，請先由組長整理三場景，再規劃拍攝鏡頭與秒數。企畫答案已由提示詞任務帶入，不必重新填寫整張舊表單。</p><button id="goFilmStoryboard" type="button">🎥 下一關：分鏡與拍攝任務 →</button> <button id="showLegacyFilmPlan" class="secondary" type="button">需要補充資料？展開進階企畫表</button></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
@@ -565,6 +565,10 @@ window.addEventListener('message',event=>{
  if(message.type==='film-prompt-request-existing-v1797'){
    const existing={theme:draft.projectType||'',subtopic:draft.subtopic||'',title:draft.title||'',message:draft.message||'',place:draft.openingLocation||'',character:draft.storyCharacters||'',opening:draft.open||'',act1:draft.visit||'',act2:draft.conflict||'',act3:draft.ending||'',scene:draft.myScene||'',duration:draft.sceneConstraints||'',prompt:draft.aiPrompt||'',issue:draft.aiPromptIssue||'',revision:draft.aiPromptRevision||''};
    frame.contentWindow.postMessage({type:'film-prompt-existing-plan-v1797',fields:existing},location.origin);
+   return;
+ }
+ if(message.type==='film-prompt-scene-saved-v1800'&&message.fields&&typeof message.fields==='object'){
+   window.dispatchEvent(new CustomEvent('film-prompt-scene-saved-v1800',{detail:{fields:message.fields}}));
    return;
  }
  if(message.type==='film-prompt-go-scene-v1797'){

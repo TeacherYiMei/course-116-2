@@ -1,9 +1,9 @@
-// v17.86 教師 TXT 名單以班級+座號建立分組；不依賴舊 students 文件的唯一性。
+// v18.12 教師匯入：910-30與910-36是兩個正式座號；36號可設為組長。
 (async()=>{'use strict';
 const root=document.getElementById('filmGroupTeacher');if(!root)return;
 const mk=(tag,parent,t)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;parent.append(e);return e};
 const say=t=>{info.textContent=t};let db,auth,fs,profile=null,pending=[];
-mk('h2',root,'🎬 微電影｜分組與個人任務管理（v17.88）');mk('p',root,'本區顯示分組資料；下方「畢旅微電影核心價值與影片企畫」是原本的個人星星評分，兩者不同。');mk('p',root,'可直接使用「904」換行「第一組：2、5、6 組長：2」的格式，不需要姓名；也相容原本的「班級,組別,座號,姓名」CSV／Tab。姓名可留空；分組以班級＋座號為準，不需學生先建立雲端紀錄，也不修改原本星星或個人資料。');
+mk('h2',root,'🎬 微電影｜分組與個人任務管理（v18.12｜36號可當組長）');mk('p',root,'本區顯示分組資料；下方「畢旅微電影核心價值與影片企畫」是原本的個人星星評分，兩者不同。');mk('p',root,'可直接使用「904」換行「第一組：2、5、6 組長：2」的格式，不需要姓名；也相容原本的「班級,組別,座號,姓名」CSV／Tab。姓名可留空；分組以班級＋座號為準，不需學生先建立雲端紀錄，也不修改原本星星或個人資料。');
 const file=mk('input',root);file.type='file';file.accept='.txt,text/plain';file.style.margin='10px';
 const preview=mk('pre',root,'尚未選擇檔案');preview.style.cssText='white-space:pre-wrap;max-height:230px;overflow:auto';
 const info=mk('p',root,'請先登入教師帳號');const send=mk('button',root,'✅ 核對無誤，寫入小組名單');send.type='button';send.disabled=true;

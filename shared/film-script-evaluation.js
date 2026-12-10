@@ -1,3 +1,4 @@
+/* v18.13 integration: TXT upload, procedural preview and Firebase submit; semantic AI scorer not installed. */
 /* v18.04 - 微電影三場景送審與教師評分；不變動原有星星與原稿。 */
 (async()=>{'use strict';
 const studentHost=document.getElementById('filmScriptReview');

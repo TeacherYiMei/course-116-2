@@ -597,7 +597,7 @@ function buildCleanFilmText(){
  section('作品與組員',[trimmed(draft.title)&&'片名：'+draft.title,trimmed(draft.projectType)&&'主題：'+draft.projectType,trimmed(draft.subtopic)&&!isTrip()&&'次主題：'+draft.subtopic,trimmed(draft.value)&&'核心價值：'+draft.value,trimmed(draft.teamMembers)&&'組員：\n'+draft.teamMembers,trimmed(draft.roles)&&'拍攝分工：\n'+draft.roles]);
  section('小組共編資料',[trimmed(draft.groupLabel)&&'小組名稱：'+draft.groupLabel,trimmed(draft.docLink)&&'共編劇本：'+draft.docLink,trimmed(draft.albumLink)&&'共用素材相簿：'+draft.albumLink]);
  const scenes=(draft.locations||[]).map((place,i)=>({place:trimmed(place),info:draft.scenePlans?.[i]||{}})).filter(x=>x.place||Object.values(x.info).some(v=>trimmed(v)));
- section('逐場故事與分鏡',scenes.map((x,i)=>{const data=x.info;const details=[x.place&&'場景：'+x.place,trimmed(data.action)&&'情節：'+data.action,trimmed(data.people)&&'人物互動：'+data.people,trimmed(data.shot)&&'鏡頭：'+data.shot,trimmed(data.narration)&&'旁白：'+data.narration,trimmed(data.sound)&&'環境音／音樂：'+data.sound,trimmed(data.seconds)&&'預估：'+data.seconds+' 秒',trimmed(data.owner)&&'負責：'+data.owner,...(Array.isArray(data.assignments)?data.assignments:[]).filter(a=>a.member||a.role||a.task).map(a=>'分幕任務：'+[a.role,a.member,a.task].filter(Boolean).join('｜'))].filter(Boolean);return (i+1)+'. '+details.join('\n   ');}));
+ section('逐場故事與分鏡',scenes.map((x,i)=>{const data=x.info;const details=[x.place&&'場景：'+x.place,trimmed(data.action)&&'情節：'+data.action,trimmed(data.people)&&'人物互動：'+data.people,trimmed(data.shot)&&'鏡頭：'+data.shot,trimmed(data.narration)&&'旁白：'+data.narration,trimmed(data.sound)&&'環境音／音樂：'+data.sound,trimmed(data.seconds)&&'預估：'+data.seconds+' 秒',trimmed(data.owner)&&'負責：'+data.owner,...(Array.isArray(data.assignments)?data.assignments:[]).filter(a=>a.member||a.role||a.task).map(a=>'本場分工：'+[a.role,a.member,a.role==='演員'&&a.character?'飾演'+a.character:'',a.isDirector?'兼任導演':''].filter(Boolean).join('｜'))].filter(Boolean);return (i+1)+'. '+details.join('\n   ');}));
  section('完整劇本',trimmed(draft.fullScript)?[draft.fullScript]:[]);
  const tbl=(name,arr,cols)=>section(name,(Array.isArray(arr)?arr:[]).map(r=>cols.map(k=>trimmed(r[k])).filter(Boolean).join('｜')).filter(Boolean));
  tbl('角色分配',draft.castRoles,['character','actor','scene','description']);
@@ -623,13 +623,16 @@ function renderCollabStudio(){
  const guide=document.createElement('details');guide.innerHTML='<summary>如何讓每位組員真正共寫同一份劇本？</summary><ol><li>組長先建立 Google 文件，命名為班級、組別與片名。</li><li>按「共用」，只加入組員的學校帳號，設定編輯權限；不要開放給任何知道連結的人。</li><li>每人先認領場景；使用留言、建議模式討論台詞，並查看版本紀錄。</li><li>定稿後，由負責人把確定的場景和旁白整理到下方卡片。Google 文件不會自動同步到本站。</li><li>Google 相簿只與組員分享，收集已取得拍攝同意的影像；原始檔另備份，最後才整理進 Canva。</li></ol>';root.append(btns,guide);
  const line=document.createElement('div');line.className='row';const subtitle=document.createElement('h3');subtitle.textContent=activeTopicForm().heading+'｜逐卡共編';line.append(subtitle);root.append(line);
  const hint=document.createElement('p');hint.className='collab-note';hint.textContent=activeTopicForm().lead+' 每次只開一張卡片；空白內容不會出現在定稿或列印中。';root.append(hint);
- const roleOptions=['編劇','本幕導演','攝影','演員','場記／進度','道具／場景','素材管理','旁白','收音（下學期）','其他'];
+ const roleOptions=['拍攝者','演員'];
  const teamNames=()=>[...new Set(String(draft.teamMembers||'').split(/[\n、，,；;]/).map(x=>x.trim()).filter(Boolean))];
  const list=document.createElement('div');root.append(list);
- if(!Array.isArray(draft.locations))draft.locations=[''];
- if(!draft.locations.length)draft.locations.push('');
+ if(!Array.isArray(draft.locations))draft.locations=[];
+ while(draft.locations.length<3)draft.locations.push('');
+ if(!Array.isArray(draft.scenePlans))draft.scenePlans=[];
+ while(draft.scenePlans.length<3)draft.scenePlans.push({});
+ // 若舊版多於三場，資料保留不刪除；新版主操作只顯示前三場。
  const renderSceneCards=()=>{
-  list.replaceChildren();draft.locations.forEach((place,i)=>{
+  list.replaceChildren();draft.locations.slice(0,3).forEach((place,i)=>{
    const data=sceneAt(i),card=document.createElement('details');card.className='scene-tile';card.open=i===Number(draft.collabOpenIndex||0);
    const summary=document.createElement('summary');const title=document.createElement('strong');title.textContent='第 '+(i+1)+' '+activeTopicForm().unit+'｜'+(String(place||'').trim()||'新場景');const sec=document.createElement('small');sec.textContent=data.seconds?data.seconds+' 秒':'尚未估時';summary.append(title,sec);card.append(summary);
    card.addEventListener('toggle',()=>{if(card.open){draft.collabOpenIndex=i;list.querySelectorAll('details.scene-tile').forEach((other,j)=>{if(j!==i&&other.open)other.open=false;});}});
@@ -638,26 +641,37 @@ function renderCollabStudio(){
    activeTopicForm().fields.forEach(([key,label,placeholder])=>add(key,label,placeholder,['action','people','shot','narration'].includes(key)));
    // 每一幕都有獨立分工；由組員清單選人，不影響既有整組分工及星星。
    const roleBox=document.createElement('section');roleBox.className='scene-roles';
-   const roleTitle=document.createElement('strong');roleTitle.textContent='👥 本幕工作分配｜每個人這一幕要做什麼？';roleBox.append(roleTitle);
-   const help=document.createElement('p');help.className='collab-note';help.textContent='導演在劇本課先確認本幕目的、人物走位和鏡頭；每幕可以換人負責。先在第一站填組員名單，這裡就會出現組員選單。';roleBox.append(help);
+   const roleTitle=document.createElement('strong');roleTitle.textContent='🎥 本場景分工｜拍攝者、演員與角色';roleBox.append(roleTitle);
+   const help=document.createElement('p');help.className='collab-note';help.textContent='每個場景至少安排拍攝者與演員。演員請寫角色名稱（例如：小杰），也可以勾選「兼任導演」。角色與拍攝工作可由同一位組員兼任。';roleBox.append(help);
    if(!Array.isArray(data.assignments))data.assignments=[];
    const roleList=document.createElement('div');roleBox.append(roleList);
    const renderRoles=()=>{roleList.replaceChildren();data.assignments.forEach((assignment,ai)=>{
     const rr=document.createElement('div');rr.className='scene-role-row';
     const selectField=(label,values,current,onchange)=>{const l=document.createElement('label');l.textContent=label;const select=document.createElement('select');select.append(new Option('請選擇',''));values.forEach(v=>select.append(new Option(v,v)));if(current&&!values.includes(current))select.append(new Option(current,current));select.value=current||'';select.onchange=()=>onchange(select.value);l.append(select);rr.append(l);};
-    selectField('負責工作',roleOptions,assignment.role,v=>{assignment.role=v;saved();});
-    selectField('負責組員',teamNames(),assignment.member,v=>{assignment.member=v;saved();});
-    const tl=document.createElement('label');tl.textContent='本幕具體成果';const input=document.createElement('input');input.placeholder='例如：決定演員走位、寫好三句台詞';input.value=assignment.task||'';input.oninput=()=>{assignment.task=input.value;saved();};tl.append(input);rr.append(tl);
+    // 舊選項先映射成兩種基本職務，原始資料仍保留在物件內。
+    if(assignment.role&&!roleOptions.includes(assignment.role))assignment.role=/演員/.test(assignment.role)?'演員':'拍攝者';
+    const memberLabel=()=>teamNames();
+    selectField('組員',memberLabel(),assignment.member,v=>{assignment.member=v;saved();});
+    const taskType=document.createElement('label');taskType.textContent='工作';const roleSelect=document.createElement('select');roleOptions.forEach(x=>roleSelect.append(new Option(x,x)));roleSelect.value=assignment.role||'拍攝者';assignment.role=roleSelect.value;taskType.append(roleSelect);rr.append(taskType);
+    const roleExtra=document.createElement('div');rr.append(roleExtra);
+    const showRoleExtra=()=>{
+      roleExtra.replaceChildren();
+      if(assignment.role!=='演員'){assignment.isDirector=false;return;}
+      const l=document.createElement('label');l.textContent='飾演角色';const field=document.createElement('input');field.placeholder='例如：小杰／班長／媽媽';field.value=assignment.character||'';field.oninput=()=>{assignment.character=field.value;saved();};l.append(field);roleExtra.append(l);
+      const director=document.createElement('label');director.style.cssText='display:flex;align-items:center;gap:8px';const ck=document.createElement('input');ck.type='checkbox';ck.style.width='auto';ck.checked=!!assignment.isDirector;ck.onchange=()=>{assignment.isDirector=ck.checked;saved();};director.append(ck,document.createTextNode('這位演員兼任本場景導演'));roleExtra.append(director);
+    };
+    roleSelect.onchange=()=>{assignment.role=roleSelect.value;showRoleExtra();saved();};showRoleExtra();
     const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='移除';del.onclick=()=>{data.assignments.splice(ai,1);saved();renderRoles();};rr.append(del);roleList.append(rr);
    });};
-   const addRole=document.createElement('button');addRole.type='button';addRole.className='secondary';addRole.textContent='＋ 新增本幕工作';addRole.onclick=()=>{data.assignments.push({role:'',member:'',task:''});saved();renderRoles();};roleBox.append(addRole);
+   const addRole=document.createElement('button');addRole.type='button';addRole.className='secondary';addRole.textContent='＋ 新增拍攝者或演員';addRole.onclick=()=>{data.assignments.push({role:'拍攝者',member:'',character:'',isDirector:false});saved();renderRoles();};roleBox.append(addRole);
    renderRoles();content.append(roleBox);
-   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='移除此場景';remove.onclick=()=>{if(!confirm('確定要移除這張場景卡？建議先複製備份。'))return;draft.locations.splice(i,1);draft.scenePlans.splice(i,1);draft.collabOpenIndex=0;saved();renderSceneCards();};content.append(remove);card.append(content);list.append(card);
+   // 三場固定，不提供刪場景按鈕以免破壞已填分工。
+   card.append(content);list.append(card);
   });updateTotal();};
  const total=document.createElement('p');total.className='collab-total';root.append(total);
  function updateTotal(){const n=draft.locations.reduce((sum,place,i)=>sum+(Number(draft.scenePlans?.[i]?.seconds)||0),0);total.textContent='⏱ 已規劃 '+n+' / 280 秒（僅為估算，可在分鏡階段調整）';}
  const actions=document.createElement('div');actions.className='collab-actions';
- const newScene=document.createElement('button');newScene.type='button';newScene.className='secondary';newScene.textContent=activeTopicForm().add;newScene.onclick=()=>{draft.locations.push('');draft.scenePlans.push({});draft.collabOpenIndex=draft.locations.length-1;saved();renderSceneCards();};actions.append(newScene);
+ // 固定三場，不再提供無限制新增場景。
  const makeScript=document.createElement('button');makeScript.type='button';makeScript.textContent='🪄 整理已填場景為劇本草稿';makeScript.onclick=()=>{const scenes=draft.locations.map((place,i)=>({place,info:sceneAt(i)})).filter(x=>String(x.place||'').trim()||Object.values(x.info).some(v=>String(v||'').trim()));if(!scenes.length){$('collabFeedback').textContent='請先建立至少一個有內容的場景。';return;}const result=scenes.map((x,i)=>[(i+1)+'. '+(x.place||'未命名場景'),x.info.action&&'情節：'+x.info.action,x.info.people&&'人物：'+x.info.people,x.info.shot&&'鏡頭：'+x.info.shot,x.info.narration&&'台詞／旁白：'+x.info.narration].filter(Boolean).join('\n')).join('\n\n');if(String(draft.fullScript||'').trim()&&!confirm('完整劇本已有內容，是否將場景卡整理結果覆蓋成新的劇本草稿？'))return;draft.fullScript=result;saved();$('collabFeedback').textContent='已將有內容的場景整理為劇本草稿；可到第二站繼續修改。';};actions.append(makeScript);
  const review=document.createElement('button');review.type='button';review.className='secondary';review.textContent='👀 預覽已填寫的定稿';review.onclick=()=>{const clean=buildCleanFilmText();const area=$('collabCleanPreview');area.hidden=false;area.textContent=clean||'尚無可整理內容，請先填組員、主題或場景。';};actions.append(review);
  const printable=document.createElement('button');printable.type='button';printable.className='secondary';printable.textContent='🖨️ 列印 A4 定稿';printable.onclick=()=>{const clean=buildCleanFilmText();if(!clean){$('collabFeedback').textContent='目前沒有可列印的內容。';return;}const sheet=$('filmPrintSheet');sheet.replaceChildren();const title=document.createElement('h1');title.textContent='🎬 小組微電影企畫書';const pre=document.createElement('p');pre.textContent=clean;pre.style.whiteSpace='pre-wrap';sheet.append(title,pre);document.body.classList.add('print-film');window.print();};actions.append(printable);
@@ -676,7 +690,7 @@ const filmWorkSets=[
 ];
 function renderFilmWorkroom(parent){
  const shell=document.createElement('div');shell.className='workroom';shell.innerHTML='<h3>🎭 劇本與小組分工工作室</h3><p class="workroom-note">先寫完整劇本，再把角色、台詞和幕後工作逐一分配。資料會隨輸入自動暫存；可為全組或單一組員列印 A4 工作單。</p>';
- for(const spec of filmWorkSets){
+ for(const spec of filmWorkSets.filter(spec=>spec.key!=='crewTasks')){
   if(!Array.isArray(draft[spec.key]))draft[spec.key]=[];
   const block=document.createElement('div');const head=document.createElement('h4');head.textContent=spec.title;const intro=document.createElement('p');intro.className='workroom-note';intro.textContent=spec.intro;block.append(head,intro);
   const entries=document.createElement('div');block.append(entries);
@@ -713,7 +727,7 @@ function printFilmWorkroom(selected){
  addText('h2','分場台詞與動作');table(['場次','角色','台詞／旁白','動作與鏡頭'],(draft.dialogueLines||[]).filter(r=>selected==='all'||castNames.has(r.character)).map(r=>[r.scene,r.character,r.line,r.action]));
  addText('h2','幕後工作清單');table(['負責人','職務','具體任務','期限','完成'],(draft.crewTasks||[]).filter(r=>match(r.member)).map(r=>[r.member,r.role,r.task,r.due,r.done?'☑':'□']));
  if(selected==='all'){addText('h2','預估鏡頭時間');table(['鏡頭畫面','秒數'],(draft.shotTimingRows||[]).map(r=>[r.scene,r.seconds]));addText('p','合計：約 '+(draft.shotTimingRows||[]).reduce((s,r)=>s+(Number(r.seconds)||0),0)+' 秒，目標 280 秒。');}
- {const scenes=(draft.locations||[]).map((place,i)=>({place,info:draft.scenePlans?.[i]||{}})).filter(x=>selected==='all'?(String(x.place||'').trim()||Object.values(x.info).some(v=>String(v||'').trim())):(x.info.assignments||[]).some(a=>match(a.member)));if(scenes.length){addText('h2','逐場拍攝故事卡');scenes.forEach((x,i)=>{const tasks=(x.info.assignments||[]).filter(a=>match(a.member)).map(a=>[a.role,a.member,a.task].filter(Boolean).join('／'));const items=[x.place,x.info.action,x.info.people,x.info.shot,x.info.narration,x.info.owner,...tasks].filter(v=>String(v||'').trim());addText('p','第 '+(i+1)+' 場｜'+items.join('｜'));});}} 
+ {const scenes=(draft.locations||[]).map((place,i)=>({place,info:draft.scenePlans?.[i]||{}})).filter(x=>selected==='all'?(String(x.place||'').trim()||Object.values(x.info).some(v=>String(v||'').trim())):(x.info.assignments||[]).some(a=>match(a.member)));if(scenes.length){addText('h2','逐場拍攝故事卡');scenes.forEach((x,i)=>{const tasks=(x.info.assignments||[]).filter(a=>match(a.member)).map(a=>[a.role,a.member,a.role==='演員'&&a.character?'飾演'+a.character:'',a.isDirector?'兼任導演':''].filter(Boolean).join('／'));const items=[x.place,x.info.action,x.info.people,x.info.shot,x.info.narration,x.info.owner,...tasks].filter(v=>String(v||'').trim());addText('p','第 '+(i+1)+' 場｜'+items.join('｜'));});}} 
  document.body.classList.add('print-film');window.print();
 }
 window.addEventListener('afterprint',()=>document.body.classList.remove('print-film'));
@@ -942,7 +956,7 @@ function renderSoundQuest(root){
  $('status').textContent='🎧 聲音五關獨立紀錄星星；原本五站企畫星星與答案不會被清除。';
 }
 // v17.70：第一站小組結構化分工。保持舊 teamMembers / roles 相容；不更動星星。
-const filmRoleChoices=['導演／統籌','編劇','分幕導演','攝影','演員','場記','道具／場景','素材整理','剪輯','旁白／訪談','其他'];
+const filmRoleChoices=['拍攝者','演員']; // 舊職務只保留於既有資料，畫面不再要求填寫。
 function initFilmTeamRows(){
  if(Array.isArray(draft.filmTeamRows))return;
  const raw=String(draft.teamMembers||'').split(/[\n；;]/).map(x=>x.trim()).filter(Boolean);
@@ -959,13 +973,13 @@ function initFilmTeamRows(){
 function renderFilmTeamEditor(){
  initFilmTeamRows();
  const shell=document.createElement('section');shell.className='film-team-editor';shell.dataset.id='teamMembers';
- const h=document.createElement('h3');h.textContent='👥 第二步｜組員名單與工作認領';shell.append(h);
- const info=document.createElement('p');info.textContent='每位組員選座號、填姓名，從選單選主要職務，再寫出本週真正要完成的成果。可一人兼任，也可以到每幕工作卡再分配。';shell.append(info);
+ const h=document.createElement('h3');h.textContent='👥 組員名單｜只填座號與姓名';shell.append(h);
+ const info=document.createElement('p');info.textContent='這裡只確認組員。拍攝者、演員和角色名稱，請到下方三個場景分別安排；演員也可以兼任導演。';shell.append(info);
  const rows=document.createElement('div');rows.className='film-team-rows';shell.append(rows);
  const sync=()=>{
-  const filled=draft.filmTeamRows.filter(r=>String(r.name||'').trim());
-  draft.teamMembers=filled.map(r=>[String(r.seat||'').trim().padStart(2,'0'),String(r.name||'').trim()].filter(Boolean).join(' ')).join('\n');
-  draft.roles=filled.map(r=>String(r.name||'').trim()+'：'+[r.role,r.task].filter(Boolean).join('｜')).join('；');
+  const filled=draft.filmTeamRows.filter(r=>String(r.seat||'').trim()||String(r.name||'').trim());
+  draft.teamMembers=filled.map(r=>[String(r.seat||'').trim()?String(r.seat).padStart(2,'0'):'',String(r.name||'').trim()].filter(Boolean).join(' ')).join('\n');
+  // 舊版 roles 不覆蓋；分場分工另存於 scenePlans[].assignments。
   saved();
  };
  const paint=()=>{
@@ -974,15 +988,14 @@ function renderFilmTeamEditor(){
    const label=(title,control)=>{const l=document.createElement('label');l.textContent=title;l.append(control);card.append(l);};
    const seat=document.createElement('select');seat.append(new Option('座號',''));for(let i=1;i<=40;i++)seat.append(new Option(String(i).padStart(2,'0'),String(i).padStart(2,'0')));if(item.seat&&!Array.from(seat.options).some(o=>Number(o.value)===Number(item.seat)))seat.append(new Option(item.seat,item.seat));seat.value=item.seat?String(item.seat).padStart(2,'0'):'';seat.onchange=()=>{item.seat=seat.value;sync();};label('座號',seat);
    const name=document.createElement('input');name.placeholder='組員姓名';name.value=item.name||'';name.oninput=()=>{item.name=name.value;sync();};label('姓名',name);
-   const role=document.createElement('select');role.append(new Option('選擇主要職務',''));filmRoleChoices.forEach(r=>role.append(new Option(r,r)));if(item.role&&!filmRoleChoices.includes(item.role))role.append(new Option(item.role,item.role));role.value=item.role||'';role.onchange=()=>{item.role=role.value;sync();};label('主要職務',role);
-   const task=document.createElement('input');task.placeholder='例如：完成第二幕三句台詞';task.value=item.task||'';task.oninput=()=>{item.task=task.value;sync();};label('本週要交付的具體成果',task);
+   // 不再重複要求主要職務或本週任務；保留舊資料 item.role/item.task。
    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='移除';remove.disabled=draft.filmTeamRows.length===1;remove.onclick=()=>{draft.filmTeamRows.splice(index,1);sync();paint();};card.append(remove);rows.append(card);
   });
  };
  const add=document.createElement('button');add.type='button';add.className='secondary';add.textContent='＋ 新增組員';add.onclick=()=>{draft.filmTeamRows.push({seat:'',name:'',role:'',task:''});saved();paint();};
  shell.append(add);
  const legacy=document.createElement('details');const summary=document.createElement('summary');summary.textContent='📋 舊版自由文字資料／進階修正（保留相容）';legacy.append(summary);
- [['teamMembers','原組員名單'],['roles','原拍攝分工']].forEach(([id,label])=>{
+ [['teamMembers','原組員名單']].forEach(([id,label])=>{
   const l=document.createElement('label');l.textContent=label;const a=document.createElement('textarea');a.rows=3;a.dataset.id=id;a.value=draft[id]||'';a.oninput=()=>{draft[id]=a.value;delete draft.filmTeamRows;saved();};l.append(a);legacy.append(l);
  });
  const reload=document.createElement('button');reload.type='button';reload.className='secondary';reload.textContent='依上方文字重新載入組員';reload.onclick=()=>{delete draft.filmTeamRows;initFilmTeamRows();saved();paint();};legacy.append(reload);shell.append(legacy);
@@ -1250,9 +1263,9 @@ function draw(){
 }
 $('saveStage').onclick=()=>{
  const m=missions[current], lesson=lessons[current];
- if(!String(draft.teamMembers||'').trim()||!String(draft.roles||'').trim()){
-  $('status').textContent='👥 請先在第一站填寫組員名單及每人的拍攝分工，才可以完成企畫。';
-  current=0;draw();const missingId=!String(draft.teamMembers||'').trim()?'teamMembers':'roles';
+ if(!String(draft.teamMembers||'').trim()){
+  $('status').textContent='👥 請先確認組員名單。拍攝者與演員到各場景安排即可。';
+  current=0;draw();const missingId='teamMembers';
   requestAnimationFrame(()=>{const el=$('stageContent').querySelector('[data-id="'+missingId+'"]');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.focus({preventScroll:true});}});
   return;
  }
@@ -1264,7 +1277,7 @@ $('saveStage').onclick=()=>{
  if(current===1&&draft.locations.some((place,i)=>String(place).trim()&&String(sceneAt(i).shot||'').trim().length<6)){$('status').textContent='🎥 請為第一站列出的每個地點安排至少一個鏡頭和秒數。';return;}
  if(current===1&&!(draft.shotTimingRows||[]).some(r=>String(r.scene||'').trim().length>=3&&Number(r.seconds)>0)){$('status').textContent='⏱️ 請至少列出一個具體鏡頭並填寫預估秒數。';return;}
  if(current===1&&String(draft.fullScript||'').trim().length<50){$('status').textContent='📝 完整劇本請至少寫 50 字，描述場景、人物、行動及對白或旁白。';const el=$('stageContent').querySelector('[data-id="fullScript"]');if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}return;}
- if(current===1&&!(draft.crewTasks||[]).some(r=>String(r.member||'').trim()&&String(r.task||'').trim())){$('status').textContent='🎬 請在「幕後拍攝與製作分工」至少新增一筆有負責人和具體工作的任務。';return;}
+ // 已改為三場景中的拍攝者／演員分工，不再強迫學生填寫舊版幕後工作表。
  const missing=fields.find(([id,label,hint])=>String(draft[id]||'').trim().length<(['select','topicSelect'].includes(hint)?1:id==='title'?2:6));
  if(missing){$('status').textContent='✍️ 還差一步：「'+missing[1]+'」需要寫出自己的具體想法（至少 6 個字）。';
    const field=$('stageContent').querySelector('[data-id="'+missing[0]+'"]');if(field){field.focus();field.scrollIntoView({behavior:'smooth',block:'center'});}return;}

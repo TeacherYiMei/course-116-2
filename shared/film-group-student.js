@@ -271,6 +271,7 @@ function render(){
     mk('p',card,'🎬 導演：'+(director!=='00'?director+' 號':'尚未指定'));
     mk('p',card,'📷 拍攝者：'+(photographer!=='00'?photographer+' 號':'尚未指定'));
     mk('p',card,'🎭 演員與角色：'+(actors.length?actors.map(a=>String(a.seatNo).padStart(2,'0')+' 號（'+a.character+'）').join('、'):'尚未指定'));
+    mk('p',card,'⏱ 本場景預估時間：'+(s.durationSeconds==null?'尚未填寫':s.durationSeconds+' 秒')+'（送審需至少 90 秒）');
    }
    const guide=mk('details',card);mk('summary',guide,'📖 查看 AI 闖關自動帶入的場景構想');
    const origin=mk('pre',guide,s.promptIdea||'尚無導演的 AI 場景構想；組員的成果可在下方「三個編劇小隊交稿狀況」查看。');origin.style.whiteSpace='pre-wrap';
@@ -279,14 +280,17 @@ function render(){
     mk('p',card,'👑 你是這個場景的導演。你負責本場劇情與台詞，未完成也能儲存；其他組員立即可閱讀。');
     const script=input(card,'🎬 本場景劇情（動作、轉折、鏡頭）',s.content||'',5);
     const dialogue=input(card,'💬 本場景角色台詞',s.dialogue||'',5);
-    let changed=false;script.addEventListener('input',()=>{changed=true;script.dataset.dirty='1';});dialogue.addEventListener('input',()=>{changed=true;dialogue.dataset.dirty='1';});
+    const seconds=input(card,'⏱ 本場景預估長度（秒，送審至少 90 秒）',String(s.durationSeconds??''));seconds.type='number';seconds.min='0';seconds.step='1';seconds.placeholder='例如：90';
+    mk('p',card,'可先儲存未完成草稿；正式送審時，每場景至少需要 90 秒。');
+    let changed=false;script.addEventListener('input',()=>{changed=true;script.dataset.dirty='1';});dialogue.addEventListener('input',()=>{changed=true;dialogue.dataset.dirty='1';});seconds.addEventListener('input',()=>{changed=true;seconds.dataset.dirty='1';});
     const saveBtn=btn(card,'💾 儲存本場景共享劇情與台詞',async()=>{
      saveBtn.disabled=true;
      try{await updateScenes((items,existing)=>{
        const original=existing.scenes?.[idx]||{};
-       if(String(original.content||'')!==String(s.content||'')||String(original.dialogue||'')!==String(s.dialogue||''))throw Error('其他裝置已更新本場景，請備份文字後重新讀取');
+       if(String(original.content||'')!==String(s.content||'')||String(original.dialogue||'')!==String(s.dialogue||'')||String(original.durationSeconds??'')!==String(s.durationSeconds??''))throw Error('其他裝置已更新本場景，請備份文字後重新讀取');
        if(String(items[idx].directorSeatNo||'').padStart(2,'0')!==mySeat())throw Error('你目前不是此場景導演');
-       items[idx].content=script.value.slice(0,12000);items[idx].dialogue=dialogue.value.slice(0,12000);items[idx].editedBySeatNo=mySeat();return items;});
+       const rawSeconds=seconds.value.trim();if(rawSeconds&&!/^(0|[1-9]\d{0,3})$/.test(rawSeconds))throw Error('預估秒數請填寫 0～9999 的整數');
+       items[idx].content=script.value.slice(0,12000);items[idx].dialogue=dialogue.value.slice(0,12000);items[idx].durationSeconds=rawSeconds===''?null:Number(rawSeconds);items[idx].editedBySeatNo=mySeat();return items;});
        changed=false;await refreshSceneCards();msg('✅ 第 '+i+' 場景已寫入 Firebase，全組重新讀取即可查看。');
      }catch(e){msg('❌ 場景儲存失敗：'+(e.code||e.message)+'；請先保留畫面文字。');}
      finally{saveBtn.disabled=false;}

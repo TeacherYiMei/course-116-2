@@ -102,7 +102,7 @@ async function startStudent(groupId){
   if(!(g.memberEmails||[]).includes(String(user.email||'').toLowerCase()))throw Error('登入帳號不屬於這個小組');
  }catch(e){state.textContent='❌ 無法讀取小組資料：'+(e.code||e.message)+'。請先確認分組及 Firebase 規則。';return;}
  const email=String(user.email||'').toLowerCase();
- const leader=email==='python1151-'+g.className+'-'+String(g.leaderSeatNo).padStart(2,'0')+'@student.course115.local'||(String(g.className)==='910'&&String(g.leaderSeatNo)==='30'&&email==='python1151-910-36@student.course115.local'&&g.memberEmails.includes(email));
+ const leader=email==='python1151-'+g.className+'-'+String(g.leaderSeatNo).padStart(2,'0')+'@student.course115.local';
  const title=make('p',studentHost,'班級 '+g.className+'｜第 '+g.groupLabel+' 組｜'+(leader?'你是組長，可以上傳及正式送審。':'由組長負責上傳；你可以查看教師收件狀態。'));
  const intro=make('div',studentHost);intro.style.cssText='background:#e8f7ff;padding:13px;border-radius:10px;margin:10px 0';
  make('p',intro,'① 先下載三場景 TXT → ② 這裡選取檔案並上傳 → ③ 查看初評與待補項目 → ④ 組長正式送審。未完成仍可上傳草稿。');

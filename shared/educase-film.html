@@ -252,15 +252,16 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="idea">
 <h2>🎬 開始我的微電影｜先選影片主題</h2>
 
-<section id="filmGroupWorkspace" class="mission-lesson" data-version="17.88" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 小組共用劇本與個人任務</h2><p><b>📤 在這裡上傳之前討論的 TXT／Word 檔案，或貼上 Google 文件內容。</b> 尚未匯入分組名單也可先預覽；完成分組後才可儲存給全組。</p></section>
 <section id="filmPromptEntry" style="background:linear-gradient(110deg,#eef0ff,#e6f7f3);border:2px solid #9fb0dc;border-radius:15px;padding:16px;margin:18px 0" aria-label="AI 提示詞小教室">
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
-<p>先完成自己的故事構想，再練習如何請 AI 協助；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
-<details id="filmPromptToggle"><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 開啟正式五站闖關｜每站 1 星、共 5 星</summary>
+<p>先做這一步，再進入下方三場景編寫。 從片名、開場、三場景到提示詞逐步引導；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
+<details id="filmPromptToggle" open><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 第一步：先學 AI 提示詞（五站各 1 星）</summary>
 <iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=17.94" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
-<div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 先完成小組共用資料與個人分工</b><p>上方會顯示小組及已填寫內容；沒有分組時會明確顯示待匯入或登入狀態。舊版個人企畫仍可在下方選擇開啟。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="17.96" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先學 AI 提示詞，再編寫場景。</b> 每人一個主要劇本輸入框；組長整理的三場景會同步讓全組看到。</p></section>
+
+<div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 依序完成：提示詞練習 → 場景草稿 → 組長整理共享版</b><p>上方先引導 AI 提示詞，接著每人只需一個主要劇本輸入框；組長在同頁維護全組可見的三場景。舊版個人企畫仍可選擇展開。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
@@ -1298,7 +1299,7 @@ document.getElementById('showLegacyFilmPlan')?.addEventListener('click',function
   this.textContent=open?'📖 收合舊版個人企畫':'📖 展開舊版個人企畫（選用）';
 });
 </script>
-<script src="film-group-student.js?v=17.95" defer></script>
+<script src="film-group-student.js?v=17.96" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

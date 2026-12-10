@@ -1,0 +1,27 @@
+// v18.09: 此片段須加入 service cloud.firestore / match /databases/{database}/documents 內。
+// 依原本 filmGroupLeader(groupId)、ownFilmMembership(groupId)、teachesClass(...) 進行身分驗證。
+// 不要貼到其他 match 區塊裡；不要使用 allow write: if true。
+match /filmScriptUploads/{groupId} {
+  allow get: if ownFilmMembership(groupId) || isAdmin() ||
+    (isTeacher() && teachesClass(resource.data.className));
+  allow list: if isAdmin() ||
+    (isTeacher() && teachesClass(resource.data.className));
+  allow create, update: if filmGroupLeader(groupId) &&
+    request.resource.data.groupId == groupId &&
+    request.resource.data.className ==
+      get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
+    request.resource.data.uploadedBy == request.auth.uid &&
+    request.resource.data.uploadedAt == request.time &&
+    request.resource.data.status in ['草稿','待教師評閱'] &&
+    request.resource.data.fileName is string &&
+    request.resource.data.fileName.size() <= 120 &&
+    request.resource.data.fileText is string &&
+    request.resource.data.fileText.size() <= 75000 &&
+    request.resource.data.estimate is map &&
+    request.resource.data.estimate.score is int &&
+    request.resource.data.keys().hasOnly([
+      'groupId','className','groupLabel','fileName','fileText',
+      'uploadedBy','uploadedAt','status','estimate'
+    ]);
+  allow delete: if false;
+}

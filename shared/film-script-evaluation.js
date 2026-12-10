@@ -6,8 +6,10 @@ if(!studentHost&&!teacherHost)return;
 const make=(tag,parent,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.appendChild(e);return e};
 const button=(parent,text,fn)=>{const b=make('button',parent,text);b.type='button';b.style.cssText='margin:6px;padding:10px 15px;border-radius:9px';b.addEventListener('click',fn);return b};
 const notice=(parent,text)=>{const p=make('p',parent,text);p.setAttribute('role','status');return p};
-const gradeScale={A:25,B:20,C:15,D:10,E:5};
-const criteria=[['continuity','三場景故事連貫（25 分）'],['assignment','導演、攝影、演員分工（25 分）'],['feasibility','劇本完整與拍攝可行（25 分）'],['quality','劇情及台詞品質（25 分）']];
+const gradeScale={A:1,B:.8,C:.6,D:.4,E:.2};
+const maxScore={continuity:25,assignment:20,timing:25,quality:30};
+const gradeValue=(key,level)=>Math.round((maxScore[key]||0)*(gradeScale[level]||0));
+const criteria=[['continuity','連貫性：結構、因果、主題（25 分）'],['assignment','場景分工與可執行內容（20 分）'],['timing','三場各至少 90 秒、整體節奏（25 分）'],['quality','主題、創意、台詞、可拍攝性（30 分）']];
 const escapeCSV=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const download=(name,content,mime)=>{const blob=new Blob(['\ufeff',content],{type:mime||'text/plain;charset=utf-8'}),a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)};
 let cfg=window.COURSE115_FIREBASE_CONFIG;if(!cfg?.enabled){(studentHost||teacherHost).textContent='無法連接 Firebase：尚未設定';return;}
@@ -16,39 +18,188 @@ try{const [app,au,f]=await Promise.all([import('https://www.gstatic.com/firebase
 const normalizeScenes=g=>[0,1,2].map(i=>({number:i+1,script:String(g.finalizedScenes?.[i]?.content||g.scenes?.[i]?.content||''),dialogue:String(g.scenes?.[i]?.dialogue||''),director:String(g.scenes?.[i]?.directorSeatNo||''),camera:String(g.scenes?.[i]?.cameraSeatNo||''),actors:Array.isArray(g.scenes?.[i]?.actors)?g.scenes[i].actors:[],durationSeconds:g.scenes?.[i]?.durationSeconds==null?null:Number(g.scenes[i].durationSeconds)}));
 function checkGroup(g){const scenes=normalizeScenes(g);const issues=[];scenes.forEach((s,i)=>{if(s.script.trim().length<25)issues.push('場景 '+(i+1)+' 的共享劇本不足 25 字');if(!s.director||!s.camera||!s.actors.length)issues.push('場景 '+(i+1)+' 尚未完成導演、拍攝者與演員分工');if(!Number.isFinite(s.durationSeconds)||s.durationSeconds<90)issues.push('場景 '+(i+1)+' 預估 '+(s.durationSeconds??'未填')+' 秒，須至少 90 秒');});return{scenes,issues,ready:!issues.length};}
 function docScript(g){const check=checkGroup(g);return ['微電影三場景劇本','班級：'+g.className+'｜第 '+g.groupLabel+' 組','組長：'+String(g.leaderSeatNo||''),...(g.members||[]).map(m=>'組員：'+m.seatNo+(m.name?' '+m.name:'')),...check.scenes.flatMap((s,i)=>['\n場景 '+(i+1),'導演：'+s.director+'；拍攝者：'+s.camera,'演員：'+s.actors.map(a=>a.seatNo+'（'+a.character+'）').join('、'),'預估時間：'+(s.durationSeconds??'未填')+' 秒','劇本：\n'+s.script,'台詞：\n'+s.dialogue])].join('\n');}
-async function startStudent(groupId){studentHost.replaceChildren();make('h3',studentHost,'📤 線上交給老師｜組長送審三場景');const state=notice(studentHost,'正在讀取小組劇本與教師評語…');
- const user=auth.currentUser;if(!user){state.textContent='🔐 請先從闖關地圖以正式學生帳號登入，再回到本頁；組長登入後會出現線上送交教師按鈕。';return;}
- try{const gr=fs.doc(db,'filmGroups',groupId),snap=await fs.getDoc(gr);if(!snap.exists())throw Error('尚未建立小組');const g=snap.data();const email=String(user.email||'').toLowerCase();if(!Array.isArray(g.memberEmails)||!g.memberEmails.includes(email))throw Error('這個帳號不是本組成員');
- const check=checkGroup(g);const leader=email==='python1151-'+g.className+'-'+String(g.leaderSeatNo).padStart(2,'0')+'@student.course115.local';
- const progress=make('div',studentHost);progress.style.cssText='border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:8px 0';make('strong',progress,check.ready?'✅ 三場分工及劇本已達送審前基本條件':'✍️ 仍有項目待完成');
- if(check.issues.length)check.issues.forEach(x=>make('p',progress,'• '+x));
- make('p',studentHost,'每場景預估至少 90 秒，三場最低 270 秒；280 秒為成片目標。此區只做「結構完整度」檢查，並非 AI 品質評分。先前規劃的 AI 90 分門檻須另接安全的後端評分服務；此版不會假裝已完成 AI 評分。');
- button(studentHost,'📄 下載目前三場景劇本',()=>download(g.className+'_第'+g.groupLabel+'組_三場景劇本.txt',docScript(g)));
- const past=await fs.getDoc(fs.doc(db,'filmScriptSubmissions',groupId));const graded=await fs.getDoc(fs.doc(db,'filmScriptGrades',groupId));
- if(past.exists())make('p',studentHost,'已送審｜'+(past.data().submittedAt?.toDate?.()?.toLocaleString('zh-TW')||'時間待同步')+'；狀態：'+(past.data().status||'待評分'));
- if(graded.exists()){const d=graded.data();const block=make('div',studentHost);block.style.cssText='padding:12px;background:#eff8f3;border-radius:10px';const seat=String((email.match(/-(\d{2})@/)||[])[1]||'');const ownGrade=d.individualGrades?.[seat]||'C';const finalGrade=Math.round(Number(d.score||0)*.8+({'A':20,'B':16,'C':12,'D':8,'E':4}[ownGrade]||0));make('strong',block,'教師小組評分 '+d.score+' 分｜個人 '+ownGrade+'｜個人總成績 '+finalGrade+' 分｜'+(d.status||'已評分'));make('p',block,'教師回饋：'+(d.feedback||'尚無評語'));}
- if(leader){const submit=button(studentHost,'📤 組長線上送交教師（正式交件）',async()=>{if(!check.ready){state.textContent='請先補齊三場景及分工，再提交。';return;}if(!confirm('確定送出目前的共享劇本供教師評閱？後續修改原稿不會自動修改此送審快照。'))return;submit.disabled=true;try{const latest=await fs.getDocFromServer(gr);const fresh=checkGroup(latest.data());if(!fresh.ready)throw Error('場景內容已變動，請重新讀取');await fs.setDoc(fs.doc(db,'filmScriptSubmissions',groupId),{groupId,className:String(g.className),groupLabel:String(g.groupLabel),submittedBy:user.uid,submittedAt:fs.serverTimestamp(),status:'待教師評閱',scenes:fresh.scenes.map(s=>({number:s.number,script:s.script,dialogue:s.dialogue,durationSeconds:s.durationSeconds}))});const verified=await fs.getDocFromServer(fs.doc(db,'filmScriptSubmissions',groupId));if(!verified.exists()||verified.data().submittedBy!==user.uid)throw Error('雲端回讀尚未確認收件；請重新讀取確認');state.textContent='✅ Firebase 已收件！已送交教師評閱，教師端可讀取。';submit.textContent='✅ 已送審（可重新送出修訂版）';}catch(e){state.textContent='❌ 送審失敗：'+(e.code||e.message)}finally{submit.disabled=false;}});if(!check.ready){submit.disabled=true;submit.title='請先在三場景工作室補齊上方列出的條件，儲存後重新讀取本頁';}}
- else make('p',studentHost,'由組長送交教師評閱；組員可以查看進度及教師回饋。');
- state.textContent='資料已讀取。';
- }catch(e){state.textContent='❌ '+(e.code||e.message);}
+
+// v18.09：下載 TXT → 上傳同一網站 → 可稽核的初評（非 AI） → 組長正式送審。
+const uploadFields=['groupId','className','groupLabel','fileName','fileText','uploadedBy','uploadedAt','status','estimate'];
+const roman={'一':1,'二':2,'三':3};
+const htmlSafe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\"':'&quot;'}[c]));
+function parseUploadedText(raw){
+ const text=String(raw||'').replace(/\r/g,'');
+ const parts=text.split(/(?:^|\n)\s*場景\s*([123一二三])(?=\s|[：:]|$)/m);
+ const scenes=[0,1,2].map(i=>({number:i+1,script:'',dialogue:'',durationSeconds:null}));
+ for(let i=1;i+1<parts.length;i+=2){
+  const ix=roman[parts[i]]||Number(parts[i]);if(![1,2,3].includes(ix))continue;
+  const block=parts[i+1].trim();
+  const matchTime=block.match(/(?:預估時間|預估秒數|時間)\s*[：:]\s*(\d+(?:\.\d+)?)\s*秒?/);
+  const matchScript=block.match(/劇本\s*[：:]\s*([\s\S]*?)(?=\n\s*(?:台詞|場景)\s*[：:]|$)/);
+  const matchDialogue=block.match(/台詞\s*[：:]\s*([\s\S]*)/);
+  scenes[ix-1]={number:ix,script:(matchScript?matchScript[1]:block).trim().slice(0,20000),dialogue:(matchDialogue?matchDialogue[1]:'').trim().slice(0,10000),durationSeconds:matchTime?Number(matchTime[1]):null};
+ }
+ return {scenes,found:scenes.filter(s=>s.script).length};
 }
+const countMatches=(text,pattern)=>(String(text||'').match(pattern)||[]).length;
+function estimateUploadedScript(g,uploaded){
+ const parsed=parseUploadedText(uploaded);
+ const groupScenes=normalizeScenes(g);
+ const scenes=parsed.scenes;
+ const findings=[];
+ // 四大類依原始劇本評分規劃；所有分數均為可重現的「程式初步估計」，非 AI 語意品質評分。
+ const complete=scenes.filter(s=>s.script.length>=25).length;
+ const continuityStructure=complete===3?10:Math.round(10*complete/3);
+ const joined=scenes.map(s=>s.script).join('\n');
+ const transition=countMatches(joined,/因此|所以|接著|後來|最後|結果|卻|但是|於是|發現|決定|為了|因為/g);
+ const cause=Math.min(10,transition*2);
+ const theme=joined.length>120?5:joined.length>50?3:0;
+ const continuity=continuityStructure+cause+theme;
+ const director=groupScenes.filter(s=>s.director).length;
+ const camera=groupScenes.filter(s=>s.camera).length;
+ const actor=groupScenes.filter(s=>s.actors.length).length;
+ const roles=director+camera+actor;
+ const rolePoints=roles; // 3場*3職 = 9
+ const actionPoints=Math.min(9,scenes.reduce((a,s)=>a+(s.script.length>=25?1:0)+(s.dialogue.length>=10?1:0)+(s.script.length>=75?1:0),0));
+ const location=countMatches(joined,/教室|走廊|校園|操場|圖書館|樓梯|門口|禮堂|公園|地點|場景|會議室/g);
+ const locationPoints=Math.min(2,location);
+ const assignment=rolePoints+actionPoints+locationPoints;
+ const durationPoints=groupScenes.reduce((sum,s,i)=>{const v=scenes[i].durationSeconds??s.durationSeconds;return sum+(Number.isFinite(v)?Math.round(Math.min(90,Math.max(0,v))/90*8):0);},0);
+ const totalDuration=groupScenes.reduce((sum,s,i)=>sum+(scenes[i].durationSeconds??(Number.isFinite(s.durationSeconds)?s.durationSeconds:0)),0);
+ const pacing=totalDuration>=270&&totalDuration<=360?1:0;
+ const timing=durationPoints+pacing;
+ const themeQuality=Math.min(8,Math.floor(joined.length/45));
+ const uniqueScenes=new Set(scenes.map(s=>s.script.trim().slice(0,50)).filter(Boolean)).size;
+ const originality=Math.min(8,uniqueScenes*2+Math.min(2,transition));
+ const dialogueQuality=Math.min(8,countMatches(joined+scenes.map(s=>s.dialogue).join('\n'),/[「」：「:]|說|回答|詢問/g));
+ const feasibility=Math.min(6,Math.floor(complete*1.5)+(location?2:0));
+ const quality=themeQuality+originality+dialogueQuality+feasibility;
+ for(const s of scenes)if(s.script.trim().length<25)findings.push(`場景 ${s.number} 劇本文字不足 25 字`);
+ for(let i=0;i<3;i++){
+  const s=groupScenes[i],v=scenes[i].durationSeconds??s.durationSeconds;
+  if(!s.director||!s.camera||!s.actors.length)findings.push(`場景 ${i+1} 缺少導演／拍攝者／演員分工`);
+  if(!Number.isFinite(v)||v<90)findings.push(`場景 ${i+1} 預估秒數不足 90 秒`);
+ }
+ if(parsed.found!==3)findings.unshift('上傳檔案沒有辨識出完整三個「場景 1／2／3」段落，請使用網站下載的三場景 TXT。');
+ const details={continuity:{score:continuity,max:25,parts:{structure:continuityStructure,causality:cause,theme}},assignment:{score:assignment,max:20,parts:{roles:rolePoints,actions:actionPoints,location:locationPoints}},timing:{score:timing,max:25,parts:{scenes:durationPoints,pacing}},quality:{score:quality,max:30,parts:{theme:themeQuality,originality,dialogue:dialogueQuality,feasibility}}};
+ const score=continuity+assignment+timing+quality;
+ return {score,details,findings,ready:findings.length===0,scenes,uploadScenesFound:parsed.found};
+}
+function renderEstimate(parent,estimate){
+ const box=make('section',parent);box.style.cssText='padding:12px;border:1px solid #8cb5da;border-radius:10px;margin:12px 0;background:#f4f9ff';
+ make('h4',box,'📊 程式初評 '+estimate.score+'/100（不是 AI 品質評分）');
+ for(const [k,label] of [['continuity','三場景連貫性'],['assignment','分工完整'],['timing','時間安排'],['quality','內容品質初步指標']])make('p',box,label+'：'+estimate.details[k].score+'/'+estimate.details[k].max);
+ make('p',box,'此分數只反映可由程式檢查的文字、欄位與時間線索；不代表 AI 已理解創意或台詞品質。90 分正式 AI 門檻尚未啟用，教師仍需評閱。');
+ for(const issue of estimate.findings)make('p',box,'⚠️ '+issue);
+ return box;
+}
+
+
+async function startStudent(groupId){
+ studentHost.replaceChildren();make('h3',studentHost,'📤 劇本上傳與評分｜下載 TXT 後直接在這裡交件');
+ const state=notice(studentHost,'正在核對登入及小組資料…');
+ const user=auth.currentUser;if(!user){state.textContent='🔐 請從闖關地圖使用學生帳號登入。';return;}
+ let g;
+ try{
+  const snap=await fs.getDocFromServer(fs.doc(db,'filmGroups',groupId));
+  if(!snap.exists())throw Error('教師尚未建立小組');g=snap.data();
+  if(!(g.memberEmails||[]).includes(String(user.email||'').toLowerCase()))throw Error('登入帳號不屬於這個小組');
+ }catch(e){state.textContent='❌ 無法讀取小組資料：'+(e.code||e.message)+'。請先確認分組及 Firebase 規則。';return;}
+ const email=String(user.email||'').toLowerCase();
+ const leader=email==='python1151-'+g.className+'-'+String(g.leaderSeatNo).padStart(2,'0')+'@student.course115.local';
+ const title=make('p',studentHost,'班級 '+g.className+'｜第 '+g.groupLabel+' 組｜'+(leader?'你是組長，可以上傳及正式送審。':'由組長負責上傳；你可以查看教師收件狀態。'));
+ const intro=make('div',studentHost);intro.style.cssText='background:#e8f7ff;padding:13px;border-radius:10px;margin:10px 0';
+ make('p',intro,'① 先下載三場景 TXT → ② 這裡選取檔案並上傳 → ③ 查看初評與待補項目 → ④ 組長正式送審。未完成仍可上傳草稿。');
+ const check=checkGroup(g);
+ if(check.issues.length){const d=make('details',studentHost);make('summary',d,'目前共享劇本尚待完成 '+check.issues.length+' 項（點開查看）');check.issues.forEach(x=>make('p',d,'• '+x));}
+ button(studentHost,'📥 下載雲端三場景 TXT',()=>download(g.className+'_第'+g.groupLabel+'組_三場景劇本.txt',docScript(g)));
+ const uploadRef=fs.doc(db,'filmScriptUploads',groupId),submissionRef=fs.doc(db,'filmScriptSubmissions',groupId);
+ const uploadStatus=notice(studentHost,'');
+ let lastUpload=null;
+ try{
+  const saved=await fs.getDocFromServer(uploadRef);
+  if(saved.exists()){
+   lastUpload=saved.data();uploadStatus.textContent='📁 已上傳：'+lastUpload.fileName+'｜'+(lastUpload.status||'草稿')+'｜'+(lastUpload.uploadedAt?.toDate?.()?.toLocaleString('zh-TW')||'儲存時間待同步');
+   const est=estimateUploadedScript(g,lastUpload.fileText);renderEstimate(studentHost,est);
+   button(studentHost,'📄 預覽已上傳檔案',()=>{const pre=make('pre',studentHost,lastUpload.fileText);pre.style.cssText='white-space:pre-wrap;max-height:420px;overflow:auto;padding:12px;background:#fff';});
+  }else uploadStatus.textContent='尚未上傳劇本，請組長先下載並確認 TXT。';
+ }catch(e){uploadStatus.textContent='⚠️ 無法讀取上傳紀錄：'+(e.code||e.message)+'；可能尚未發布 filmScriptUploads 權限。其他草稿資料未刪除。';}
+ let chosenFile=null,chosenText='',chosenEstimate=null;
+ if(leader){
+  const label=make('label',studentHost,'② 選擇已下載並編輯好的 TXT 劇本');label.style.cssText='display:block;margin:14px 0 4px;font-weight:700';
+  const file=make('input',studentHost);file.type='file';file.accept='.txt,text/plain';file.style.cssText='display:block;padding:14px;border:2px dashed #82b5be;width:100%;border-radius:12px';
+  const preview=make('div',studentHost);
+  file.addEventListener('change',async()=>{preview.replaceChildren();chosenFile=file.files?.[0];chosenText='';chosenEstimate=null;if(!chosenFile)return;
+   if(!/\.txt$/i.test(chosenFile.name)||chosenFile.size>250000){make('p',preview,'目前支援 250KB 以內的 TXT；Word/PDF 請先另存為純文字。');return;}
+   chosenText=await chosenFile.text();if(chosenText.length>75000){make('p',preview,'劇本文字超過 75,000 字，請精簡後重新上傳。');chosenText='';return;}
+   chosenEstimate=estimateUploadedScript(g,chosenText);renderEstimate(preview,chosenEstimate);
+   const detail=make('details',preview);make('summary',detail,'預覽此次上傳的劇本');const pre=make('pre',detail,chosenText.slice(0,30000));pre.style.whiteSpace='pre-wrap';
+  });
+  const savedMsg=notice(studentHost,'');
+  button(studentHost,'💾 上傳並儲存草稿（未寫完也可以）',async()=>{
+   if(!chosenText||!chosenFile){savedMsg.textContent='先選擇 TXT 檔案。';return;}
+   try{
+    await fs.setDoc(uploadRef,{groupId,className:String(g.className),groupLabel:String(g.groupLabel),fileName:chosenFile.name.slice(0,120),fileText:chosenText,uploadedBy:user.uid,uploadedAt:fs.serverTimestamp(),status:'草稿',estimate:{score:chosenEstimate.score,details:chosenEstimate.details}});
+    const v=await fs.getDocFromServer(uploadRef);
+    if(!v.exists()||v.data().fileText!==chosenText)throw Error('雲端回讀結果與上傳內容不一致');
+    lastUpload=v.data();savedMsg.textContent='✅ 已保存於 Firebase（草稿），教師端可以核對；這還不算正式送審。';
+   }catch(e){savedMsg.textContent='❌ 上傳失敗：'+(e.code||e.message)+'。請檢查 filmScriptUploads 規則；已下載的檔案仍保留。';}
+  });
+  const submitStatus=notice(studentHost,'');
+  button(studentHost,'📤 正式送交教師（由組長送出）',async()=>{
+   try{
+    const latest=await fs.getDocFromServer(uploadRef);
+    if(!latest.exists())throw Error('請先上傳並儲存 TXT 草稿');
+    const saved=latest.data();const est=estimateUploadedScript(g,saved.fileText);
+    if(!est.ready)throw Error('尚有 '+est.findings.length+' 項必要條件未達成，請先完成劇本與三場景分工。');
+    if(!confirm('確認以「'+saved.fileName+'」提交目前三場景劇本給老師？'))return;
+    const batch=fs.writeBatch(db);
+    batch.set(uploadRef,{...saved,uploadedAt:fs.serverTimestamp(),status:'待教師評閱',estimate:{score:est.score,details:est.details}});
+    batch.set(submissionRef,{groupId,className:String(g.className),groupLabel:String(g.groupLabel),submittedBy:user.uid,submittedAt:fs.serverTimestamp(),status:'待教師評閱',scenes:est.scenes.map((x,i)=>({number:i+1,script:x.script,dialogue:x.dialogue,durationSeconds:x.durationSeconds??normalizeScenes(g)[i].durationSeconds}))});
+    await batch.commit();
+    const [a,b]=await Promise.all([fs.getDocFromServer(uploadRef),fs.getDocFromServer(submissionRef)]);
+    if(!a.exists()||a.data().status!=='待教師評閱'||!b.exists()||b.data().submittedBy!==user.uid)throw Error('雲端回讀未確認送審，請重新查詢');
+    submitStatus.textContent='✅ Firebase 已收件！教師收件匣已可讀取送審劇本。初評僅供參考，教師另行正式評分。';
+   }catch(e){submitStatus.textContent='❌ 未完成正式送審：'+(e.code||e.message);}
+  });
+ } else make('p',studentHost,'組員可閱讀小組結果；請由組長上傳及提交。');
+ const receipt=notice(studentHost,'');
+ try{
+  const v=await fs.getDocFromServer(submissionRef);
+  receipt.textContent=v.exists()?'📬 教師收件紀錄：'+(v.data().submittedAt?.toDate?.()?.toLocaleString('zh-TW')||'已送審，時間待同步'):'目前尚無正式送審紀錄。';
+ }catch(e){receipt.textContent='⚠️ 無法讀取正式收件紀錄：'+(e.code||e.message)+'；請確認 filmScriptSubmissions 已發布權限。';}
+ try{
+  const grade=await fs.getDocFromServer(fs.doc(db,'filmScriptGrades',groupId));
+  if(grade.exists()){
+   const d=grade.data();make('p',studentHost,'教師評分：'+d.score+' 分｜'+d.status+'｜評語：'+(d.feedback||'尚無評語'));
+  }
+ }catch(e){make('p',studentHost,'⚠️ 教師評分讀取受限：'+(e.code||e.message)+'。不影響學生預覽、上傳或送審。');}
+ state.textContent='✅ 小組已識別。評分為初步估計，須由教師複核；若上傳或送審顯示權限不足，請檢查 Firestore 線上規則。';
+}
+
 async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHost,'📥 學生送審收件匣｜劇本評分與成績匯出');const state=notice(teacherHost,'請先登入教師帳號');const content=make('div',teacherHost);let rows=[];
  async function refresh(){content.replaceChildren();rows=[];state.textContent='正在讀取小組送審資料…';try{const user=auth.currentUser;if(!user)throw Error('請先登入教師帳號');const p=await fs.getDoc(fs.doc(db,'teachers',user.uid));if(!p.exists()||!['teacher','admin'].includes(p.data().role))throw Error('目前沒有教師權限');const profile=p.data();const classes=profile.role==='admin'?null:(profile.classes||[]).map(String);if(classes&&classes.length===0)throw Error('教師尚未設定班級權限');const queries=classes?classes.map(c=>fs.getDocs(fs.query(fs.collection(db,'filmScriptSubmissions'),fs.where('className','==',c)))):[fs.getDocs(fs.collection(db,'filmScriptSubmissions'))];const snaps=await Promise.all(queries);const docs=snaps.flatMap(s=>s.docs).sort((a,b)=>a.data().className.localeCompare(b.data().className)||Number(a.data().groupLabel)-Number(b.data().groupLabel));
  for(const sub of docs){const d=sub.data(),gid=sub.id,groupSnap=await fs.getDoc(fs.doc(db,'filmGroups',gid));if(!groupSnap.exists())continue;const group=groupSnap.data();const gradeSnap=await fs.getDoc(fs.doc(db,'filmScriptGrades',gid));const grade=gradeSnap.exists()?gradeSnap.data():{};
+ let uploadData=null,uploadWarning='';
+ try{const u=await fs.getDoc(fs.doc(db,'filmScriptUploads',gid));if(u.exists())uploadData=u.data();}catch(e){uploadWarning=e.code||e.message;}
+
  const card=make('section',content);card.style.cssText='padding:14px;margin:12px 0;border:1px solid #b5d5e3;border-radius:12px;background:white';make('h3',card,d.className+' 班｜第 '+d.groupLabel+' 組｜'+(grade.status||'待評分'));
+ if(uploadData){const audit=make('details',card);make('summary',audit,'📁 學生上傳 TXT 與程式初評（非 AI）');
+ const calc=estimateUploadedScript(group,uploadData.fileText||'');
+ make('p',audit,'檔名：'+uploadData.fileName+'｜程式重新估計：'+calc.score+'/100 分');
+ renderEstimate(audit,calc);
+ button(audit,'⬇️ 下載學生上傳的 TXT',()=>download(uploadData.fileName||'劇本.txt',uploadData.fileText||''));
+ const uploadPre=make('pre',audit,(uploadData.fileText||'').slice(0,40000));uploadPre.style.whiteSpace='pre-wrap';}
+ if(uploadWarning)make('p',card,'⚠️ 交件檔讀取權限異常：'+uploadWarning+'；仍可查看送審快照並評分。');
  const detail=make('details',card);make('summary',detail,'📖 查看送審三場景快照');(d.scenes||[]).forEach((s,i)=>{make('h4',detail,'場景 '+(i+1));const pre=make('pre',detail,'預估時間：'+(s.durationSeconds??'未填')+' 秒\n劇本：\n'+(s.script||'')+'\n台詞：\n'+(s.dialogue||''));pre.style.whiteSpace='pre-wrap';});
- const selects={};criteria.forEach(([key,label])=>{const lab=make('label',card,label+'　');const sel=make('select',lab);for(const [k,v] of Object.entries(gradeScale)){const o=make('option',sel,k+'｜'+v+' 分');o.value=k;}sel.value=grade.rubric?.[key]||'C';sel.style.margin='8px';selects[key]=sel;});
+ const selects={};criteria.forEach(([key,label])=>{const lab=make('label',card,label+'　');const sel=make('select',lab);for(const k of Object.keys(gradeScale)){const o=make('option',sel,k+'｜'+gradeValue(key,k)+' 分');o.value=k;}sel.value=grade.rubric?.[key]||'C';sel.style.margin='8px';selects[key]=sel;});
  const individualInputs={};const indivBox=make('details',card);make('summary',indivBox,'👥 逐位學生參與等第（個人成績 20 分）');(group.members||[]).forEach(m=>{const seat=String(m.seatNo).padStart(2,'0');const label=make('label',indivBox,seat+' 號 '+(m.name||'')+(m.isLeader?'（組長）':'')+'　');const sel=make('select',label);[['A',20],['B',16],['C',12],['D',8],['E',4]].forEach(([k,n])=>{const o=make('option',sel,k+'｜'+n+' 分');o.value=k;});sel.value=grade.individualGrades?.[seat]||'C';individualInputs[seat]=sel;});
  const label=make('label',card,'教師回饋：');const feedback=make('textarea',label);feedback.value=grade.feedback||'';feedback.rows=3;feedback.style.cssText='display:block;width:100%;padding:10px';
- const individualGrades=()=>Object.fromEntries(Object.entries(individualInputs).map(([k,sel])=>[k,sel.value]));const score=make('p',card,'');const updateScore=()=>score.textContent='小組四項合計：'+criteria.reduce((n,[key])=>n+gradeScale[selects[key].value],0)+' / 100 分；個人成績另計（小組占 80%、個人占 20%）';Object.values(selects).forEach(s=>s.onchange=updateScore);updateScore();
- button(card,'💾 儲存教師評分（五等第）',async()=>{try{const rubric=Object.fromEntries(criteria.map(([k])=>[k,selects[k].value]));const total=Object.values(rubric).reduce((n,k)=>n+gradeScale[k],0);await fs.setDoc(fs.doc(db,'filmScriptGrades',gid),{groupId:gid,className:String(d.className),groupLabel:String(d.groupLabel),rubric,individualGrades:individualGrades(),score:total,status:'已評分',feedback:feedback.value.slice(0,2000),gradedBy:user.uid,gradedAt:fs.serverTimestamp()});state.textContent='✅ '+d.className+'班第'+d.groupLabel+'組成績已寫入 Firebase';await refresh();}catch(e){state.textContent='❌ 評分無法儲存：'+(e.code||e.message)}});
- button(card,'↩️ 退回修改',async()=>{try{await fs.setDoc(fs.doc(db,'filmScriptGrades',gid),{groupId:gid,className:String(d.className),groupLabel:String(d.groupLabel),rubric:Object.fromEntries(criteria.map(([k])=>[k,selects[k].value])),score:criteria.reduce((n,[k])=>n+gradeScale[selects[k].value],0),individualGrades:individualGrades(),status:'退回修改',feedback:feedback.value.slice(0,2000),gradedBy:user.uid,gradedAt:fs.serverTimestamp()});state.textContent='已退回修改；學生可以查看評語。';await refresh();}catch(e){state.textContent='❌ '+(e.code||e.message)}});
+ const individualGrades=()=>Object.fromEntries(Object.entries(individualInputs).map(([k,sel])=>[k,sel.value]));const score=make('p',card,'');const updateScore=()=>score.textContent='小組四項合計：'+criteria.reduce((n,[key])=>n+gradeValue(key,selects[key].value),0)+' / 100 分；個人成績另計（小組占 80%、個人占 20%）';Object.values(selects).forEach(s=>s.onchange=updateScore);updateScore();
+ button(card,'💾 儲存教師評分（五等第）',async()=>{try{const rubric=Object.fromEntries(criteria.map(([k])=>[k,selects[k].value]));const total=Object.entries(rubric).reduce((n,[key,k])=>n+gradeValue(key,k),0);await fs.setDoc(fs.doc(db,'filmScriptGrades',gid),{groupId:gid,className:String(d.className),groupLabel:String(d.groupLabel),rubric,individualGrades:individualGrades(),score:total,status:'已評分',feedback:feedback.value.slice(0,2000),gradedBy:user.uid,gradedAt:fs.serverTimestamp()});state.textContent='✅ '+d.className+'班第'+d.groupLabel+'組成績已寫入 Firebase';await refresh();}catch(e){state.textContent='❌ 評分無法儲存：'+(e.code||e.message)}});
+ button(card,'↩️ 退回修改',async()=>{try{await fs.setDoc(fs.doc(db,'filmScriptGrades',gid),{groupId:gid,className:String(d.className),groupLabel:String(d.groupLabel),rubric:Object.fromEntries(criteria.map(([k])=>[k,selects[k].value])),score:criteria.reduce((n,[k])=>n+gradeValue(k,selects[k].value),0),individualGrades:individualGrades(),status:'退回修改',feedback:feedback.value.slice(0,2000),gradedBy:user.uid,gradedAt:fs.serverTimestamp()});state.textContent='已退回修改；學生可以查看評語。';await refresh();}catch(e){state.textContent='❌ '+(e.code||e.message)}});
  const memberList=Array.isArray(group.members)?group.members:[];for(const m of memberList)rows.push({className:d.className,groupLabel:d.groupLabel,seatNo:String(m.seatNo).padStart(2,'0'),name:m.name||'',leader:m.isLeader?'組長':'組員',score:grade.score??'',personalGrade:grade.individualGrades?.[String(m.seatNo).padStart(2,'0')]||'',status:grade.status||'待評分',feedback:grade.feedback||'',rubric:grade.rubric||{}});
  }
  state.textContent='已讀取 '+docs.length+' 組送審作品；尚未提交的小組不列入評分清單。';if(!docs.length)make('p',content,'目前沒有已送審作品。請先請組長於學生端「送交教師評閱」。');
  }catch(e){state.textContent='❌ '+(e.code||e.message)}}
  button(teacherHost,'🔄 更新送審與評分資料',refresh);
- button(teacherHost,'📊 匯出 Excel 成績（XLSX／CSV）',()=>{if(!rows.length){state.textContent='目前沒有資料可匯出';return;}const header=['班級','組別','座號','姓名','身分','三場連貫','分工','可行性','劇情台詞','小組原始分','小組加權80分','個人等第','個人20分','個人總分','狀態','教師評語'];const lines=[header.join(',')].concat(rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback].map(escapeCSV).join(',')));if(window.XLSX){const sheetRows=[header,...rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback])];const workbook=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(workbook,window.XLSX.utils.aoa_to_sheet(sheetRows),'個人成績');window.XLSX.writeFile(workbook,'微電影_劇本評分_明細.xlsx');}else download('微電影_劇本評分_明細.csv',lines.join('\r\n'),'text/csv;charset=utf-8');});
+ button(teacherHost,'📊 匯出成績（Excel XLSX／CSV）',()=>{if(!rows.length){state.textContent='目前沒有資料可匯出';return;}const header=['班級','組別','座號','姓名','身分','連貫性25','分工20','時間25','內容30','小組原始分','小組加權80分','個人等第','個人20分','個人總分','狀態','教師評語'];const lines=[header.join(',')].concat(rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback].map(escapeCSV).join(',')));if(window.XLSX){const sheetRows=[header,...rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback])];const workbook=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(workbook,window.XLSX.utils.aoa_to_sheet(sheetRows),'個人成績');window.XLSX.writeFile(workbook,'微電影_劇本評分_明細.xlsx');}else download('微電影_劇本評分_明細.csv',lines.join('\r\n'),'text/csv;charset=utf-8');});
  button(teacherHost,'🖨️ 列印評分清單',()=>window.print());
  await refresh();
 }

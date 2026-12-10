@@ -209,7 +209,7 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <div class="topic-menu film-main-menu" id="topicMenu">
 <button type="button" data-topic-choice="plan" data-film-jump="filmGroupAssignmentsEntry"><b>👥 ① 小組分工｜先由組長安排</b><span>三個場景指定導演、拍攝者、演員及角色；全組皆可查看。</span></button>
 <button type="button" data-topic-choice="plan" data-film-jump="filmPromptEntry"><b>🤖 ② AI 提問與三場景編寫</b><span>先練習提示詞，再撰寫場景；場景導演整合，全組共享。五站星星在這裡。</span></button>
-<button type="button" data-topic-choice="plan" data-film-jump="filmScriptReview" style="border:3px solid #137f75;background:#e7fff5"><b>📤 最後一步｜組長線上送交教師</b><span>在這裡按「組長線上送交教師」；Firebase 確認成功後才算完成交件。組員可查看狀態與教師回饋。</span></button>
+<button type="button" data-topic-choice="plan" data-film-jump="filmScriptReview" style="border:3px solid #137f75;background:#e7fff5"><b>📤 最後一步｜下載、上傳並送交教師</b><span>先下載 TXT 再在此上傳，系統列出程式初評，最後由組長按「正式送交教師」。組員可查看狀態與教師回饋。</span></button>
 <button type="button" data-topic-choice="plan" data-film-jump="filmPlanQuick"><b>📦 ④ 下載作品備份（選用）</b><span>僅供保留及列印 TXT 副本，不是交件方式。</span></button>
 </div>
 <details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
@@ -295,8 +295,8 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="filmGroupWorkspace" class="mission-lesson" data-version="18.05" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>先完成上面的 AI 提問練習，再寫自己的場景構想。場景導演在此整理三場景共享稿，組長確認後前往第三步送審；已存的劇本與星星不會因切換入口被清除。</p></section>
 
 
-<section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 交件前選用｜下載作品副本（不等於送審）</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載 TXT 留存副本</button><p id="filmExportStatus" role="status" aria-live="polite"><strong>請往下到「最後一步｜組長線上繳交給老師」送審。</strong> 此處只下載個人留存副本；下載並不會使教師收到作品。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
-<section id="filmScriptReview" class="mission-lesson" style="padding:18px;border:3px solid #137f75;border-radius:14px;margin:15px 0;scroll-margin-top:16px;background:#f0fff8"><h2>📤 最後一步｜組長線上繳交給老師</h2><p><strong>請組長使用正式帳號送審。</strong> 這裡會檢查三個場景、導演、拍攝者、演員與劇本；三個場景各預估至少 90 秒（合計至少 270 秒），符合基本條件後按「組長線上送交教師」，並確認顯示「Firebase 已收件」。其他組員在此查看送審狀態與老師的退回或評語。</p><p role="status">⏳ 正在讀取 Firebase 收件狀態及小組資料。若一直停在這裡，請檢查是否使用正式學生帳號登入；若仍無法使用，請聯絡教師確認 Firebase 存取權限。</p></section>
+<details id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><summary style="font-weight:800;cursor:pointer">📦 其他企畫資料備份（選用，不等於送審）</summary><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載 TXT 留存副本</button><p id="filmExportStatus" role="status" aria-live="polite"><strong>請往下到「最後一步｜組長線上繳交給老師」送審。</strong> 此處只下載個人留存副本；下載並不會使教師收到作品。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></details>
+<section id="filmScriptReview" class="mission-lesson" style="padding:18px;border:3px solid #137f75;border-radius:14px;margin:15px 0;scroll-margin-top:16px;background:#f0fff8"><h2>📤 最後一步｜下載 TXT、上傳劇本、送給老師</h2><p><strong>請組長使用正式帳號送審。</strong> 先下載本站 TXT 再上傳；系統依四大評分面向提供可檢查的初評。三個場景各預估至少 90 秒（合計至少 270 秒），符合條件後由組長送審，並確認「Firebase 已收件」。其他組員在此查看送審狀態與老師的退回或評語。</p><p role="status">⏳ 正在讀取 Firebase 收件狀態及小組資料。若一直停在這裡，請檢查是否使用正式學生帳號登入；若仍無法使用，請聯絡教師確認 Firebase 存取權限。</p></section>
 
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
@@ -1406,7 +1406,7 @@ document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',
 });
 </script>
 <script src="film-group-student.js?v=18.08" defer></script>
-<script src="film-script-evaluation.js?v=18.08" defer></script>
+<script src="film-script-evaluation.js?v=18.09" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

@@ -228,6 +228,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
   </div>
   <p class="term-hint hidden" data-term-group="year">全學年總覽分別統計兩學期星數，不把未標註學期的舊資料當成下學期成績。</p>
   <div class="moduleFocus"><div><strong id="moduleFocusTitle">單元一｜數位時代</strong><br><small id="moduleFocusNote">每位學生的本單元星星及各關卡紀錄</small></div><div><span class="focusCount" id="moduleFocusAverage">0</span> <small>平均星星</small></div></div>
+  <section id="filmScriptGradeTeacher" style="border:2px solid #86a4d4;border-radius:12px;padding:14px;margin:12px 0;background:#f4f7ff"></section>
   <section id="filmGroupTeacher" data-version="17.88" data-purpose="film-groups" hidden style="border:2px solid #42a4a5;border-radius:16px;padding:18px;margin:12px 0;background:#f3fbfa"></section>
   <div id="filmLegacyProgress" hidden style="margin:8px 0"><button type="button" id="filmLegacyToggle" class="soft" style="padding:9px 13px">📊 顯示舊版個人星星表（選用）</button></div>
   <div class="tableWrap moduleTable"><table><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="maintainCol">維護</th><th id="moduleStarHeader">單元一星星</th><th>各關卡星星</th><th>完成度</th><th>最近更新</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -371,7 +372,8 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <script src="shared/firebase-config.js?v=16.36"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="shared/password-reset-config.js?v=16.32"></script>
-<script src="shared/teacher-dashboard.js?v=17.94"></script>
+<script src="shared/teacher-dashboard.js?v=17.86"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=17.88" defer></script>
+<script src="shared/film-script-evaluation.js?v=18.04" defer></script>
 </body></html>

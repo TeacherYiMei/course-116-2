@@ -277,6 +277,7 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 </section>
 <section id="filmGroupWorkspace" class="mission-lesson" data-version="18.03" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>上方「第一步」已安排分工。每人完成 AI 提示詞後，自己的構想會歸入指定場景；場景導演整合劇情與台詞，全組查看共享內容，組長最後定稿。</p></section>
 
+<section id="filmScriptReview" class="mission-lesson" style="padding:16px;border:2px solid #9fa9db;border-radius:14px;margin:15px 0"><h3>📝 劇本送審與教師回饋</h3><p>請先以學生帳號完成三個場景，再由組長送交教師。</p></section>
 <section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 最後一步｜下載小組三場景成果，交給老師</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載目前小組成果 TXT</button><p id="filmExportStatus" role="status" aria-live="polite">下載後請依老師指定的平台上傳檔案。下載本身<strong>不等於已繳交</strong>，此處不會自動傳檔給教師。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
@@ -1378,6 +1379,7 @@ document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',
 });
 </script>
 <script src="film-group-student.js?v=18.03" defer></script>
+<script src="film-script-evaluation.js?v=18.04" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

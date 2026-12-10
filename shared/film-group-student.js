@@ -167,7 +167,7 @@ function render(){
  const roster=(group.members||[]).map(m=>String(m.seatNo).padStart(2,'0')+(m.isLeader?'（組長）':'')).join('、');
  mk('p',box,'組員座號：'+roster);
  mk('p',box,isLeader()?'你的身分：組長。你可以編輯「全組共享正式劇本」，每次儲存全組都看得到。':'你的身分：組員。請選一個場景寫作並儲存，組長會把各人稿件整理到共享劇本。');
- window.dispatchEvent(new CustomEvent('filmgroup:loaded',{detail:{members:group.members||[],groupId}}));
+ document.getElementById('filmGroupWorkspace')?.setAttribute('data-group-id',groupId);window.dispatchEvent(new CustomEvent('filmgroup:loaded',{detail:{members:group.members||[],groupId}}));
  const guide=mk('div',container);guide.style.cssText='padding:14px;background:#fff8e6;border:1px solid #ecc878;border-radius:12px;margin-bottom:14px';
  mk('strong',guide,'🚦 下一步：① 組長先指定三場景分工 → ② AI 提示詞闖關 → ③ 組員寫稿 → ④ 場景導演整理 → ⑤ 全組查看');
  mk('p',guide,'第一步的分工已移到 AI 提示詞闖關上方；先確認場景導演、拍攝者、演員與角色，再開始提問詞與編劇。');

@@ -219,6 +219,45 @@ service cloud.firestore {
       }
     }
 
+    // ===== v18.04 劇本送審快照與教師評分（不影響學生星星） =====
+    function filmGroupLeader(groupId) {
+      return ownFilmMembership(groupId) &&
+        filmSeatOwner(
+          get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className,
+          get(/databases/$(database)/documents/filmGroups/$(groupId)).data.leaderSeatNo
+        );
+    }
+    match /filmScriptSubmissions/{groupId} {
+      allow get: if ownFilmMembership(groupId) || isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if filmGroupLeader(groupId) &&
+        request.resource.data.groupId == groupId &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
+        request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.submittedAt == request.time &&
+        request.resource.data.status == '待教師評閱' &&
+        request.resource.data.scenes is list && request.resource.data.scenes.size() == 3 &&
+        request.resource.data.keys().hasOnly(['groupId','className','groupLabel','submittedBy','submittedAt','status','scenes']);
+      allow delete: if false;
+    }
+    match /filmScriptGrades/{groupId} {
+      allow get: if ownFilmMembership(groupId) || isAdmin() || (isTeacher() && teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if isTeacher() &&
+        teachesClass(request.resource.data.className) &&
+        exists(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)) &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)).data.className &&
+        request.resource.data.groupId == groupId &&
+        request.resource.data.gradedBy == request.auth.uid &&
+        request.resource.data.gradedAt == request.time &&
+        request.resource.data.rubric is map &&
+        request.resource.data.score is int &&
+        request.resource.data.score >= 0 && request.resource.data.score <= 100 &&
+        request.resource.data.feedback is string && request.resource.data.feedback.size() <= 2000 &&
+        request.resource.data.status in ['已評分','退回修改'];
+      allow delete: if false;
+    }
+
     // ===== 教師權限 =====
     // ===== 11602 免費旅拍技術檢測：影片不存雲端；數值由學生裝置產生，不能視為不可竄改的認證 =====
     match /travelAutoChecks/{studentUid} {

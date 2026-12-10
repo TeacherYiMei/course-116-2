@@ -79,6 +79,17 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #filmMainEditor>.row,
 body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>.lesson-map-actions,
 body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {display:none!important;}
 body.topic-mode[data-topic="plan"] #filmGroupWorkspace{display:block!important;scroll-margin-top:75px;}
+/* v18.01: obsolete advanced forms are retained in source for migration but never displayed. */
+body.topic-mode[data-topic="plan"] #stageTabs,
+body.topic-mode[data-topic="plan"] #stageContent,
+body.topic-mode[data-topic="plan"] #valueGuide,
+body.topic-mode[data-topic="plan"] #lessonOverview,
+body.topic-mode[data-topic="plan"] #previewAllLessons,
+body.topic-mode[data-topic="plan"] #collabStudio,
+body.topic-mode[data-topic="plan"] #filmMainEditor>.row,
+body.topic-mode[data-topic="plan"] #idea>.lesson-map-actions,
+body.topic-mode[data-topic="plan"] #idea>#compiledPanel {display:none!important;}
+
 </style>
 <style>
 /* 單元首頁與關卡共用的清爽視覺語言 */
@@ -259,9 +270,9 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=18.00" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
-<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.00" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先完成 AI 提示詞，再由組長指定三位場景導演。</b> 闖關的個人構想會自動歸入所選場景；場景導演整理劇情與台詞供全組查看，組長最後定稿。</p></section>
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.01" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先完成 AI 提示詞，再由組長指定三位場景導演。</b> 闖關的個人構想會自動歸入所選場景；場景導演整理劇情與台詞供全組查看，組長最後定稿。</p></section>
 
-<div id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0"><h3>🎥 下一關｜從三場景劇本到拍攝分鏡</h3><p>完成上方故事編寫後，請先由組長整理三場景，再規劃拍攝鏡頭與秒數。企畫答案已由提示詞任務帶入，不必重新填寫整張舊表單。</p><button id="goFilmStoryboard" type="button">🎥 下一關：分鏡與拍攝任務 →</button> <button id="showLegacyFilmPlan" class="secondary" type="button">需要補充資料？展開進階企畫表</button></div>
+<section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 最後一步｜下載小組三場景成果，交給老師</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載目前小組成果 TXT</button><p id="filmExportStatus" role="status" aria-live="polite">下載後請依老師指定的平台上傳檔案。下載本身<strong>不等於已繳交</strong>，此處不會自動傳檔給教師。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
@@ -611,6 +622,7 @@ function buildCleanFilmText(){
  section('素材與補拍',[trimmed(draft.shootingInventory)&&'拍攝清單：'+draft.shootingInventory,trimmed(draft.canvaInventory)&&'素材盤點：'+draft.canvaInventory,trimmed(draft.missing)&&'待補拍：'+draft.missing,trimmed(draft.feedback)&&'試映回饋：'+draft.feedback]);
  return lines.join('\n').trim();
 }
+window.filmPersonalBackupText=()=>buildCleanFilmText();
 function renderCollabStudio(){
  const root=$('collabStudio');if(!root)return;root.replaceChildren();
  const h=document.createElement('h3');h.textContent='👥 小導演共編工作室';root.append(h);
@@ -1341,18 +1353,26 @@ document.addEventListener('change',e=>{if(e.target?.dataset?.id==='projectType')
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.1/mammoth.browser.min.js" defer></script>
 <script>
-// Only toggles presentation. The old draft is still stored and can be reopened.
-document.getElementById('goFilmStoryboard')?.addEventListener('click',function(){
- document.body.classList.add('legacy-plan-open');
- const legacy=document.getElementById('showLegacyFilmPlan');if(legacy)legacy.textContent='收合進階企畫表';
- document.getElementById('stageContent')?.scrollIntoView({behavior:'smooth',block:'start'});
+/* v18.01: request report from the authenticated small-group editor, never fabricate a cloud file. */
+document.getElementById('downloadFilmGroupReport')?.addEventListener('click',()=>{
+ const status=document.getElementById('filmExportStatus');status.textContent='正在讀取目前小組雲端資料……';
+ window.dispatchEvent(new CustomEvent('filmgroup:export-request'));
 });
-document.getElementById('showLegacyFilmPlan')?.addEventListener('click',function(){
-  const open=document.body.classList.toggle('legacy-plan-open');
-  this.textContent=open?'收合進階企畫表':'需要補充資料？展開進階企畫表';
+window.addEventListener('filmgroup:export-result',e=>{
+ const status=document.getElementById('filmExportStatus');
+ if(status)status.textContent=e.detail?.message||'匯出未完成';
+});
+document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',()=>{
+ const data=window.filmPersonalBackupText?.();
+ if(!data){document.getElementById('filmExportStatus').textContent='尚無可下載的舊版個人企畫。';return;}
+ const me=window.STORE?.me?.();
+ const name='個人企畫備份_'+(me?.cls||'未知班級')+'_'+(me?.seat||'未知座號')+'.txt';
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/plain;charset=utf-8'}));
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ document.getElementById('filmExportStatus').textContent='已下載個人備份。這不是全組共享劇本，也不代表完成交件。';
 });
 </script>
-<script src="film-group-student.js?v=17.97" defer></script>
+<script src="film-group-student.js?v=18.01" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

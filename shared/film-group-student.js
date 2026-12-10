@@ -367,6 +367,63 @@ async function renderSummary(){
  }catch(e){msg('讀取組員草稿失敗：'+(e.code||e.message));}
 }
 
+// v18.01 export only Cloud-confirmed group content, never claim teacher submission.
+function downloadUTF8(name,text){
+ const url=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function exportStatus(message){
+ window.dispatchEvent(new CustomEvent('filmgroup:export-result',{detail:{message}}));
+}
+async function exportGroupReport(){
+ if(!groupId||!uid||!membership||!fs){exportStatus('請先登入正式學生帳號，並確認已顯示小組資料，才能下載全組成果。');return;}
+ try{
+  const [groupSnap,contribSnap]=await Promise.all([
+   fs.getDoc(fs.doc(db,'filmGroups',groupId)),
+   fs.getDocs(fs.collection(db,'filmGroups',groupId,'contributions'))
+  ]);
+  if(!groupSnap.exists())throw Error('查無小組資料');
+  const g=groupSnap.data();
+  const all=contribSnap.docs.map(x=>x.data()).sort((a,b)=>Number(a.seatNo)-Number(b.seatNo));
+  const code=String(g.className||membership.className)+'班第'+String(g.groupLabel||membership.groupLabel)+'組';
+  const text=['【微電影三場景企畫與劇本】','小組：'+code,'匯出日期：'+new Date().toLocaleString('zh-TW'),
+   '組員：'+(g.members||[]).map(m=>String(m.seatNo).padStart(2,'0')+'號'+(m.isLeader?'（組長）':'')).join('、'),
+   '說明：本檔案是匯出當時的雲端已儲存內容，尚未自動繳交教師。',''];
+  const scenes=Array.isArray(g.scenes)?g.scenes:[];
+  const final=Array.isArray(g.finalizedScenes)?g.finalizedScenes:[];
+  for(let i=0;i<3;i++){
+   const s=scenes[i]||{};
+   text.push('========== 第'+(i+1)+'場景 ==========',
+    '場景導演：'+(s.directorSeatNo?String(s.directorSeatNo)+'號':'尚未指定'),
+    '場景共享草稿：',String(s.content||'').trim()||'（尚未儲存）',
+    '組長共享整合版：',String(final[i]?.content||'').trim()||'（尚未整理）','',
+    '同場景組員已儲存構想：');
+   let found=0;
+   for(const c of all){
+    const tasks=Array.isArray(c.tasks)?c.tasks:[c];
+    for(const task of tasks){
+     const no=Number((String(task.scene||'').match(/[123]/)||[])[0]);
+     if(no!==i+1)continue;
+     found++;
+     text.push(String(c.seatNo).padStart(2,'0')+'號｜'+String(c.status||'草稿'),textFromOldTask(task)||'（未寫文字）');
+    }
+   }
+   if(!found)text.push('（尚無組員構想）');
+   text.push('');
+  }
+  const guided=all.filter(c=>c.source==='guided-prompt-v1800');
+  if(guided.length){
+   text.push('【AI 分場景闖關成果】');
+   guided.forEach(c=>text.push(String(c.seatNo).padStart(2,'0')+'號：'+String(c.content||'')));
+  }
+  const safe=code.replace(/[^\p{L}\p{N}_-]/gu,'_');
+  downloadUTF8('微電影成果_'+safe+'.txt',text.join('\n'));
+  exportStatus('✅ 已下載雲端目前已儲存的小組成果 TXT。請將檔案上傳至老師指定的交件位置；目前尚未自動送交老師。');
+ }catch(e){exportStatus('❌ 無法讀取完整小組資料，未產生不完整的交件檔：'+(e.code||e.message));}
+}
+window.addEventListener('filmgroup:export-request',exportGroupReport);
+
 window.addEventListener('film-prompt-scene-saved-v1800',event=>{
  if(event.detail?.fields)syncGuided(event.detail.fields,false);
 });

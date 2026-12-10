@@ -75,6 +75,12 @@ async function init(){try{
  au.onAuthStateChanged(auth,()=>{loadStudent();});
 }catch(e){container.replaceChildren();previewImport();msg('初始化失敗：'+(e.code||e.message));}}
 let reloadAfterLoad=false;async function loadStudent(){if(unsubscribeShared){unsubscribeShared();unsubscribeShared=null;}sharedPreviewUpdater=null;if(authLoading){reloadAfterLoad=true;return;}authLoading=true;try{
+ document.getElementById('filmSceneAssignments')?.remove();
+ const host=document.getElementById('filmGroupAssignmentsEntry');
+ if(host && !document.getElementById('filmAssignmentLoading')){
+  const p=document.createElement('p');p.id='filmAssignmentLoading';p.setAttribute('role','status');
+  p.textContent='正在檢查登入與分組；只有組長可指定分工，其他組員可查看。';host.append(p);
+ }
  const user=auth.currentUser;groupId='';membership=null;group=null;myDoc=null;uid='';
  if(!user||user.isAnonymous){container.replaceChildren();previewImport();msg('目前尚未登入正式學生帳號。可先預覽討論資料；登入後本頁會自動重新載入分組。');return;}
   uid=user.uid;
@@ -88,7 +94,7 @@ let reloadAfterLoad=false;async function loadStudent(){if(unsubscribeShared){uns
   if(String(membership.className)!==studentClass||Number(membership.seatNo)!==Number(studentSeat))throw Error('分組名單與登入的班級座號不符');groupId=String(membership.groupId||'');if(!/^[0-9]{3}_[A-Za-z0-9_-]{1,30}$/.test(groupId))throw Error('小組代碼格式錯誤');
   const me=window.STORE?.me?.();if(me&&(String(me.cls)!==String(membership.className)||Number(me.seat)!==Number(membership.seatNo)))throw Error('地圖登入身分與 Firebase 帳號不一致；請使用同一名學生帳號登入');
   await Promise.all([fetchGroup(),fetchMine()]);render();
-}catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。請確認教師已完成匯入與 Firestore 規則部署。');}finally{authLoading=false;if(reloadAfterLoad){reloadAfterLoad=false;loadStudent();}}}
+}catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。請確認教師已完成匯入與 Firestore 規則部署。');const p=document.getElementById('filmAssignmentLoading');if(p)p.textContent='❌ 尚無法載入分工：'+(e.code||e.message)+'。先確認正式學生登入、教師匯入及 Firebase 權限。';}finally{authLoading=false;if(reloadAfterLoad){reloadAfterLoad=false;loadStudent();}}}
 function isLeader(){return Number(group?.leaderSeatNo||group?.members?.find(m=>m.isLeader)?.seatNo)===Number(membership?.seatNo);}
 function legacyTaskLabel(t){return [t.role,t.task].filter(Boolean).join('｜')||'編寫劇本';}
 function textFromOldTask(t){
@@ -153,8 +159,9 @@ function buildImprovePrompt(sceneNo,part,story,dialogue,idea){
  '請依「問題／建議 A／建議 B／為什麼」四段簡短回答；不要直接替學生決定定稿。'].join('\n\n');
 }
 function render(){
+ document.getElementById('filmSceneAssignments')?.remove();
  container.replaceChildren();
- msg('✅ 已登入小組工作區。請先學提示詞，再在這裡寫劇本；按下儲存才會更新 Firebase。');
+ msg('✅ 已登入小組工作區。請先到上方的三場景分工，再進入 AI 提示詞及劇本編寫。');
  const box=mk('div',container);box.style.cssText='background:linear-gradient(120deg,#edf5ff,#f2f8ff);border:2px solid #a3c1ef;border-radius:16px;padding:16px;margin-bottom:14px';
  mk('h3',box,'🎬 '+membership.className+' 班｜第 '+membership.groupLabel+' 組');
  const roster=(group.members||[]).map(m=>String(m.seatNo).padStart(2,'0')+(m.isLeader?'（組長）':'')).join('、');
@@ -162,13 +169,15 @@ function render(){
  mk('p',box,isLeader()?'你的身分：組長。你可以編輯「全組共享正式劇本」，每次儲存全組都看得到。':'你的身分：組員。請選一個場景寫作並儲存，組長會把各人稿件整理到共享劇本。');
  window.dispatchEvent(new CustomEvent('filmgroup:loaded',{detail:{members:group.members||[],groupId}}));
  const guide=mk('div',container);guide.style.cssText='padding:14px;background:#fff8e6;border:1px solid #ecc878;border-radius:12px;margin-bottom:14px';
- mk('strong',guide,'🚦 下一步：① AI 提示詞 → ② 選場景寫稿 → ③ 儲存到雲端 → ④ 組長整理、全組查看');
- mk('p',guide,'請先在本區上方的「AI 提示詞創作冒險」完成故事構想，再來寫場景。提示詞可回頭補寫，不鎖關。');
+ mk('strong',guide,'🚦 下一步：① 組長先指定三場景分工 → ② AI 提示詞闖關 → ③ 組員寫稿 → ④ 場景導演整理 → ⑤ 全組查看');
+ mk('p',guide,'第一步的分工已移到 AI 提示詞闖關上方；先確認場景導演、拍攝者、演員與角色，再開始提問詞與編劇。');
  const jump=btn(guide,'🤖 回到 AI 提示詞五站',()=>document.getElementById('filmPromptEntry')?.scrollIntoView({behavior:'smooth',block:'start'}));
  jump.style.cssText='background:#6753bd;color:white';
+ const assignJump=btn(guide,isLeader()?'👑 先指定三場景與分工':'👀 查看我的場景分工',()=>document.getElementById('filmSceneAssignments')?.scrollIntoView({behavior:'smooth',block:'start'}));
+ assignJump.style.cssText='background:#107968;color:white;font-weight:800;padding:12px';
  const workPanel=mk('section',container);workPanel.style.cssText='border:2px solid #76a5cc;border-radius:15px;background:#fff;padding:16px;margin:14px 0';
  mk('h3',workPanel,'📝 我的場景構想與個人草稿（全組可讀）');
- mk('p',workPanel,'AI 闖關中選擇場景並成功儲存後，構想會自動歸到這個場景。這裡保留你的個人草稿，場景導演會將大家的內容整理成共享版。');
+ mk('p',workPanel,'先看上方「三場景分工」確認自己的任務；再完成 AI 提示詞闖關。闖關成果存入自己的場景，場景導演會整理成全組共享版本。');
  const taskList=Array.isArray(myDoc.tasks)?myDoc.tasks.map(t=>({...t})):((myDoc.role||myDoc.content)?[{role:myDoc.role||'',scene:myDoc.scene||'',task:myDoc.task||'',content:myDoc.content||''}]:[]);
  const selection=select(workPanel,'我負責的場景',['第 1 幕','第 2 幕','第 3 幕'],taskList.find(t=>/第 [123] 幕/.test(t.scene||''))?.scene||'第 1 幕');
  const label=mk('label',workPanel,'我寫的劇本草稿（只有這個主要文字框）');label.style.cssText='display:block;font-weight:800;margin:12px 0 4px';
@@ -214,7 +223,9 @@ function render(){
   finally{draftBtn.disabled=completeBtn.disabled=false;}
  }
  const directorPanel=mk('section',container);directorPanel.style.cssText='border:2px solid #55a996;border-radius:16px;background:#effbf6;padding:16px;margin:16px 0';
- mk('h3',directorPanel,'🎥 三個場景｜導演負責整理、全組共享');
+ directorPanel.id='filmSceneAssignments';
+ mk('h3',directorPanel,'👥 第一步：指定三個場景與拍攝分工');
+ mk('p',directorPanel,isLeader()?'組長：請先為每一場選擇導演、拍攝者、演員及其角色，按「儲存本場分工」。導演可以同時是演員。':'組員：先確認自己負責哪個場景，再完成 AI 提示詞闖關。導演負責整理本場劇情與台詞。');
  mk('p',directorPanel,'組長先為每場指定一位導演（可兼演員）。每位同學在 AI 闖關選自己的場景；構想自動歸檔。場景導演在這裡優化劇情及台詞，存檔後全組可見。');
  const sceneCards=mk('div',directorPanel);
  async function refreshSceneCards(){
@@ -225,14 +236,42 @@ function render(){
    const card=mk('section',sceneCards);card.style.cssText='padding:13px;background:white;border:1px solid #a6dbce;border-radius:12px;margin:12px 0';
    mk('h4',card,sceneNames[idx]);
    const director=String(s.directorSeatNo||'').padStart(2,'0');
+   const photographer=String(s.cameraSeatNo||'').padStart(2,'0');
+   const actors=Array.isArray(s.actors)?s.actors:[];
    if(isLeader()){
     const roster=(group.members||[]).map(m=>String(m.seatNo).padStart(2,'0'));
-    const choice=select(card,'本場景導演（可兼任演員）',roster,roster.includes(director)?director:'');
-    btn(card,'💾 儲存本場景導演',async()=>{
-     try{await updateScenes(items=>{items[idx].directorSeatNo=choice.value||'';return items;});await refreshSceneCards();msg('✅ 第 '+i+' 場景導演已更新，請導演開始編寫。');}
-     catch(e){msg('❌ 指定導演失敗：'+(e.code||e.message));}
-    });
-   }else mk('p',card,'本場景導演：'+(director!=='00'?director+' 號':'尚未指定'));
+    const choice=select(card,'🎬 本場景導演（可兼任演員）',roster,roster.includes(director)?director:'');
+    const camera=select(card,'📷 拍攝者',roster,roster.includes(photographer)?photographer:'');
+    const actorArea=mk('div',card);mk('strong',actorArea,'🎭 演員與角色（可新增；導演也能飾演角色）');
+    const actorRows=[];
+    function addActorRow(item={}){
+     const row=mk('div',actorArea);row.style.cssText='display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:7px 0;border-bottom:1px solid #e2f0e9';
+     const seat=select(row,'演員座號',roster,roster.includes(String(item.seatNo||'').padStart(2,'0'))?String(item.seatNo).padStart(2,'0'):'');
+     const role=input(row,'劇中角色（例如：班長）',String(item.character||''));role.placeholder='請填寫角色名稱';role.style.maxWidth='240px';
+     const remove=btn(row,'移除這位演員',()=>{row.remove();const pos=actorRows.findIndex(a=>a.row===row);if(pos>=0)actorRows.splice(pos,1);});remove.style.cssText='background:#eee;color:#334155';
+     actorRows.push({row,seat,role});
+    }
+    actors.forEach(addActorRow);
+    if(!actorRows.length)addActorRow();
+    btn(card,'＋ 新增演員',()=>addActorRow());
+    const saveAssignment=btn(card,'💾 儲存本場景分工（全組可見）',async()=>{
+     saveAssignment.disabled=true;
+     try{
+      const cast=actorRows.filter(a=>a.seat.value||a.role.value.trim()).map(a=>({seatNo:a.seat.value,character:a.role.value.trim().slice(0,80)}));
+      if(!choice.value)throw Error('請先選擇本場景導演');
+      if(!camera.value)throw Error('請選擇本場景拍攝者');
+      if(cast.some(a=>!a.seatNo||!a.character))throw Error('每位演員都需要選座號並填寫角色');
+      if(new Set(cast.map(a=>a.seatNo)).size!==cast.length)throw Error('同一場景的演員座號重複，請合併角色說明');
+      await updateScenes(items=>{items[idx].directorSeatNo=choice.value;items[idx].cameraSeatNo=camera.value;items[idx].actors=cast;return items;});
+      await refreshSceneCards();msg('✅ 場景 '+i+' 的導演、拍攝者和演員已同步至全組雲端。');
+     }catch(e){msg('❌ 分工尚未儲存：'+(e.code||e.message));}
+     finally{saveAssignment.disabled=false;}
+    });saveAssignment.style.cssText='background:#0d8273;color:white;font-weight:800;padding:12px';
+   }else{
+    mk('p',card,'🎬 導演：'+(director!=='00'?director+' 號':'尚未指定'));
+    mk('p',card,'📷 拍攝者：'+(photographer!=='00'?photographer+' 號':'尚未指定'));
+    mk('p',card,'🎭 演員與角色：'+(actors.length?actors.map(a=>String(a.seatNo).padStart(2,'0')+' 號（'+a.character+'）').join('、'):'尚未指定'));
+   }
    const guide=mk('details',card);mk('summary',guide,'📖 查看 AI 闖關自動帶入的場景構想');
    const origin=mk('pre',guide,s.promptIdea||'尚無導演的 AI 場景構想；組員的成果可在下方「三個編劇小隊交稿狀況」查看。');origin.style.whiteSpace='pre-wrap';
    const canEdit=isDirector(i);
@@ -268,6 +307,12 @@ function render(){
   }
  }
  refreshSceneCards();
+ // 真正的分工表放在 AI 提示詞上方；不是只有往下跳轉的按鈕。
+ const assignmentHost=document.getElementById('filmGroupAssignmentsEntry');
+ if(assignmentHost){
+  assignmentHost.append(directorPanel);
+  document.getElementById('filmAssignmentLoading')?.remove();
+ }else container.insertBefore(directorPanel,workPanel);
  // Keep shared scenes current when another director/leader saves. Avoid erasing unsaved typing.
  let hasSceneInput=false;
  const syncCardDisplay=()=>{

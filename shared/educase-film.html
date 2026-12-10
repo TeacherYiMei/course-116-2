@@ -263,14 +263,19 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="idea">
 <h2>🎬 開始我的微電影｜先選影片主題</h2>
 
+<section id="filmGroupAssignmentsEntry" class="mission-lesson" style="background:#ebfaf4;border:3px solid #2a987b;border-radius:16px;padding:18px;margin:18px 0;scroll-margin-top:20px" aria-label="三場景拍攝分工">
+<h2 style="margin:0 0 8px">👑 第一步｜組長先指定三場景分工</h2>
+<p style="margin:8px 0">這裡就是<strong>指定工作分配</strong>的位置。組長先為每場選擇<strong>導演、拍攝者、演員與角色</strong>；所有組員登入後都能查看。分工可隨時修改，不鎖關。</p>
+<p id="filmAssignmentLoading" role="status" style="background:white;padding:10px;border-radius:9px">⏳ 正在讀取小組資料；若沒有出現分工選單，請確認已用正式學生帳號登入並成功匯入分組名單。</p>
+</section>
 <section id="filmPromptEntry" style="background:linear-gradient(110deg,#eef0ff,#e6f7f3);border:2px solid #9fb0dc;border-radius:15px;padding:16px;margin:18px 0" aria-label="AI 提示詞小教室">
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
-<p>先做這一步，再進入下方三場景編寫。 每一題先寫自己的構想，再練習向 AI 提問，自己選擇如何修改；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
+<p>請先查看上方的三場景分工，再在這裡學習 AI 提問與故事構想；每題可儲存，不必等全組分工完成才開始練習。</p>
 <details id="filmPromptToggle" open><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 第一步：先學 AI 提示詞（五站各 1 星）</summary>
 <iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=18.00" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
-<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.01" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先完成 AI 提示詞，再由組長指定三位場景導演。</b> 闖關的個人構想會自動歸入所選場景；場景導演整理劇情與台詞供全組查看，組長最後定稿。</p></section>
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.03" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>上方「第一步」已安排分工。每人完成 AI 提示詞後，自己的構想會歸入指定場景；場景導演整合劇情與台詞，全組查看共享內容，組長最後定稿。</p></section>
 
 <section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 最後一步｜下載小組三場景成果，交給老師</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載目前小組成果 TXT</button><p id="filmExportStatus" role="status" aria-live="polite">下載後請依老師指定的平台上傳檔案。下載本身<strong>不等於已繳交</strong>，此處不會自動傳檔給教師。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
@@ -1372,7 +1377,7 @@ document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',
  document.getElementById('filmExportStatus').textContent='已下載個人備份。這不是全組共享劇本，也不代表完成交件。';
 });
 </script>
-<script src="film-group-student.js?v=18.01" defer></script>
+<script src="film-group-student.js?v=18.03" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

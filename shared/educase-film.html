@@ -205,12 +205,12 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="topics">
 <h2>🎬 微電影學習入口</h2>
 <p>影片主題已在上一堂課選定；這週開始共同編劇，接著製作分鏡與拍攝清單、安排兩堂操場拍攝，最後用一堂課把素材匯入 Canva 並分類。聲音與音效安排在下學期，不是本學期必做。</p>
-<p class="film-entrance-help">本學期只要照順序完成以下四步。<strong>組長負責分工、三場景整合及送審；組員負責自己的構想與場景內容。</strong> 若已完成前一步，可直接點選下一步，不必重做。</p>
+<p class="film-entrance-help">本學期照順序完成：<strong>組長分工 → AI 編寫 → 組長線上交給老師</strong>。學生的劇本會直接寫入 Firebase，下載 TXT 僅供備份，<strong>不需額外上傳檔案</strong>。</p>
 <div class="topic-menu film-main-menu" id="topicMenu">
 <button type="button" data-topic-choice="plan" data-film-jump="filmGroupAssignmentsEntry"><b>👥 ① 小組分工｜先由組長安排</b><span>三個場景指定導演、拍攝者、演員及角色；全組皆可查看。</span></button>
 <button type="button" data-topic-choice="plan" data-film-jump="filmPromptEntry"><b>🤖 ② AI 提問與三場景編寫</b><span>先練習提示詞，再撰寫場景；場景導演整合，全組共享。五站星星在這裡。</span></button>
-<button type="button" data-topic-choice="plan" data-film-jump="filmScriptReview"><b>📝 ③ 劇本檢查與送審</b><span>組長檢查三場景後提交；全組查看教師回饋。教師評分在教師端。</span></button>
-<button type="button" data-topic-choice="plan" data-film-jump="filmPlanQuick"><b>📦 ④ 下載與繳交小組成果</b><span>自動整理已儲存的劇本，下載交給老師；下載不等於已送審。</span></button>
+<button type="button" data-topic-choice="plan" data-film-jump="filmScriptReview" style="border:3px solid #137f75;background:#e7fff5"><b>📤 ③ 線上繳交給老師（組長操作）</b><span>在這裡按「組長線上送交教師」；Firebase 確認成功後才算完成交件。組員可查看狀態與教師回饋。</span></button>
+<button type="button" data-topic-choice="plan" data-film-jump="filmPlanQuick"><b>📦 ④ 下載作品備份（選用）</b><span>僅供保留及列印 TXT 副本，不是交件方式。</span></button>
 </div>
 <details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
 <div class="topic-menu">
@@ -294,8 +294,8 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 </section>
 <section id="filmGroupWorkspace" class="mission-lesson" data-version="18.05" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>先完成上面的 AI 提問練習，再寫自己的場景構想。場景導演在此整理三場景共享稿，組長確認後前往第三步送審；已存的劇本與星星不會因切換入口被清除。</p></section>
 
-<section id="filmScriptReview" class="mission-lesson" style="padding:16px;border:3px solid #697bbd;border-radius:14px;margin:15px 0;scroll-margin-top:16px"><h2>📝 第三步｜劇本送審與教師回饋</h2><p>組長點「送交教師評閱」後，教師端的「三場景劇本評分」就會出現這組作品。若目前還沒送審，請先回上方完成分工、劇本和台詞。此區的送審功能會在學生登入後載入。</p></section>
-<section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 最後一步｜下載小組三場景成果，交給老師</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載目前小組成果 TXT</button><p id="filmExportStatus" role="status" aria-live="polite">下載後請依老師指定的平台上傳檔案。下載本身<strong>不等於已繳交</strong>，此處不會自動傳檔給教師。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
+<section id="filmScriptReview" class="mission-lesson" style="padding:18px;border:3px solid #137f75;border-radius:14px;margin:15px 0;scroll-margin-top:16px;background:#f0fff8"><h2>📤 第三步｜線上繳交給老師</h2><p><strong>請組長使用正式帳號送審。</strong> 下方會檢查三個場景、導演、拍攝者、演員與劇本；符合基本條件後按「組長線上送交教師」，並確認顯示「Firebase 已收件」。其他組員在此查看送審狀態與老師的退回或評語。</p><p role="status">正在載入小組線上交件功能。如果沒有出現送審按鈕，請確認網站已安裝 film-script-evaluation.js 與 Firebase 規則。</p></section>
+<section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 第四步｜下載作品副本（選用，非線上交件）</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載 TXT 留存副本</button><p id="filmExportStatus" role="status" aria-live="polite"><strong>請回到第三步「線上繳交給老師」送審。</strong> 此處只下載個人留存副本；下載並不會使教師收到作品。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
@@ -1403,8 +1403,8 @@ document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',
  document.getElementById('filmExportStatus').textContent='已下載個人備份。這不是全組共享劇本，也不代表完成交件。';
 });
 </script>
-<script src="film-group-student.js?v=18.03" defer></script>
-<script src="film-script-evaluation.js?v=18.04" defer></script>
+<script src="film-group-student.js?v=18.06" defer></script>
+<script src="film-script-evaluation.js?v=18.06" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

@@ -20,10 +20,20 @@ article>p{margin:5px 0}article>h3{margin:6px 0}.examples{margin:7px 0;gap:7px}.e
 .actions{margin-top:9px}.actions button{padding:8px 10px}#status{min-height:1em;margin:4px 0}
 @media(max-width:720px){main{padding:6px}aside{display:block}aside nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}aside nav button{min-width:0;width:100%}article{padding:12px}#inputs{grid-template-columns:1fr}.examples{grid-template-columns:1fr}.example:nth-child(n+2){display:none}.actions{display:flex}.actions button{width:auto}}
 body.embedded header,body.embedded footer{display:none}body.embedded main{padding:4px;background:transparent}body.embedded{background:white}
+
+.ai-coach{border:1px solid #b5cdea;border-radius:14px;background:#f4f9ff;padding:12px 15px;margin:12px 0}
+.ai-coach>summary{font-weight:800;color:#26558a;cursor:pointer;font-size:1rem}
+.ai-coach .coach-steps{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.ai-coach .coach-steps span{background:#e0ecfa;border-radius:20px;padding:5px 9px;font-size:.82rem;font-weight:700}
+.ai-coach .coach-label{display:block;font-weight:700;margin:9px 0 4px}
+.ai-coach input,.ai-coach select,.ai-coach textarea{width:100%;border-radius:9px;border:1px solid #a7bdd9;padding:10px;font-size:1rem}
+.ai-coach textarea{min-height:98px}
+.ai-coach .coach-followup{background:#fff;border:1px solid #d0e0f2;border-radius:9px;padding:9px;margin-top:10px}
+@media(max-width:650px){.ai-coach{padding:10px}.ai-coach .coach-steps{gap:3px}}
 </style></head><body>
-<header><h1>🎬 116-2 上學期｜AI 提示詞創作冒險</h1><p>從自己的故事出發，學會請 AI 幫忙，而不是把故事交給 AI 決定。</p></header>
+<header><h1>🎬 116-2 上學期｜AI 提示詞創作冒險｜邊寫邊學提問</h1><p>從自己的故事出發，學會請 AI 幫忙，而不是把故事交給 AI 決定。</p></header>
 <main><aside><h3>五站學習地圖</h3><div id="stars" class="star">☆☆☆☆☆ 0/5</div><div class="bar"><span id="progress"></span></div><nav id="nav" aria-label="五站學習導航"></nav><p class="note">自由切換、不鎖關。★ 正式星星：完成任務後按「檢查並領取」，並確認雲端同步成功。</p><button class="alt" id="export" type="button">📄 匯出我的創作筆記</button><button class="alt" id="reset" type="button">清除本機草稿（不刪正式星星）</button></aside><article id="app" aria-live="polite"></article></main>
-<footer>完成條件通過後，星星使用原有學生帳號同步教師端；文字草稿仍保留在本機，請自行備份。勿輸入同學個資。</footer>
+<footer>完成條件通過後，星星使用原有學生帳號同步教師端；企畫與提問練習會嘗試同步 Firebase；沒有顯示回讀確認前，請另行備份。勿輸入同學個資。</footer>
 <script>
 (()=>{'use strict';
 if(window.parent!==window)document.body.classList.add('embedded');
@@ -62,7 +72,7 @@ async function award(i){
  finally{check.disabled=false;sidebar();}
 }
 
-const fresh=()=>({fields:{},quiz:{},done:[]});let state=fresh();try{state={...fresh(),...(JSON.parse(localStorage.getItem(key))||{})}}catch{};let current=0;
+const fresh=()=>({fields:{},quiz:{},done:[],aiPractice:{}});let state=fresh();try{state={...fresh(),...(JSON.parse(localStorage.getItem(key))||{})}}catch{};let current=0;
 const data=[
 {title:'從主題找到片名',icon:'💡',goal:'為已有的故事想一個能吸引觀眾的片名。',lead:'不必重選主題。把你們之前討論的核心價值保留下來，從物品、疑問或反差想片名。',examples:[['平淡說明','主題：珍惜資源；片名：環保故事。'],['物件引導','《最後一張紙》：用看得見的紙串起故事。'],['疑問引導','《是誰留下的？》：留下一個想看的問題。']],quiz:'哪個片名比較有畫面感？',options:['大家要互相幫忙','《多出來的一把傘》'],correct:1,why:'能拍到的物件比抽象口號更容易帶出故事。',fields:[['theme','你們的故事主題是什麼？','例如：校園節能、尊重差異'],['subtopic','選一件要拍的具體事件','例如：大家離開教室後，燈卻沒關'],['title','替故事取一個片名','例如：最後一盞燈'],['message','希望觀眾看完後記住什麼？','用一句話寫出核心訊息']]},
 {title:'設計吸引人的開場',icon:'🎞️',goal:'讓觀眾一開始就想知道接下來發生什麼。',lead:'先呈現事件，再補充背景，盡量讓觀眾直接看到動作。',examples:[['一般敘述','某位同學很浪費紙。'],['畫面描述','特寫空紙盒，另一位同學揉掉畫紙。'],['衝突台詞','「只剩最後一張？」大家看向紙盒。']],quiz:'哪句可以直接拍成畫面？',options:['小明從小就不珍惜資源。','小明將畫到一半的紙揉成團。'],correct:1,why:'具體動作能被鏡頭拍到。',fields:[['character','主角是誰？他想做什麼？','用虛構角色名，不寫同學真名'],['place','在哪裡拍攝？','例如教室、走廊或操場'],['opening','開場第一個畫面要拍什麼？','例如：空教室的燈還亮著，門慢慢關上']]},
@@ -77,7 +87,7 @@ const GUIDED_FIELDS=['theme','subtopic','title','message','character','place','o
 let questionIndex=0, savingGuided=false;
 function guidedPayload(){
  const fields={};for(const k of GUIDED_FIELDS)fields[k]=String(state.fields[k]||'').slice(0,k==='prompt'?6000:2400);
- return {fields,updatedAt:Date.now(),source:'student-prompt-guided-v17.97'};
+ return {fields,aiPractice:JSON.parse(JSON.stringify(state.aiPractice||{})),updatedAt:Date.now(),source:'student-prompt-guided-v17.99'};
 }
 async function saveGuided(announce=true){
  if(savingGuided)return false;
@@ -98,6 +108,7 @@ async function saveGuided(announce=true){
   // A second tab may have newer data. Do not advertise a successful save if the saved fields differ.
   const original=guidedPayload().fields;
   if(GUIDED_FIELDS.some(k=>String(record.fields[k]||'')!==String(original[k]||'')))throw Error('雲端版本與目前草稿不同，請重新整理核對');
+  if(JSON.stringify(record.aiPractice||{})!==JSON.stringify(state.aiPractice||{}))throw Error('AI 提問練習尚未完整同步，請重試');
   if(announce)status.textContent='✅ 企畫資料已寫入 Firebase 並回讀確認，進入下一題即可。';
   return true;
  }catch(e){if(announce)status.textContent='⚠️ 這台裝置有草稿，但尚未確認資料庫寫入：'+(e.message||e)+'。請勿清除資料，可再按儲存。';return false;}
@@ -107,6 +118,7 @@ async function saveGuided(announce=true){
 function hydrateFromOfficial(){
  try{const record=officialStore()?.level?.('filmPrep','FP_GUIDED')?.extra?.guidedPlan?.fields;if(!record)return;
   for(const k of GUIDED_FIELDS)if(!String(state.fields[k]||'').trim()&&String(record[k]||'').trim())state.fields[k]=record[k];
+  const ai=officialStore()?.level?.('filmPrep','FP_GUIDED')?.extra?.guidedPlan?.aiPractice;if(ai&&typeof ai==='object')state.aiPractice={...ai,...(state.aiPractice||{})};
   save();draw();
  }catch(e){}
 }
@@ -119,6 +131,33 @@ function renderFinish(){
  $('finishNext').onclick=async()=>{await saveGuided(true);if(window.parent!==window){window.parent.postMessage({type:'film-prompt-go-scene-v1797'},location.origin);}else $('status').textContent='請返回上學期多媒體企畫頁，找到「三場景共編工作室」。';};
  $('finishBack').onclick=()=>{current=4;questionIndex=0;draw();};notifyHeight();
 }
+// AI 提問教學：每次先寫自己的構想，AI 只提出局部建議，不代替作答。
+const AI_INTENTS={
+ theme:['釐清這個主題可以拍成什麼具體事件','提出兩個可在學校拍攝的切入角度'],
+ subtopic:['找出事件的衝突與原因','提出兩種可拍攝的事件安排'],
+ title:['比較片名是否有畫面感','提出兩個與既有事件相關的片名方向'],
+ message:['檢查核心價值是否能用畫面呈現','建議一個不說教的動作'],
+ character:['讓人物目標更明確','提出一個角色面臨的具體困難'],
+ place:['確認拍攝場景可行性','提供兩個校園內可替代的場景'],
+ opening:['設計會讓觀眾好奇的開場','提供兩種可拍攝的開場鏡頭'],
+ act1:['檢查第一場是否有明確問題','提供兩種開場衝突或人物動作'],
+ act2:['讓第二場能承接第一場','提出兩種合乎前因後果的轉折'],
+ act3:['讓第三場能呼應前兩場','提出兩個可用鏡頭呈現的結尾'],
+ scene:['釐清我負責的場景工作','列出本場景可分工的編劇任務'],
+ duration:['檢查拍攝限制是否合理','建議可在學校完成的縮減方式'],
+ prompt:['檢查我的提示詞是否具體','指出三個可補強的條件，不代寫整部劇本'],
+ issue:['指出 AI 建議可能不符原稿之處','列出兩個檢查劇情連貫的問題'],
+ revision:['讓修正指令更明確','比較兩種修正指令的清楚程度']
+};
+function buildAiPrompt(k){
+ const [purpose,request]=AI_INTENTS[k]||['提供具體建議','提出兩種可拍攝的改善方式'];
+ const base=String(state.fields[k]||'').trim();
+ const prior=[['影片主題',state.fields.theme],['影片片名',state.fields.title],['核心訊息',state.fields.message],['第一場',state.fields.act1],['第二場',state.fields.act2],['第三場',state.fields.act3]].filter(([_,v])=>String(v||'').trim()).slice(0,6).map(([label,v])=>label+'：'+String(v).slice(0,400)).join('\n');
+ const practice=state.aiPractice?.[k]||{};
+ const limit=String(practice.limit||'請保留我自己設定的角色與情節，限校園可拍攝，不要代寫完整劇本。').trim();
+ return ['請當我的微電影編劇顧問，協助我「'+purpose+'」，不要直接替我完成作業。',prior||'作品背景：國中校園微電影，分為三個場景。','我目前對「'+data[current].fields[questionIndex][1]+'」的想法：\n'+(base||'（我還在構想，請先問我兩個問題，幫助我想清楚。）'),'請做的事：'+request+'；先提出兩個選擇並說明優缺點，再問我想選哪個。','限制：'+limit,'請用「建議 A／建議 B／給作者的問題」三段呈現，每段簡短；決定權在我。'].join('\n\n');
+}
+async function copyAiText(text,notice){try{await navigator.clipboard.writeText(text);notice.textContent='✅ 已複製提問詞。貼到老師允許的 AI 工具後，記得自己判斷，不要直接整段貼作答案。';}catch{notice.textContent='無法自動複製，請選取下方提問詞手動複製。';}}
 function sidebar(){const count=officialCount();$('stars').textContent='★'.repeat(count)+'☆'.repeat(5-count)+' '+count+'/5 正式星';$('progress').style.width=(count*20)+'%';$('nav').innerHTML=data.map((x,i)=>`<button type="button" class="${i===current?'active':''}" data-go="${i}">${officialEarned(i)?'★':'☆'} ${i+1}. ${x.title}</button>`).join('');$('nav').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{current=Number(b.dataset.go);questionIndex=0;draw();});}
 function draw(){sidebar();const d=data[current];$('app').innerHTML=`<div class="hero"><div class="note">創作冒險｜MISSION ${current+1}/5</div><h2>${d.icon} ${d.title}</h2><b>${d.goal}</b></div><p>${d.lead}</p><h3>📚 看看不同的寫法</h3><div class="examples">${d.examples.map(([title,body])=>`<div class="example"><b>${title}</b><p>${body}</p></div>`).join('')}</div><div class="quiz"><b>⚡ 暖身小挑戰</b><p>${d.quiz}</p>${d.options.map((q,i)=>`<button type="button" data-answer="${i}">${q}</button>`).join('')}<p id="quizmsg">${state.quiz[current]===d.correct?'✅ '+d.why:'選一個答案，看看解析。'}</p></div>${current>=3?`<details><summary>📖 查看前面自己寫的故事構想</summary>${data.slice(0,3).flatMap(x=>x.fields).map(([k,label])=>`<p><b>${safe(label)}：</b>${safe(state.fields[k]||'尚未填寫')}</p>`).join('')}</details>`:''}<div class="fields"><h3>✏️ 這一題由你完成</h3><p id="questionCounter" class="note"></p><p class="note">每次只回答一題；可隨時儲存到資料庫，沒有全部寫完也能繼續。</p><div id="inputs"></div><div class="actions"><button type="button" id="saveGuided">💾 儲存目前企畫</button><button type="button" class="alt" id="prevQuestion">← 上一題</button><button type="button" id="nextQuestion">儲存並前往下一題 →</button></div><div class="actions"><button type="button" id="check">🌟 檢查並領取本關正式星星</button><button type="button" id="prev">上一站</button><button type="button" id="next">下一站</button></div><p id="status" role="status"></p></div>`;
  const forms=$('inputs');
@@ -131,6 +170,36 @@ function draw(){sidebar();const d=data[current];$('app').innerHTML=`<div class="
   if(k==='scene'){inp.innerHTML='<option value="">請選擇場景</option><option>第 1 場景</option><option>第 2 場景</option><option>第 3 場景</option>';inp.value=state.fields[k]||'';}
   else{inp.placeholder=tip;inp.value=state.fields[k]||'';inp.rows=k==='prompt'?4:3;}
   wrap.append(inp);forms.append(wrap);
+  const practice=(state.aiPractice||{})[k]||{};
+  const ai=document.createElement('details');ai.className='ai-coach';ai.open=!!practice.open;
+  ai.innerHTML='<summary>🤖 AI 小教練｜學習如何為「'+safe(label)+'」提問（可展開）</summary>'+
+  '<p class="note">先用上方框寫自己的想法，再讓 AI 提供「兩個選擇」，最後由你決定怎麼修改。沒有 AI 帳號也能閱讀範例，並自己寫出提問詞。</p>'+
+  '<div class="coach-steps"><span>① 我的想法</span><span>② 寫出清楚的問題</span><span>③ 判斷與改寫</span></div>'+
+  '<p class="note"><b>❌ 模糊的問法：</b>「幫我把這一段寫好。」<br><b>✅ 比較好的問法：</b>「請保留我設定的事件，提供兩種校園內可以拍攝的做法，告訴我各自的優缺點，讓我自己選。」</p>'+
+  '<label class="coach-label">② 想請 AI 協助什麼？</label><select data-ai="help"><option value="">選擇提問方向</option><option value="兩個可拍攝的建議">提出兩種可拍攝的建議</option><option value="檢查前後因果">檢查故事前後因果</option><option value="讓動作與台詞更具體">讓動作與台詞更具體</option><option value="提出兩個引導問題">先問我兩個引導問題</option></select>'+
+  '<label class="coach-label">AI 必須遵守哪些限制？</label><input data-ai="limit" placeholder="例如：校內拍攝、保留主角、不可改結局"/>'+
+  '<button type="button" class="alt" data-ai="build">🪄 看看我的提問詞怎麼寫</button>'+
+  '<label class="coach-label">我的 AI 提問詞（可以自己修改後複製）</label><textarea data-ai="prompt" rows="4" placeholder="從自己的情節和限制寫出具體提問詞"></textarea>'+
+  '<button type="button" data-ai="copy">📋 複製我的提問詞</button>'+
+  '<details class="coach-followup"><summary>③ 看過 AI 建議後：我決定怎麼修改？（選填）</summary><p class="note">不要直接複製 AI 的整份劇本；選擇適合的建議後，回到上方自己的答案框修改。</p><textarea data-ai="reflection" rows="2" placeholder="例如：我採用第二個開場方式，因為我們只有教室能拍……"></textarea></details><p data-ai="notice" role="status" class="note"></p>';
+  forms.append(ai);
+  const find=name=>ai.querySelector('[data-ai="'+name+'"]');
+  find('limit').value=practice.limit||'請保留我設定的人物與三場景情節，限校園可以實際拍攝。';
+  find('help').value=practice.help||'';
+  find('prompt').value=practice.prompt||'';
+  find('reflection').value=practice.reflection||'';
+  ai.addEventListener('toggle',()=>{state.aiPractice=state.aiPractice||{};state.aiPractice[k]={...(state.aiPractice[k]||{}),open:ai.open};save();});
+  for(const keyName of ['limit','help','prompt','reflection'])find(keyName).addEventListener('input',()=>{state.aiPractice=state.aiPractice||{};state.aiPractice[k]={...(state.aiPractice[k]||{}),[keyName]:find(keyName).value};save();});
+  find('build').onclick=()=>{
+   const suggested=buildAiPrompt(k);
+   const choice=find('help').value;
+   find('prompt').value=choice?suggested+'\n補充需求：'+choice:suggested;
+   state.aiPractice=state.aiPractice||{};
+   state.aiPractice[k]={...(state.aiPractice[k]||{}),prompt:find('prompt').value};save();
+   find('notice').textContent='這是提問詞範本，不是 AI 回答。請自己檢查、修改再複製。';
+  };
+  find('copy').onclick=()=>copyAiText(find('prompt').value||buildAiPrompt(k),find('notice'));
+
   inp.addEventListener('input',()=>{state.fields[k]=inp.value;save();$('status').textContent='📝 草稿已暫存；按「儲存目前企畫」才能確認 Firebase 已收到。';$('questionCounter').textContent='第 '+(questionIndex+1)+' / '+d.fields.length+' 題';});
   inp.addEventListener('change',()=>{state.fields[k]=inp.value;save();});
   $('prevQuestion').disabled=questionIndex===0;
@@ -159,6 +228,7 @@ window.addEventListener('message',e=>{
  if(e.data?.type==='film-prompt-sync')sidebar();
  if(e.data?.type==='film-prompt-existing-plan-v1797'&&e.data.fields){
   let changed=false;for(const k of GUIDED_FIELDS){if(!String(state.fields[k]||'').trim()&&String(e.data.fields[k]||'').trim()){state.fields[k]=String(e.data.fields[k]);changed=true;}}
+  if(e.data.aiPractice&&typeof e.data.aiPractice==='object'){state.aiPractice={...e.data.aiPractice,...(state.aiPractice||{})};changed=true;}
   if(changed){save();draw();}
  }
 });

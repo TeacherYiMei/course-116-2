@@ -1,0 +1,433 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function teacherExists() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    function teacherData() {
+      return get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return teacherExists() &&
+        teacherData().role == "admin";
+    }
+
+    function isTeacher() {
+      return teacherExists() &&
+        (teacherData().role == "teacher" || teacherData().role == "admin");
+    }
+
+    function teachesClass(className) {
+      return isAdmin() ||
+        (
+          isTeacher() &&
+          ("classes" in teacherData()) &&
+          className in teacherData().classes
+        );
+    }
+
+    // ===== Python 學習冒險 =====
+    match /students/{studentUid} {
+
+      allow get: if signedIn() &&
+        (
+          request.auth.uid == studentUid ||
+          isAdmin() ||
+          teachesClass(resource.data.className)
+        );
+
+      allow list: if isAdmin() ||
+        (
+          isTeacher() &&
+          ("classes" in teacherData()) &&
+          resource.data.className in teacherData().classes
+        );
+
+      // 第一次建立自己的紀錄；教師也可從回收桶復原學生。
+      allow create: if signedIn() &&
+        (
+          request.auth.uid == studentUid ||
+          isAdmin() ||
+          (isTeacher() && teachesClass(request.resource.data.className))
+        );
+
+      // 學生可以同步自己的學習進度，但不能改班級、座號、姓名。
+      // 教師才可以更正身分資料。
+      allow update: if signedIn() &&
+        (
+          (
+            request.auth.uid == studentUid &&
+            request.resource.data.className == resource.data.className &&
+            request.resource.data.seatNo == resource.data.seatNo &&
+            request.resource.data.name == resource.data.name
+          )
+          ||
+          isAdmin()
+          ||
+          (
+            isTeacher() &&
+            teachesClass(resource.data.className) &&
+            teachesClass(request.resource.data.className)
+          )
+        );
+
+      allow delete: if isAdmin() ||
+        (
+          isTeacher() &&
+          teachesClass(resource.data.className)
+        );
+    }
+
+    // ===== 已刪除學生回收桶 =====
+    match /deletedStudents/{studentUid} {
+      allow get, delete: if isAdmin() ||
+        (isTeacher() && teachesClass(resource.data.className));
+
+      allow list: if isAdmin() ||
+        (
+          isTeacher() &&
+          ("classes" in teacherData()) &&
+          resource.data.className in teacherData().classes
+        );
+
+      allow create: if isAdmin() ||
+        (isTeacher() && teachesClass(request.resource.data.className));
+
+      allow update: if false;
+    }
+
+    // ===== 期中考複習關卡 =====
+    match /midtermStudents/{studentUid} {
+
+      allow get: if signedIn() &&
+        (
+          request.auth.uid == studentUid ||
+          isAdmin() ||
+          teachesClass(resource.data.className)
+        );
+
+      allow list: if isAdmin() ||
+        (
+          isTeacher() &&
+          ("classes" in teacherData()) &&
+          resource.data.className in teacherData().classes
+        );
+
+      allow create: if signedIn() &&
+        request.auth.uid == studentUid &&
+        request.resource.data.courseId == "midterm-review";
+
+      allow update: if signedIn() &&
+        (
+          (
+            request.auth.uid == studentUid &&
+            request.resource.data.className == resource.data.className &&
+            request.resource.data.seatNo == resource.data.seatNo &&
+            request.resource.data.name == resource.data.name
+          )
+          ||
+          isAdmin()
+          ||
+          (
+            isTeacher() &&
+            teachesClass(resource.data.className) &&
+            teachesClass(request.resource.data.className)
+          )
+        );
+
+      allow delete: if isAdmin() ||
+        (
+          isTeacher() &&
+          teachesClass(resource.data.className)
+        );
+    }
+
+    // ===== 微電影小組協作（與個人星星分離） =====
+    // 正式學生帳號的固定信箱與班級、座號綁定；不依賴歷史 students 文件的數量。
+    function filmSeatOwner(className, seatNo) {
+      return signedIn() && request.auth.token.email ==
+        ('python1151-' + className + '-' + seatNo + '@student.course115.local');
+    }
+    match /filmSeatMemberships/{memberId} {
+      allow get: if (filmSeatOwner(resource.data.className, resource.data.seatNo) &&
+        memberId == resource.data.className + '_' + resource.data.seatNo) ||
+        isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if isTeacher() && teachesClass(request.resource.data.className) &&
+        memberId == request.resource.data.className + '_' + request.resource.data.seatNo &&
+        request.resource.data.groupId is string;
+      allow delete: if isTeacher() && teachesClass(resource.data.className);
+    }
+    // 存取權以教師最新小組名單為準，歷史 UID 關聯不能保留舊組權限。
+    function ownFilmMembership(groupId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+        request.auth.token.email in get(/databases/$(database)/documents/filmGroups/$(groupId)).data.memberEmails;
+    }
+    match /filmMemberships/{studentUid} {
+      allow get: if signedIn() && (request.auth.uid == studentUid || isAdmin() || teachesClass(resource.data.className));
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if isTeacher() && teachesClass(request.resource.data.className) &&
+        request.resource.data.uid == studentUid &&
+        exists(/databases/$(database)/documents/students/$(studentUid)) &&
+        request.resource.data.className == get(/databases/$(database)/documents/students/$(studentUid)).data.className &&
+        (request.resource.data.seatNo is string) &&
+        (request.resource.data.groupId is string);
+      allow delete: if false;
+    }
+    match /filmGroups/{groupId} {
+      allow get: if ownFilmMembership(groupId) || isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create: if isTeacher() && teachesClass(request.resource.data.className) && request.resource.data.members is list;
+      allow update: if (isTeacher() && teachesClass(resource.data.className) && request.resource.data.className == resource.data.className) ||
+        (ownFilmMembership(groupId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sourceText','scenes','updatedAt','sourceUpdatedBy']) &&
+          request.resource.data.sourceUpdatedBy == request.auth.uid &&
+          request.resource.data.sourceText is string && request.resource.data.sourceText.size() <= 30000 &&
+          request.resource.data.scenes is list && request.resource.data.scenes.size() <= 8)
+        || (ownFilmMembership(groupId) &&
+          filmSeatOwner(resource.data.className, resource.data.leaderSeatNo) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['finalizedScenes','finalizedBy','finalizedAt']) &&
+          request.resource.data.finalizedBy == request.auth.uid &&
+          request.resource.data.finalizedAt == request.time &&
+          request.resource.data.finalizedScenes is list &&
+          request.resource.data.finalizedScenes.size() == 3);
+      allow delete: if false;
+      match /contributions/{studentUid} {
+        allow read: if ownFilmMembership(groupId) || isAdmin() ||
+          (isTeacher() && teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));
+        function validTask() {
+          return ownFilmMembership(groupId) && request.auth.uid == studentUid &&
+            request.resource.data.uid == request.auth.uid &&
+            request.resource.data.content is string && request.resource.data.content.size() <= 15000 &&
+            request.resource.data.task is string && request.resource.data.task.size() <= 1000 &&
+            request.resource.data.get('tasks',[]) is list && request.resource.data.get('tasks',[]).size() <= 8 &&
+            request.resource.data.get('revision',0) is int;
+        }
+        allow create: if validTask() && request.resource.data.revision == 1;
+        allow update: if validTask() && request.resource.data.revision == resource.data.get('revision',0) + 1;
+        allow delete: if false;
+      }
+    }
+
+    // ===== v18.04 劇本送審快照與教師評分（不影響學生星星） =====
+    function filmGroupLeader(groupId) {
+      return ownFilmMembership(groupId) &&
+        filmSeatOwner(
+          get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className,
+          get(/databases/$(database)/documents/filmGroups/$(groupId)).data.leaderSeatNo
+        );
+    }
+    match /filmScriptSubmissions/{groupId} {
+      allow get: if ownFilmMembership(groupId) || isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if filmGroupLeader(groupId) &&
+        request.resource.data.groupId == groupId &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
+        request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.submittedAt == request.time &&
+        request.resource.data.status == '待教師評閱' &&
+        request.resource.data.scenes is list && request.resource.data.scenes.size() == 3 &&
+        request.resource.data.keys().hasOnly(['groupId','className','groupLabel','submittedBy','submittedAt','status','scenes']);
+      allow delete: if false;
+    }
+    match /filmScriptGrades/{groupId} {
+      allow get: if ownFilmMembership(groupId) || isAdmin() || (isTeacher() && teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if isTeacher() &&
+        teachesClass(request.resource.data.className) &&
+        exists(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)) &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)).data.className &&
+        request.resource.data.groupId == groupId &&
+        request.resource.data.gradedBy == request.auth.uid &&
+        request.resource.data.gradedAt == request.time &&
+        request.resource.data.rubric is map &&
+        request.resource.data.score is int &&
+        request.resource.data.score >= 0 && request.resource.data.score <= 100 &&
+        request.resource.data.feedback is string && request.resource.data.feedback.size() <= 2000 &&
+        request.resource.data.status in ['已評分','退回修改'];
+      allow delete: if false;
+    }
+
+    // ===== 教師權限 =====
+    // ===== 11602 免費旅拍技術檢測：影片不存雲端；數值由學生裝置產生，不能視為不可竄改的認證 =====
+    match /travelAutoChecks/{studentUid} {
+      function owner() { return signedIn() && request.auth.uid == studentUid; }
+      function ownClass() {
+        return exists(/databases/$(database)/documents/students/$(studentUid))
+          && request.resource.data.className == get(/databases/$(database)/documents/students/$(studentUid)).data.className
+          && request.resource.data.seatNo == get(/databases/$(database)/documents/students/$(studentUid)).data.seatNo
+          && request.resource.data.name == get(/databases/$(database)/documents/students/$(studentUid)).data.name;
+      }
+      function validLegacy() {
+        return request.resource.data.keys().hasOnly([
+          'studentUid','className','seatNo','name','term','unit','score','passed',
+          'duration','width','height','fileSize','details','source','checkedAt'
+        ]) && request.resource.data.keys().hasAll([
+          'studentUid','className','seatNo','name','term','unit','score','passed',
+          'duration','width','height','fileSize','details','source','checkedAt'
+        ]) && request.resource.data.studentUid == studentUid
+          && request.resource.data.term == '11602'
+          && request.resource.data.unit == 'media'
+          && request.resource.data.source == 'student-browser-unverified'
+          && request.resource.data.checkedAt == request.time
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0 && request.resource.data.score <= 100
+          && request.resource.data.passed == (request.resource.data.score >= 85)
+          && request.resource.data.duration is number && request.resource.data.duration > 0 && request.resource.data.duration < 3600
+          && request.resource.data.width is int && request.resource.data.width > 0
+          && request.resource.data.height is int && request.resource.data.height > 0
+          && request.resource.data.fileSize is int && request.resource.data.fileSize > 0
+          && request.resource.data.details is map
+          && request.resource.data.details.keys().hasOnly(['duration','resolution','ratio','playable','motion','light','bitrate'])
+          && request.resource.data.details.keys().hasAll(['duration','resolution','ratio','playable','motion','light','bitrate'])
+          && request.resource.data.details.duration is int && request.resource.data.details.duration >= 0 && request.resource.data.details.duration <= 30
+          && request.resource.data.details.resolution is int && request.resource.data.details.resolution >= 0 && request.resource.data.details.resolution <= 15
+          && request.resource.data.details.ratio is int && request.resource.data.details.ratio >= 0 && request.resource.data.details.ratio <= 10
+          && request.resource.data.details.playable == 10
+          && request.resource.data.details.motion is int && request.resource.data.details.motion >= 0 && request.resource.data.details.motion <= 20
+          && request.resource.data.details.light is int && request.resource.data.details.light >= 0 && request.resource.data.details.light <= 10
+          && request.resource.data.details.bitrate is int && request.resource.data.details.bitrate >= 0 && request.resource.data.details.bitrate <= 5
+          && request.resource.data.score == request.resource.data.details.duration + request.resource.data.details.resolution
+            + request.resource.data.details.ratio + request.resource.data.details.playable
+            + request.resource.data.details.motion + request.resource.data.details.light + request.resource.data.details.bitrate;
+      }
+      function validStage() {
+        let d = request.resource.data;
+        let st = d.stages;
+        return d.keys().hasOnly([
+          'studentUid','className','seatNo','name','term','unit','score','passed',
+          'duration','width','height','fileSize','details','source','checkedAt',
+          'gradingVersion','stages','studentDeclaredStages','completedStages'
+        ]) && d.keys().hasAll([
+          'studentUid','className','seatNo','name','term','unit','score','passed',
+          'duration','width','height','fileSize','details','source','checkedAt',
+          'gradingVersion','stages','studentDeclaredStages','completedStages'
+        ]) && d.studentUid == studentUid && d.term == '11602' && d.unit == 'media'
+          && d.source == 'student-browser-unverified' && d.checkedAt == request.time
+          && d.gradingVersion in ['stage-v1', 'stage-v2', 'stage-v3']
+          && d.score is int && d.score >= 0 && d.score <= 100
+          && d.passed == (d.score >= 85)
+          && d.completedStages is int && d.completedStages >= 0 && d.completedStages <= 4
+          && (d.passed == (d.completedStages == (d.gradingVersion == 'stage-v3' ? 1 : 4)))
+          && d.duration is number && d.duration > 0 && d.duration < 3600
+          && d.width is int && d.width > 0 && d.height is int && d.height > 0
+          && d.fileSize is int && d.fileSize > 0
+          && d.details is map
+          && (d.gradingVersion == 'stage-v1'
+            ? d.details.keys().hasOnly(['stageDuration','resolution','ratio','motion','light','bitrate'])
+            : d.details.keys().hasOnly(['timelineEvidence','resolution','ratio','motion','light','bitrate']))
+          && d.stages is map && st.keys().hasOnly(['0','1','2','3'])
+          && d.studentDeclaredStages is map
+          && d.studentDeclaredStages.keys().hasOnly(['0','1','2','3'])
+          && st.get('0',0) is int && st.get('0',0) >= 0 && st.get('0',0) <= 100
+          && st.get('1',0) is int && st.get('1',0) >= 0 && st.get('1',0) <= 100
+          && st.get('2',0) is int && st.get('2',0) >= 0 && st.get('2',0) <= 100
+          && st.get('3',0) is int && st.get('3',0) >= 0 && st.get('3',0) <= 100;
+      }
+      function valid() { return validLegacy() || validStage(); }
+      allow get: if owner() || isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create: if owner() && ownClass() && valid();
+      allow update: if owner() && ownClass() && valid()
+        && request.resource.data.studentUid == resource.data.studentUid
+        && request.resource.data.className == resource.data.className
+        && request.resource.data.seatNo == resource.data.seatNo
+        && request.resource.data.name == resource.data.name;
+      allow delete: if false;
+    }
+
+    // ===== 11602 旅拍作品（學生僅可繳交，不能評分） =====
+    match /travelSubmissions/{studentUid} {
+      function owner() { return signedIn() && request.auth.uid == studentUid; }
+      function validSubmission() {
+        return request.resource.data.keys().hasOnly([
+          'studentUid','className','seatNo','name','submissionId','storagePath',
+          'fileName','fileSize','durationSeconds','description','submittedAt','term','unit'
+        ]) && request.resource.data.keys().hasAll([
+          'studentUid','className','seatNo','name','submissionId','storagePath',
+          'fileName','fileSize','submittedAt','term','unit'
+        ]) && request.resource.data.studentUid == studentUid
+          && request.resource.data.term == '11602'
+          && request.resource.data.unit == 'media'
+          && request.resource.data.submissionId is string
+          && request.resource.data.submissionId.matches('^[A-Za-z0-9_-]{16,80}$')
+          && request.resource.data.storagePath == 'travel11602/' + studentUid + '/' + request.resource.data.submissionId + '.mp4'
+          && request.resource.data.fileName is string
+          && request.resource.data.fileName.size() <= 160
+          && request.resource.data.fileSize is int
+          && request.resource.data.fileSize > 0
+          && request.resource.data.fileSize <= 150 * 1024 * 1024
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 1000
+          && request.resource.data.durationSeconds is number
+          && request.resource.data.durationSeconds >= 0
+          && request.resource.data.durationSeconds <= 600
+          && request.resource.data.submittedAt == request.time;
+      }
+      function ownIdentity() {
+        return exists(/databases/$(database)/documents/students/$(studentUid))
+          && request.resource.data.className == get(/databases/$(database)/documents/students/$(studentUid)).data.className
+          && request.resource.data.seatNo == get(/databases/$(database)/documents/students/$(studentUid)).data.seatNo
+          && request.resource.data.name == get(/databases/$(database)/documents/students/$(studentUid)).data.name;
+      }
+      allow get: if owner() || isAdmin() || teachesClass(resource.data.className);
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create: if owner() && validSubmission() && ownIdentity();
+      allow update: if owner() && validSubmission() && ownIdentity()
+        && request.resource.data.studentUid == resource.data.studentUid
+        && request.resource.data.className == resource.data.className
+        && request.resource.data.seatNo == resource.data.seatNo
+        && request.resource.data.name == resource.data.name;
+      allow delete: if false;
+    }
+
+    // ===== 11602 旅拍評分（只允許教師寫，學生唯讀自己的分數） =====
+    match /travelGrades/{studentUid} {
+      function validGrade() {
+        return request.resource.data.keys().hasOnly([
+          'studentUid','className','submissionId','story','editing','visual','audio',
+          'score','passed','feedback','gradedBy','gradedAt'
+        ]) && request.resource.data.keys().hasAll([
+          'studentUid','className','submissionId','story','editing','visual','audio',
+          'score','passed','feedback','gradedBy','gradedAt'
+        ]) && request.resource.data.studentUid == studentUid
+          && request.resource.data.gradedBy == request.auth.uid
+          && request.resource.data.gradedAt == request.time
+          && request.resource.data.story is int && request.resource.data.story >= 0 && request.resource.data.story <= 25
+          && request.resource.data.editing is int && request.resource.data.editing >= 0 && request.resource.data.editing <= 25
+          && request.resource.data.visual is int && request.resource.data.visual >= 0 && request.resource.data.visual <= 25
+          && request.resource.data.audio is int && request.resource.data.audio >= 0 && request.resource.data.audio <= 25
+          && request.resource.data.score == request.resource.data.story + request.resource.data.editing + request.resource.data.visual + request.resource.data.audio
+          && request.resource.data.passed == (request.resource.data.score >= 85)
+          && request.resource.data.feedback is string && request.resource.data.feedback.size() <= 2000
+          && exists(/databases/$(database)/documents/travelSubmissions/$(studentUid))
+          && request.resource.data.submissionId == get(/databases/$(database)/documents/travelSubmissions/$(studentUid)).data.submissionId
+          && request.resource.data.className == get(/databases/$(database)/documents/travelSubmissions/$(studentUid)).data.className;
+      }
+      allow get: if signedIn() && (request.auth.uid == studentUid || isAdmin() || teachesClass(resource.data.className));
+      allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
+      allow create, update: if isTeacher() && teachesClass(request.resource.data.className) && validGrade();
+      allow delete: if false;
+    }
+
+    // ===== 教師權限 =====
+    match /teachers/{teacherUid} {
+      allow get: if signedIn() &&
+        (request.auth.uid == teacherUid || isAdmin());
+
+      allow list: if isAdmin();
+
+      allow write: if false;
+    }
+  }
+}

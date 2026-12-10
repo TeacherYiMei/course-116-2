@@ -22,5 +22,23 @@
   <div id="hub"><p class="soft">載入中…</p></div>
 </main>
 <script>UI.requireLogin(function () { HUB.render(); });</script>
+<script>
+(function(){
+  // 課程入口只加在下學期地圖，不占用星星分母或干擾其他單元。
+  function showFilmLinks(){
+    const grid=document.querySelector('#hub > section.grid.g2');
+    if(!grid)return;
+    if(document.getElementById('film-second-term-tools'))return;
+    const section=document.createElement('section');section.id='film-second-term-tools';section.className='card';
+    section.style.cssText='grid-column:1/-1;border:2px solid #9acbd8;background:#f1fbff;padding:18px';
+    section.innerHTML='<h2 style="margin:0 0 6px">🎬 116-2 微電影實作工作站</h2><p class="small">接續上學期的三場景劇本與拍攝素材。先學聲音，再剪輯，最後輸出；不必等其他同學完成才能練習。</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn primary" href="audio.html">🎧 ① 聲音與音效</a><a class="btn" href="film-workflow.html">🎞️ ② 280 秒剪輯</a><a class="btn" href="../shared/educase-film.html#filmScriptReview">📝 回顧小組劇本</a></div>';
+    grid.insertBefore(section,grid.firstChild);
+  }
+  const root=document.getElementById('hub');
+  if(root)new MutationObserver(showFilmLinks).observe(root,{childList:true,subtree:true});
+  window.addEventListener('load',showFilmLinks);
+  window.addEventListener('store:change',showFilmLinks);
+})();
+</script>
 </body>
 </html>

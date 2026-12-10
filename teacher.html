@@ -191,10 +191,14 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <section id="dashboard" class="hidden">
 
 <div class="card">
-<div class="toolbar"><a href="#filmGroupTeacher" class="soft" style="text-decoration:none;background:#dff8f1;color:#07564b;padding:10px 14px;border-radius:10px;font-weight:800">🎬 微電影小組管理（請先選微電影單元）</a><b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
+<div class="toolbar"><a href="#filmGroupTeacher" class="soft" style="text-decoration:none;background:#dff8f1;color:#07564b;padding:10px 14px;border-radius:10px;font-weight:800">🎬 微電影小組管理（請先選微電影單元）</a><a href="#filmScriptGradeTeacher" class="soft" style="text-decoration:none;background:#e7edff;color:#293e80;padding:10px 14px;border-radius:10px;font-weight:800">📝 三場景劇本評分與匯出</a>　<b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
 <button id="refreshBtn" class="soft">重新整理</button><button id="exportBtn" class="export">📗 下載此班 Excel</button><button id="trashStudentBtn" class="soft" type="button">🗃️ 回收桶</button><a class="auditLink" href="teacher-audit.html">🔎 異常檢查</a><span id="dbStatus" class="status"></span></div>
 <div class="summary"><div class="metric">學生人數<b id="studentCount">0</b></div><div class="metric">平均星星<b id="avgStars">0</b></div><div class="metric">平均評分<b id="avgScore">0</b></div><div class="metric">完成人數<b id="doneCount">0</b></div></div>
 </div>
+<section id="filmScriptGradeTeacher" class="card" style="border:3px solid #8195d5;border-radius:16px;padding:18px;margin:16px 0;background:#f4f7ff;scroll-margin-top:14px">
+<h2 style="margin:0 0 8px">📝 三場景劇本評分｜教師工作區</h2>
+<p style="margin:0 0 10px">這裡才是<strong>劇本送審與評分</strong>，不同於一般星星表。組長送審後，教師可看三場景快照、四項五等第、個人參與、退回修改及匯出成績。未送審的小組不會出現在清單。</p>
+</section>
 <div class="card">
   <h2 style="margin:0 0 8px">📚 各單元學習進度</h2>
   <div class="status" style="font-size:15px">請選擇單元，獨立查看該單元每位學生的星星與關卡完成情形；切換單元不會修改學生資料。</div>
@@ -228,7 +232,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
   </div>
   <p class="term-hint hidden" data-term-group="year">全學年總覽分別統計兩學期星數，不把未標註學期的舊資料當成下學期成績。</p>
   <div class="moduleFocus"><div><strong id="moduleFocusTitle">單元一｜數位時代</strong><br><small id="moduleFocusNote">每位學生的本單元星星及各關卡紀錄</small></div><div><span class="focusCount" id="moduleFocusAverage">0</span> <small>平均星星</small></div></div>
-  <section id="filmScriptGradeTeacher" style="border:2px solid #86a4d4;border-radius:12px;padding:14px;margin:12px 0;background:#f4f7ff"></section>
+  
   <section id="filmGroupTeacher" data-version="17.88" data-purpose="film-groups" hidden style="border:2px solid #42a4a5;border-radius:16px;padding:18px;margin:12px 0;background:#f3fbfa"></section>
   <div id="filmLegacyProgress" hidden style="margin:8px 0"><button type="button" id="filmLegacyToggle" class="soft" style="padding:9px 13px">📊 顯示舊版個人星星表（選用）</button></div>
   <div class="tableWrap moduleTable"><table><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="maintainCol">維護</th><th id="moduleStarHeader">單元一星星</th><th>各關卡星星</th><th>完成度</th><th>最近更新</th></tr></thead><tbody id="rows"></tbody></table></div>

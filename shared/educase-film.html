@@ -180,6 +180,16 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 @media(max-width:850px){.film-member-card{grid-template-columns:95px 1fr 1fr}.film-member-card label:nth-child(4){grid-column:1/-1}}
 @media(max-width:550px){.film-member-card{grid-template-columns:1fr 1fr}.film-member-card label:nth-child(3),.film-member-card label:nth-child(4){grid-column:1/-1}}
 </style>
+<style id="film-entry-v1805">
+.film-entrance-help,.film-nextterm-note,.film-teacher-note{padding:12px 15px;background:#f0f8fa;border-radius:12px;line-height:1.7;margin:12px 0}
+.film-teacher-note{background:#eef3ff}.film-main-menu button{min-height:132px;border-width:2px;text-align:left}
+.film-main-menu button b{display:block;font-size:1.09rem}.film-main-menu button span{font-size:.88rem;margin-top:9px}
+.film-optional-menu{margin:16px 0;border:1px solid #c5dce6;border-radius:12px;padding:10px 15px}
+.film-optional-menu>summary{cursor:pointer;font-weight:700;padding:10px 0}
+.film-optional-menu .topic-menu button{min-height:95px}
+#filmGroupAssignmentsEntry,#filmPromptEntry,#filmScriptReview,#filmPlanQuick{scroll-margin-top:65px}
+@media(max-width:680px){.film-main-menu{grid-template-columns:1fr}.film-main-menu button{min-height:100px}}
+</style>
 </head>
 <body>
 <main>
@@ -195,14 +205,21 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="topics">
 <h2>🎬 微電影學習入口</h2>
 <p>影片主題已在上一堂課選定；這週開始共同編劇，接著製作分鏡與拍攝清單、安排兩堂操場拍攝，最後用一堂課把素材匯入 Canva 並分類。聲音與音效安排在下學期，不是本學期必做。</p>
-<div class="topic-menu" id="topicMenu">
-<button type="button" data-topic-choice="plan">✍️ ① 開始我的微電影企畫<span>組員分工、影片主題、完整劇本、角色台詞、逐鏡秒數與可列印工作單</span></button>
-<a class="film-next-term-link" href="../11602/audio.html">🎧 下學期課程｜聲音與音效教室 <span>旁白錄音、現場音、音檔授權、配樂與 Canva 混音；上學期無須完成</span></a>
-<button type="button" data-topic-choice="concepts">🎞️ ② 多媒體概念四關<span>解析度、時間軸、影像與著作權基礎</span></button>
-<button type="button" data-topic-choice="plan">✍️ AI 提示詞創作冒險（五站）<span>在第一站下方直接開啟正式五站；登入後逐站領取星星，教師端同步查看</span></button>
-<button type="button" data-topic-choice="ai">🤖 ③ AI 創作先修六關<span>了解 AI、查證、創意發想與安全使用</span></button>
-<button type="button" data-topic-choice="calendar">📅 ④ 課程進度與寒假準備<span>上學期時程、Canva 素材整理與備份</span></button>
+<p class="film-entrance-help">本學期只要照順序完成以下四步。<strong>組長負責分工、三場景整合及送審；組員負責自己的構想與場景內容。</strong> 若已完成前一步，可直接點選下一步，不必重做。</p>
+<div class="topic-menu film-main-menu" id="topicMenu">
+<button type="button" data-topic-choice="plan" data-film-jump="filmGroupAssignmentsEntry"><b>👥 ① 小組分工｜先由組長安排</b><span>三個場景指定導演、拍攝者、演員及角色；全組皆可查看。</span></button>
+<button type="button" data-topic-choice="plan" data-film-jump="filmPromptEntry"><b>🤖 ② AI 提問與三場景編寫</b><span>先練習提示詞，再撰寫場景；場景導演整合，全組共享。五站星星在這裡。</span></button>
+<button type="button" data-topic-choice="plan" data-film-jump="filmScriptReview"><b>📝 ③ 劇本檢查與送審</b><span>組長檢查三場景後提交；全組查看教師回饋。教師評分在教師端。</span></button>
+<button type="button" data-topic-choice="plan" data-film-jump="filmPlanQuick"><b>📦 ④ 下載與繳交小組成果</b><span>自動整理已儲存的劇本，下載交給老師；下載不等於已送審。</span></button>
 </div>
+<details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
+<div class="topic-menu">
+<button type="button" data-topic-choice="concepts">🎞️ 多媒體概念四關<span>解析度、時間軸、影像與著作權。</span></button>
+<button type="button" data-topic-choice="ai">🤖 AI 基礎先修六關<span>了解 AI、查證與安全使用；不同於上面的劇本提示詞五站。</span></button>
+<button type="button" data-topic-choice="calendar">📅 上學期進度及素材整理<span>拍攝、Canva 素材備份與寒假準備。</span></button>
+</div></details>
+<p class="film-nextterm-note">🎧 聲音、音效、配樂、Canva 正式剪輯均在 <a href="../11602/hub.html">下學期闖關地圖</a>，不列入本學期必做項目。</p>
+<p class="film-teacher-note">👩‍🏫 教師要批改劇本？請登入 <a href="../teacher.html#filmScriptGradeTeacher">教師端「三場景劇本評分」</a>，查看組長送審作品、五等第及個人參與評分。</p>
 </section>
 <div id="topicTop" class="topic-top" hidden><button type="button" id="backTopics">← 返回主題選單</button><strong id="topicName"></strong></div>
 <section id="calendar">
@@ -275,9 +292,9 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=18.00" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
-<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.03" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>上方「第一步」已安排分工。每人完成 AI 提示詞後，自己的構想會歸入指定場景；場景導演整合劇情與台詞，全組查看共享內容，組長最後定稿。</p></section>
+<section id="filmGroupWorkspace" class="mission-lesson" data-version="18.05" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>先完成上面的 AI 提問練習，再寫自己的場景構想。場景導演在此整理三場景共享稿，組長確認後前往第三步送審；已存的劇本與星星不會因切換入口被清除。</p></section>
 
-<section id="filmScriptReview" class="mission-lesson" style="padding:16px;border:2px solid #9fa9db;border-radius:14px;margin:15px 0"><h3>📝 劇本送審與教師回饋</h3><p>請先以學生帳號完成三個場景，再由組長送交教師。</p></section>
+<section id="filmScriptReview" class="mission-lesson" style="padding:16px;border:3px solid #697bbd;border-radius:14px;margin:15px 0;scroll-margin-top:16px"><h2>📝 第三步｜劇本送審與教師回饋</h2><p>組長點「送交教師評閱」後，教師端的「三場景劇本評分」就會出現這組作品。若目前還沒送審，請先回上方完成分工、劇本和台詞。此區的送審功能會在學生登入後載入。</p></section>
 <section id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><h3>📦 最後一步｜下載小組三場景成果，交給老師</h3><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載目前小組成果 TXT</button><p id="filmExportStatus" role="status" aria-live="polite">下載後請依老師指定的平台上傳檔案。下載本身<strong>不等於已繳交</strong>，此處不會自動傳檔給教師。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></section>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
@@ -1339,11 +1356,19 @@ function showTopic(topic,updateHash=true){
   if(updateHash){history.replaceState(null,'',valid?'#'+valid:'#topics');}
   window.scrollTo({top:0,behavior:'instant'});
 }
-document.querySelectorAll('[data-topic-choice]').forEach(button=>button.addEventListener('click',()=>{showTopic(button.dataset.topicChoice);if(button.textContent.includes('AI 提示詞創作冒險')){const d=document.getElementById('filmPromptToggle');if(d)d.open=true;d?.scrollIntoView({block:'start',behavior:'smooth'});}}));
+document.querySelectorAll('[data-topic-choice]').forEach(button=>button.addEventListener('click',()=>{
+ showTopic(button.dataset.topicChoice);
+ const id=button.dataset.filmJump;
+ if(id){
+  if(id==='filmPromptEntry')document.getElementById('filmPromptToggle')?.setAttribute('open','');
+  requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'smooth'}));
+ }
+}));
 $('backTopics').onclick=()=>showTopic('');
 const incoming=location.hash.replace('#','');
 // 企畫是進入本單元的預設首頁；其餘課程仍可從「其他學習主題」切換。
-showTopic(({idea:'plan',aiPrimer:'ai',cut:'cut',concepts:'plan'}[incoming])||incoming||'plan',false);
+showTopic(({idea:'plan',aiPrimer:'ai',cut:'cut',concepts:'concepts'}[incoming])||(['filmGroupAssignmentsEntry','filmPromptEntry','filmScriptReview','filmPlanQuick'].includes(incoming)?'plan':incoming)||'',false);
+if(['filmGroupAssignmentsEntry','filmPromptEntry','filmScriptReview','filmPlanQuick'].includes(incoming))requestAnimationFrame(()=>document.getElementById(incoming)?.scrollIntoView({block:'start'}));
 // 把真正可編輯的第一站置於頁面前端；長篇教材放在後面供需要時參考。
 const mainPlan=document.createElement('div'); mainPlan.id='filmMainEditor';
 const quick=document.getElementById('filmPlanQuick');quick.after(mainPlan);

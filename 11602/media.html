@@ -23,12 +23,17 @@
 <body>
 <main class="wrap">
   <header id="topbar"></header>
-  <section class="card" style="margin:16px 0;background:linear-gradient(110deg,#eef7ff,#fff7ed);border:2px solid #93c5fd">
-    <p class="kicker">🎬 下學期專題｜跟著做、完成自己的作品</p>
-    <h2 style="font-size:1.5rem">280 秒校園微電影｜讓核心價值變成看得見的故事</h2>
-    <p class="small">可選畢旅紀錄、校園生活、社區探索、公益行動、個人成長或自由主題。這次採用「看一步、到 Canva 做一步、回來檢查」的雙分頁教學，完成素材整理、剪輯、字幕、動畫、配樂與 MP4 輸出。</p>
-    <p style="font-weight:800;color:#13577c">① 開啟下方操作教室　② 在新分頁開 Canva　③ 跟著教學親手做　④ 回來核對、領星星</p>
-    <a class="btn primary" href="canva-travel.html" style="margin-top:12px;display:inline-flex">🎨 開始 Canva 邊學邊做教室</a>
+  <section class="card" style="margin:16px 0;border:2px solid #9bd1e0;background:#f5fcff" aria-labelledby="filmCourseHeading">
+    <p class="kicker">🎬 116-2 下學期｜多媒體實作</p>
+    <h2 id="filmCourseHeading" style="font-size:1.5rem">280 秒校園微電影｜把三個場景做成完整作品</h2>
+    <p>接續上學期完成的主題、三場景劇本與拍攝素材。<b>先學聲音，再剪影片，最後由組長整合與全組確認。</b> 沒有素材的學生可以先用練習影片操作，不鎖關。</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0">
+      <a class="btn primary" href="audio.html" style="white-space:normal;text-align:left;line-height:1.7">🎧 第一步｜聲音與音效<br><small>旁白、現場音、授權、配樂與音量</small></a>
+      <a class="btn" href="film-workflow.html" style="white-space:normal;text-align:left;line-height:1.7;background:#d9f1fb;color:#155777">🎞️ 第二步｜Canva 影片剪輯<br><small>素材整理、精剪、字幕、轉場與輸出</small></a>
+      <a class="btn" href="film-workflow.html#final" style="white-space:normal;text-align:left;line-height:1.7;background:#e9f6e9;color:#175c42">✅ 第三步｜小組驗收與分享<br><small>檢查三幕銜接、授權與 MP4 播放</small></a>
+    </div>
+    <details><summary>沒有影片或想找回上學期企畫？</summary><p>可以先用 Canva 練習素材操作，不須等全組準備完成。<a href="../shared/educase-film.html#plan">開啟上學期小組劇本</a>。</p></details>
+    <p class="small" style="margin:12px 0 0">下方是原本的多媒體知識闖關與學習任務；與上面的影片製作流程不同，原有星星及完成紀錄不變。</p>
   </section>
   <nav id="ucards" class="ucards" aria-label="課程小卡：選一個部分開始"></nav>
   <div id="games"></div>

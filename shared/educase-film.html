@@ -256,12 +256,12 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
 <p>先做這一步，再進入下方三場景編寫。 從片名、開場、三場景到提示詞逐步引導；保留學生創意，不讓 AI 代寫整部劇本。可自由切換，不鎖關。</p>
 <details id="filmPromptToggle" open><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 第一步：先學 AI 提示詞（五站各 1 星）</summary>
-<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=17.94" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
+<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=17.97" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
 </section>
 <section id="filmGroupWorkspace" class="mission-lesson" data-version="17.96" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 三場景共編工作室</h2><p><b>先學 AI 提示詞，再編寫場景。</b> 每人一個主要劇本輸入框；組長整理的三場景會同步讓全組看到。</p></section>
 
-<div id="filmPlanQuick" style="background:#f0f7fc;border:1px solid #b7d5e2;border-radius:12px;padding:14px;margin:12px 0"><b>✅ 依序完成：提示詞練習 → 場景草稿 → 組長整理共享版</b><p>上方先引導 AI 提示詞，接著每人只需一個主要劇本輸入框；組長在同頁維護全組可見的三場景。舊版個人企畫仍可選擇展開。</p><button id="showLegacyFilmPlan" class="secondary" type="button">📖 展開舊版個人企畫（選用）</button></div>
+<div id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0"><h3>🎥 下一關｜從三場景劇本到拍攝分鏡</h3><p>完成上方故事編寫後，請先由組長整理三場景，再規劃拍攝鏡頭與秒數。企畫答案已由提示詞任務帶入，不必重新填寫整張舊表單。</p><button id="goFilmStoryboard" type="button">🎥 下一關：分鏡與拍攝任務 →</button> <button id="showLegacyFilmPlan" class="secondary" type="button">需要補充資料？展開進階企畫表</button></div>
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
 <button type="button" id="previewAllLessons">📚 需要說明時，查看五站完整教學</button>
@@ -556,6 +556,37 @@ async function saveTeamToCloud(){
 const saved=()=>{try{localStorage.setItem(key(),JSON.stringify(draft));}catch(e){};
   clearTimeout(teamSaveTimer);teamSaveTimer=setTimeout(saveTeamToCloud,1700);
 };
+// v17.97: One source of truth for guided story, keeping existing plan intact.
+// Only accept messages from the exact embedded prompt page on this origin.
+window.addEventListener('message',event=>{
+ const frame=document.getElementById('filmPromptFrame');
+ if(!frame||event.source!==frame.contentWindow||event.origin!==location.origin||!event.data)return;
+ const message=event.data;
+ if(message.type==='film-prompt-request-existing-v1797'){
+   const existing={theme:draft.projectType||'',subtopic:draft.subtopic||'',title:draft.title||'',message:draft.message||'',place:draft.openingLocation||'',character:draft.storyCharacters||'',opening:draft.open||'',act1:draft.visit||'',act2:draft.conflict||'',act3:draft.ending||'',scene:draft.myScene||'',duration:draft.sceneConstraints||'',prompt:draft.aiPrompt||'',issue:draft.aiPromptIssue||'',revision:draft.aiPromptRevision||''};
+   frame.contentWindow.postMessage({type:'film-prompt-existing-plan-v1797',fields:existing},location.origin);
+   return;
+ }
+ if(message.type==='film-prompt-go-scene-v1797'){
+   document.getElementById('filmGroupWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});
+   return;
+ }
+ if(message.type!=='film-prompt-draft-update-v1797'||!message.fields||typeof message.fields!=='object')return;
+ const f=message.fields;
+ const validTopic=typeof f.theme==='string'&&projectTypes.includes(f.theme);
+ // Never silently replace a category with an invalid select option.
+ if(validTopic)draft.projectType=f.theme;
+ const mapping={subtopic:'subtopic',title:'title',message:'message',place:'openingLocation',
+  character:'storyCharacters',opening:'open',act1:'visit',act2:'conflict',act3:'ending',
+  scene:'myScene',duration:'sceneConstraints',prompt:'aiPrompt',issue:'aiPromptIssue',revision:'aiPromptRevision'};
+ for(const [src,dest] of Object.entries(mapping)){
+   if(typeof f[src]==='string'&&f[src].trim())draft[dest]=f[src].slice(0,6000);
+ }
+ if(typeof f.theme==='string'&&f.theme.trim()&&!validTopic)draft.subtopic=draft.subtopic||f.theme.slice(0,300);
+ // Existing user answers, group scripts and stars are intentionally never deleted.
+ saved();
+});
+
 window.addEventListener('courseauth:stable',()=>setTimeout(saveTeamToCloud,500));
 window.addEventListener('load',()=>setTimeout(saveTeamToCloud,1500));
 
@@ -1294,12 +1325,17 @@ document.addEventListener('change',e=>{if(e.target?.dataset?.id==='projectType')
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.1/mammoth.browser.min.js" defer></script>
 <script>
 // Only toggles presentation. The old draft is still stored and can be reopened.
+document.getElementById('goFilmStoryboard')?.addEventListener('click',function(){
+ document.body.classList.add('legacy-plan-open');
+ const legacy=document.getElementById('showLegacyFilmPlan');if(legacy)legacy.textContent='收合進階企畫表';
+ document.getElementById('stageContent')?.scrollIntoView({behavior:'smooth',block:'start'});
+});
 document.getElementById('showLegacyFilmPlan')?.addEventListener('click',function(){
   const open=document.body.classList.toggle('legacy-plan-open');
-  this.textContent=open?'📖 收合舊版個人企畫':'📖 展開舊版個人企畫（選用）';
+  this.textContent=open?'收合進階企畫表':'需要補充資料？展開進階企畫表';
 });
 </script>
-<script src="film-group-student.js?v=17.96" defer></script>
+<script src="film-group-student.js?v=17.97" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

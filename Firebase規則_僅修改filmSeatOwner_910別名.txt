@@ -1,0 +1,21 @@
+【v18.10 唯一需要調整的 Firestore 規則】
+請在目前已發布的 firestore.rules 找到：
+
+function filmSeatOwner(className, seatNo) {
+  return signedIn() && request.auth.token.email ==
+    ('python1151-' + className + '-' + seatNo + '@student.course115.local');
+}
+
+只將這個函式替換為：
+
+function filmSeatOwner(className, seatNo) {
+  return signedIn() && (
+    request.auth.token.email ==
+      ('python1151-' + className + '-' + seatNo + '@student.course115.local')
+    || (className == '910' && seatNo == '30'
+      && request.auth.token.email == 'python1151-910-36@student.course115.local')
+  );
+}
+
+含意：僅在微電影小組的身分判斷中，讓 910-36 可以代表 910-30；不開放其他班級、其他座號，也不改變星星系統權限。
+注意：部署前先備份目前 Firebase 線上規則。若線上規則函式不同，請先核對而不要盲目覆蓋。GitHub 上傳不會自動更新 Firebase 規則。

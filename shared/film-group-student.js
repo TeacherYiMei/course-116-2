@@ -95,7 +95,8 @@ let reloadAfterLoad=false;async function loadStudent(){if(unsubscribeShared){uns
   const me=window.STORE?.me?.();if(me&&(String(me.cls)!==String(membership.className)||Number(me.seat)!==Number(membership.seatNo)))throw Error('地圖登入身分與 Firebase 帳號不一致；請使用同一名學生帳號登入');
   await Promise.all([fetchGroup(),fetchMine()]);render();
 }catch(e){container.replaceChildren();previewImport();msg('小組載入失敗：'+(e.code||e.message)+'。請確認教師已完成匯入與 Firestore 規則部署。');const p=document.getElementById('filmAssignmentLoading');if(p)p.textContent='❌ 尚無法載入分工：'+(e.code||e.message)+'。先確認正式學生登入、教師匯入及 Firebase 權限。';}finally{authLoading=false;if(reloadAfterLoad){reloadAfterLoad=false;loadStudent();}}}
-function isLeader(){return Number(group?.leaderSeatNo||group?.members?.find(m=>m.isLeader)?.seatNo)===Number(membership?.seatNo);}
+function myCanonicalSeat(){return (String(membership?.className)==='910'&&String(membership?.seatNo)==='36'&&String(membership?.aliasOfSeatNo)==='30')?'30':String(membership?.seatNo||'');}
+function isLeader(){return Number(group?.leaderSeatNo||group?.members?.find(m=>m.isLeader)?.seatNo)===Number(myCanonicalSeat());}
 function legacyTaskLabel(t){return [t.role,t.task].filter(Boolean).join('｜')||'編寫劇本';}
 function textFromOldTask(t){
  if(!t)return '';
@@ -110,7 +111,7 @@ const guidedContent=(fields,i)=>[
  ['開場',fields.opening],['本場景構想',fields['act'+i]],['AI 提問詞',fields.prompt]
 ].filter(([,v])=>String(v||'').trim()).map(([k,v])=>k+'：'+String(v).trim()).join('\n');
 const fixedScenes=()=>Array.from({length:3},(_,i)=>({number:i+1,...(Array.isArray(group?.scenes)?group.scenes[i]:null)}));
-const mySeat=()=>String(membership?.seatNo||'').padStart(2,'0');
+const mySeat=()=>myCanonicalSeat().padStart(2,'0');
 function isDirector(i){return String(fixedScenes()[i-1]?.directorSeatNo||'').padStart(2,'0')===mySeat();}
 function guidedFromStore(){try{return window.STORE?.level?.('filmPrep','FP_GUIDED')?.extra?.guidedPlan?.fields||null;}catch{return null;}}
 let importingGuided=false;

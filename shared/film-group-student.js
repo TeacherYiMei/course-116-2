@@ -13,7 +13,7 @@ const refresh=mkRefresh();function mkRefresh(){const b=document.createElement('b
 const mk=(tag,parent,text)=>h(tag,text,parent);
 let auth,db,fs,authListenerInstalled=false,authLoading=false,groupId='',membership=null,group=null,uid='',myDoc=null;
 let stagedText='';
-let unsubscribeShared=null, sharedPreviewUpdater=null;
+let unsubscribeShared=null, unsubscribeDrafts=null, sharedPreviewUpdater=null;
 const work=['導演／統籌','編劇／台詞','分鏡／鏡頭設計','攝影','演員／表演','場記／進度','道具／場景','素材整理','其他'];
 function input(parent,label,value='',rows=0){const l=mk('label',parent,label);l.style.display='block';l.style.margin='8px 0';const i=mk(rows?'textarea':'input',l);i.style.width='100%';i.style.padding='9px';if(rows)i.rows=rows;i.value=value||'';return i;}
 function btn(parent,title,fn){const b=mk('button',parent,title);b.type='button';b.style.margin='6px';b.onclick=fn;return b;}
@@ -74,7 +74,7 @@ async function init(){try{
  authListenerInstalled=true;
  au.onAuthStateChanged(auth,()=>{loadStudent();});
 }catch(e){container.replaceChildren();previewImport();msg('初始化失敗：'+(e.code||e.message));}}
-let reloadAfterLoad=false;async function loadStudent(){if(unsubscribeShared){unsubscribeShared();unsubscribeShared=null;}sharedPreviewUpdater=null;if(authLoading){reloadAfterLoad=true;return;}authLoading=true;try{
+let reloadAfterLoad=false;async function loadStudent(){if(unsubscribeShared){unsubscribeShared();unsubscribeShared=null;}if(unsubscribeDrafts){unsubscribeDrafts();unsubscribeDrafts=null;}sharedPreviewUpdater=null;if(authLoading){reloadAfterLoad=true;return;}authLoading=true;try{
  document.getElementById('filmSceneAssignments')?.remove();
  const host=document.getElementById('filmGroupAssignmentsEntry');
  if(host && !document.getElementById('filmAssignmentLoading')){
@@ -185,7 +185,7 @@ function render(){
  const editor=mk('textarea',workPanel);editor.rows=11;editor.placeholder='例如：\n地點：教室\n人物：小杰、小安\n劇情：小杰發現桌上多了一張紙條……\n台詞：小安：「你看過這個嗎？」\n鏡頭：紙條特寫 → 角色反應';editor.style.cssText='width:100%;min-height:210px;padding:14px;border:2px solid #91b8db;border-radius:12px;font:inherit;line-height:1.7';
  const hint=mk('p',workPanel,'');hint.style.cssText='padding:8px 10px;background:#edf6ff;border-radius:9px';
  const localDrafts=new Map();
- function findTask(scene){return taskList.find(t=>t.scene===scene);}
+ function findTask(scene){return taskList.find(t=>t.scene===scene&&t.source!=='guided-prompt-v1800')||taskList.find(t=>t.scene===scene);}
  function loadEditor(){const sc=selection.value;editor.value=localDrafts.has(sc)?localDrafts.get(sc):textFromOldTask(findTask(sc));hint.textContent='目前編輯：'+sc+'；這是你的個人稿，按「儲存我的場景草稿」後，全組可以在下方看到，組長可帶入共享版。';}
  selection.addEventListener('change',loadEditor);editor.addEventListener('input',()=>{localDrafts.set(selection.value,editor.value);hint.textContent='⚠️ 有未儲存文字，請按「儲存我的場景草稿」。';});loadEditor();
  const progress=mk('p',workPanel,'目前狀態：'+(myDoc.status||'未開始'));progress.style.fontWeight='bold';
@@ -198,7 +198,7 @@ function render(){
   draftBtn.disabled=completeBtn.disabled=true;
   try{
    const nextTasks=taskList.map(t=>({...t}));
-   const index=nextTasks.findIndex(t=>t.scene===currentScene);
+   const index=nextTasks.findIndex(t=>t.scene===currentScene&&t.source!=='guided-prompt-v1800');
    const original=index>=0?nextTasks[index]:{};
    const updated={...original,scene:currentScene,role:original.role||'編劇／台詞',task:original.task||'編寫'+currentScene+'劇本',content:editor.value.slice(0,14000),plot:'',dialogue:'',shots:'',location:'',characters:'',seconds:''};
    if(index>=0)nextTasks[index]=updated;else nextTasks.push(updated);
@@ -329,7 +329,7 @@ function render(){
  setTimeout(()=>{const fields=guidedFromStore();if(fields)syncGuided(fields,true);},900);
  const leaderPanel=mk('section',container);leaderPanel.style.cssText='border:2px solid #bd99dc;border-radius:15px;padding:16px;background:#faf6ff;margin:14px 0';
  mk('h3',leaderPanel,'📘 全組共享三場景｜組長編輯、所有組員可見');
- mk('p',leaderPanel,'這裡才是全組共同看的版本。組長存檔後，不必等三幕都寫完，所有組員重新讀取或即時更新就看得到。');
+ mk('p',leaderPanel,'組員按「儲存我的場景草稿」後，該幕會自動顯示在下方「個人草稿」供全組閱讀；組長可另行整理正式共享版本，兩者互不覆蓋。');
  const published=mk('div',leaderPanel);published.id='filmSharedPublished';
  const leaderEdit=mk('div',leaderPanel);leaderEdit.id='filmLeaderEditor';
  let latestVersion=String(group.finalizedAt?.seconds||'')+':'+String(group.finalizedAt?.nanoseconds||'');
@@ -359,18 +359,47 @@ function render(){
  }else{
   mk('p',leaderEdit,'此區由組長編輯；你可以閱讀共享版本，並在上方編寫自己的場景草稿。');
  }
+ let draftSnapshots=[];
  function showPublished(){
   published.replaceChildren();
   const items=Array.isArray(group?.finalizedScenes)?group.finalizedScenes:[];
   for(let i=0;i<3;i++){
    const panel=mk('div',published);panel.style.cssText='margin:8px 0;padding:10px;background:white;border:1px solid #dcd2ea;border-radius:10px';
    mk('strong',panel,sceneNames[i]);
-   const val=String(items[i]?.content||'');const pre=mk('pre',panel,val||'組長尚未整理這一場（目前可先閱讀同學原稿）。');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0';
+   const val=String(items[i]?.content||'');
+   const pre=mk('pre',panel,val||'👀 組長尚未整理正式共享版；下方仍可直接閱讀組員已存的草稿。');
+   pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0';
+   const drafts=[];
+   for(const d of draftSnapshots){
+    for(const t of Array.isArray(d.tasks)?d.tasks:[d]){
+     if(Number((String(t.scene||'').match(/[123]/)||[])[0])!==i+1)continue;
+     if(t.source==='guided-prompt-v1800')continue;
+     const text=textFromOldTask(t).trim();if(!text)continue;
+     drafts.push({seat:String(d.seatNo||'').padStart(2,'0'),status:d.status||'進行中',text});
+    }
+   }
+   const head=mk('div',panel,'📝 本場已儲存的個人草稿（全組可看）｜'+drafts.length+' 份');
+   head.style.cssText='font-weight:700;color:#27647f;margin:12px 0 6px';
+   if(!drafts.length){mk('p',panel,'目前尚無已儲存的場景草稿；編輯中的文字須先按「儲存我的場景草稿」。');}
+   for(const draft of drafts){
+    const d=mk('details',panel);d.style.cssText='margin:7px 0;padding:9px;background:#edf7ff;border:1px solid #cde2f1;border-radius:9px';
+    const sum=mk('summary',d,draft.seat+' 號｜'+draft.status+'｜閱讀草稿');sum.style.cursor='pointer';
+    const text=mk('pre',d,draft.text);text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto';
+   }
   }
   const last=group?.finalizedAt?.toDate?.();
   if(last)mk('p',published,'最近共享更新：'+last.toLocaleString('zh-TW'));
  }
  showPublished();
+ // All authenticated group members can read contributions; snapshots update after a draft is saved.
+ // Keep personal drafts separate from finalizedScenes so they never overwrite official shared text.
+ if(unsubscribeDrafts)unsubscribeDrafts();
+ unsubscribeDrafts=fs.onSnapshot(fs.collection(db,'filmGroups',groupId,'contributions'),snap=>{
+  draftSnapshots=snap.docs.map(doc=>doc.data()).sort((a,b)=>Number(a.seatNo)-Number(b.seatNo));
+  showPublished();
+  // Keep the detailed per-member list current across devices too.
+  if(document.getElementById('filmGroupSummary'))renderSummary();
+ },err=>msg('⚠️ 同組草稿即時讀取失敗：'+(err.code||err.message)+'。請檢查組員讀取權限。'));
  sharedPreviewUpdater=()=>{
   if(!leaderDirty)latestVersion=String(group.finalizedAt?.seconds||'')+':'+String(group.finalizedAt?.nanoseconds||'');
   showPublished();

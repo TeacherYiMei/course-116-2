@@ -1,3 +1,4 @@
+/* v18.15: 顯示組長座號、非組長操作提示與送審步驟；維持原權限。 */
 /* v18.13 integration: TXT upload, procedural preview and Firebase submit; semantic AI scorer not installed. */
 /* v18.04 - 微電影三場景送審與教師評分；不變動原有星星與原稿。 */
 (async()=>{'use strict';
@@ -104,9 +105,11 @@ async function startStudent(groupId){
  }catch(e){state.textContent='❌ 無法讀取小組資料：'+(e.code||e.message)+'。請先確認分組及 Firebase 規則。';return;}
  const email=String(user.email||'').toLowerCase();
  const leader=email==='python1151-'+g.className+'-'+String(g.leaderSeatNo).padStart(2,'0')+'@student.course115.local';
- const title=make('p',studentHost,'班級 '+g.className+'｜第 '+g.groupLabel+' 組｜'+(leader?'你是組長，可以上傳及正式送審。':'由組長負責上傳；你可以查看教師收件狀態。'));
+ const leaderSeat=String(g.leaderSeatNo||'').padStart(2,'0');
+ const title=make('p',studentHost,'班級 '+g.className+'｜第 '+g.groupLabel+' 組｜組長 '+leaderSeat+' 號｜'+(leader?'✅ 目前登入的是組長，可上傳與送審。':'🔒 目前登入的是組員；只有組長 '+leaderSeat+' 號可上傳及送審。'));
+ title.style.cssText='font-weight:700;background:'+(leader?'#e4f8ed':'#fff3d9')+';border-radius:12px;padding:12px;color:#3e465d';
  const intro=make('div',studentHost);intro.style.cssText='background:#e8f7ff;padding:13px;border-radius:10px;margin:10px 0';
- make('p',intro,'① 先下載三場景 TXT → ② 這裡選取檔案並上傳 → ③ 查看初評與待補項目 → ④ 組長正式送審。未完成仍可上傳草稿。');
+ make('p',intro,leader?'① 下載三場景 TXT → ② 選取 TXT → ③ 按「上傳並儲存草稿」→ ④ 完成必要內容後按「正式送交教師」。未完成也能儲存草稿。':'本頁可下載劇本並查看小組進度；請由 '+leaderSeat+' 號組長登入後，在此頁選取 TXT、上傳並正式送審。尚待完成項目不影響儲存草稿。');
  const check=checkGroup(g);
  if(check.issues.length){const d=make('details',studentHost);make('summary',d,'目前共享劇本尚待完成 '+check.issues.length+' 項（點開查看）');check.issues.forEach(x=>make('p',d,'• '+x));}
  button(studentHost,'📥 下載雲端三場景 TXT',()=>download(g.className+'_第'+g.groupLabel+'組_三場景劇本.txt',docScript(g)));
@@ -159,7 +162,15 @@ async function startStudent(groupId){
     submitStatus.textContent='✅ Firebase 已收件！教師收件匣已可讀取送審劇本。初評僅供參考，教師另行正式評分。';
    }catch(e){submitStatus.textContent='❌ 未完成正式送審：'+(e.code||e.message);}
   });
- } else make('p',studentHost,'組員可閱讀小組結果；請由組長上傳及提交。');
+ } else {
+  const info=make('section',studentHost);
+  info.style.cssText='background:#fff8e8;border:1px solid #efdfaa;border-radius:14px;padding:14px;margin:16px 0';
+  make('h4',info,'📤 繳交區｜由組長 '+leaderSeat+' 號操作');
+  make('p',info,'你現在登入的是一般組員。上傳與正式送審功能並未遺失，但僅組長登入時可操作；請組長使用自己的帳號進入同一頁面。');
+  for(const label of ['② 選擇 TXT 劇本（僅組長）','💾 上傳並儲存草稿（僅組長）','📤 正式送交教師（僅組長）']){
+   const b=button(info,label,()=>{});b.disabled=true;b.title='請由 '+leaderSeat+' 號組長登入';b.style.cssText='display:block;opacity:.58;cursor:not-allowed;margin:8px 0';
+  }
+ }
  const receipt=notice(studentHost,'');
  try{
   const v=await fs.getDocFromServer(submissionRef);

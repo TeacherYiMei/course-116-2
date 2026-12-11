@@ -1,4 +1,5 @@
 /* v18.15: 顯示組長座號、非組長操作提示與送審步驟；維持原權限。 */
+/* v18.17 student-friendly feedback; retains original score and upload logic. */
 /* v18.13 integration: TXT upload, procedural preview and Firebase submit; semantic AI scorer not installed. */
 /* v18.04 - 微電影三場景送審與教師評分；不變動原有星星與原稿。 */
 (async()=>{'use strict';
@@ -83,15 +84,56 @@ function estimateUploadedScript(g,uploaded){
  const score=continuity+assignment+timing+quality;
  return {score,details,findings,ready:findings.length===0,scenes,uploadScenesFound:parsed.found};
 }
-function renderEstimate(parent,estimate){
- const box=make('section',parent);box.style.cssText='padding:12px;border:1px solid #8cb5da;border-radius:10px;margin:12px 0;background:#f4f9ff';
- make('h4',box,'📊 程式初評 '+estimate.score+'/100（不是 AI 品質評分）');
- for(const [k,label] of [['continuity','三場景連貫性'],['assignment','分工完整'],['timing','時間安排'],['quality','內容品質初步指標']])make('p',box,label+'：'+estimate.details[k].score+'/'+estimate.details[k].max);
- make('p',box,'此分數只反映可由程式檢查的文字、欄位與時間線索；不代表 AI 已理解創意或台詞品質。90 分正式 AI 門檻尚未啟用，教師仍需評閱。');
- for(const issue of estimate.findings)make('p',box,'⚠️ '+issue);
+function renderEstimate(parent,estimate,mode='student'){
+ const box=make('section',parent);
+ box.style.cssText='padding:18px;border:2px solid #b8d7f5;border-radius:18px;margin:14px 0;background:linear-gradient(135deg,#f0f7ff,#faf7ff);color:#314361';
+ if(mode==='teacher'){
+  make('h4',box,'📊 程式結構初評 '+estimate.score+'/100（非 AI 語意評分）');
+  for(const [k,label] of [['continuity','三場景連貫性'],['assignment','分工完整'],['timing','時間安排'],['quality','內容品質文字指標']])
+   make('p',box,label+'：'+estimate.details[k].score+'/'+estimate.details[k].max);
+  make('p',box,'提醒：這是規則式文字及欄位檢查，不等於 AI 已審核內容品質；仍須由教師評閱。');
+  estimate.findings.forEach(issue=>make('p',box,'⚠️ '+issue));
+  return box;
+ }
+ make('h3',box,'🎬 我的劇本挑戰回饋');
+ const headline=make('div',box);
+ headline.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 16px';
+ const score=make('strong',headline,estimate.score+' / 100');
+ score.style.cssText='font-size:34px;color:#514da1';
+ const state=make('span',headline,estimate.ready?'🎉 三場景必要項目已完成！':'🌱 劇本正在進步中，還有 '+estimate.findings.length+' 項可以加強');
+ state.style.cssText='font-weight:750;color:#42627c';
+ make('p',box,'這是「劇本完成度」參考分數，會幫你找出還缺少的內容；故事是否精彩，仍要由老師閱讀後評分。');
+ const labels=[['continuity','📖 故事連貫','三場景是否有開端、發展與結尾'],['assignment','🎥 分工與細節','導演、攝影、演員及畫面是否清楚'],['timing','⏱️ 演出時間','每一幕至少 90 秒'],['quality','✨ 故事表達','劇情、台詞與拍攝內容是否充實']];
+ const grid=make('div',box);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px';
+ labels.forEach(([key,title,desc])=>{
+  const d=estimate.details[key];const tile=make('div',grid);
+  tile.style.cssText='background:white;border:1px solid #dbe5f5;border-radius:13px;padding:12px';
+  const line=make('div',tile);line.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center';
+  make('strong',line,title);make('strong',line,d.score+' / '+d.max);
+  const bar=make('div',tile);bar.style.cssText='height:9px;background:#e8eef9;border-radius:9px;overflow:hidden;margin:8px 0';
+  const fill=make('div',bar);fill.style.cssText='height:100%;border-radius:9px;background:#7974c9;width:'+Math.max(0,Math.min(100,d.score/d.max*100))+'%';
+  const p=make('p',tile,desc);p.style.cssText='font-size:13px;color:#63718b;margin:0';
+ });
+ const todo=make('div',box);todo.style.cssText='background:#fffdf3;border:1px solid #f0e1b8;border-radius:13px;padding:12px;margin-top:14px';
+ make('h4',todo,estimate.findings.length?'🧩 下一步：先完成這些小任務':'✅ 必要項目都完成了！');
+ const friendly=issue=>{
+  const n=(issue.match(/場景\s*([123])/)||[])[1];
+  if(issue.includes('不足 25 字'))return '第 '+n+' 幕：再補充人物做了什麼、發生什麼事，讓劇情更完整。';
+  if(issue.includes('缺少導演'))return '第 '+n+' 幕：請小組確認導演、攝影與演員的分工。';
+  if(issue.includes('不足 90 秒'))return '第 '+n+' 幕：和組員試著排演，補上動作或對話，並填入至少 90 秒的預估時間。';
+  if(issue.includes('沒有辨識出完整三個'))return '請使用網站下載的三場景 TXT 範本，保留「場景 1、2、3」標題，再填入劇本。';
+  return issue;
+ };
+ if(estimate.findings.length){
+  const list=make('ol',todo);list.style.cssText='padding-left:22px;margin:6px 0';
+  estimate.findings.forEach(issue=>{const li=make('li',list,friendly(issue));li.style.margin='8px 0';});
+ } else make('p',todo,'可以請組長確認上傳的是最新劇本，再按「正式送交教師」。');
+ const tip=make('p',box,'💾 還沒寫完也可以先上傳並儲存草稿；完成以上任務後，再請組長正式送交老師。');
+ tip.style.cssText='font-weight:700;color:#286d65;margin:12px 0 0';
+ const note=make('p',box,'※ 這是系統依文字與填寫情況產生的學習提醒，並非 AI 對創意或台詞的正式評分。');
+ note.style.cssText='font-size:12px;color:#6f7893;margin:8px 0 0';
  return box;
 }
-
 
 async function startStudent(groupId){
  studentHost.replaceChildren();make('h3',studentHost,'📤 劇本上傳與評分｜下載 TXT 後直接在這裡交件');
@@ -195,7 +237,7 @@ async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHos
  if(uploadData){const audit=make('details',card);make('summary',audit,'📁 學生上傳 TXT 與程式初評（非 AI）');
  const calc=estimateUploadedScript(group,uploadData.fileText||'');
  make('p',audit,'檔名：'+uploadData.fileName+'｜程式重新估計：'+calc.score+'/100 分');
- renderEstimate(audit,calc);
+ renderEstimate(audit,calc,'teacher');
  button(audit,'⬇️ 下載學生上傳的 TXT',()=>download(uploadData.fileName||'劇本.txt',uploadData.fileText||''));
  const uploadPre=make('pre',audit,(uploadData.fileText||'').slice(0,40000));uploadPre.style.whiteSpace='pre-wrap';}
  if(uploadWarning)make('p',card,'⚠️ 交件檔讀取權限異常：'+uploadWarning+'；仍可查看送審快照並評分。');

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>116 全站學習進度｜教師端</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#f4f7fb;color:#24324a}
+header{background:#fff;border-bottom:1px solid #e2e6eb;padding:16px max(18px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;align-items:center}
+main{max-width:1180px;margin:auto;padding:20px}.card{background:white;border-radius:18px;padding:20px;box-shadow:0 8px 28px #34475b10;margin-bottom:16px}
+.login{max-width:480px;margin:50px auto}.field{display:block;margin:12px 0}.field input{width:100%;padding:11px;border:1px solid #ccd4de;border-radius:10px}
+button,select{font:inherit}button{border:0;border-radius:11px;padding:10px 14px;font-weight:900;cursor:pointer}.primary{background:#4f59c7;color:white}.soft{background:#e9ecf2;color:#475466}.export{background:#e4f7eb;color:#267148}.auditLink{display:inline-flex;align-items:center;text-decoration:none;background:#fff3d6;color:#805d0d;border-radius:11px;padding:10px 14px;font-weight:900}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.toolbar select{padding:9px 12px;border:1px solid #ccd4de;border-radius:10px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.metric{background:#f7f8fb;border-radius:14px;padding:14px}.metric b{display:block;font-size:25px}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #e8ebef;text-align:left;font-size:14px}th{background:#f7f8fb;position:sticky;top:0}.tableWrap{overflow:auto;max-height:65vh}
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:#eef1f5}.done{background:#e4f7eb;color:#267148}.hidden{display:none!important}.error{color:#b43b3b;font-weight:800}.status{font-size:13px;color:#687385}
+.manageBtn{background:#eef1f5;color:#364152;padding:7px 10px;white-space:nowrap}
+dialog.manageDialog{width:min(720px,calc(100% - 28px));border:0;border-radius:18px;padding:0;box-shadow:0 20px 60px #21304735}
+dialog.manageDialog::backdrop{background:#22314a80}
+.manageHead{padding:18px 20px;border-bottom:1px solid #e8ebef}.manageBody{padding:18px 20px}.recordList{display:grid;gap:10px;margin:14px 0}
+.recordCard{display:flex;justify-content:space-between;gap:14px;align-items:center;border:1px solid #e2e6eb;border-radius:14px;padding:13px}
+.recordInfo{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;min-width:0}.danger{background:#fdebec;color:#a12f35}
+.manageFooter{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 20px 18px}.warn{color:#9a5b19;font-size:13px}
+@media(max-width:700px){.recordCard{align-items:stretch;flex-direction:column}.deleteRecordBtn{width:100%}}
+@media(max-width:700px){.summary{grid-template-columns:repeat(2,1fr)}}
+
+/* v16.54: subunit-level display; no fabricated progress from aggregate scores */
+.subunit-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:9px;margin-top:18px}
+.subunit-summary{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.subunit-summary strong{font-size:17px;color:#1e3a8a}.subunit-summary span{font-size:16px;font-weight:850;color:#b45309}.subunit-summary small{color:#475569;font-size:13px}
+.subunit-notice{font-size:14px;color:#475569;margin:13px 2px 0;line-height:1.65}
+.moduleTable th.subunit-head{min-width:120px;text-align:center;font-size:15px;background:#e0edff}.subunit-head span{display:block;font-size:12px;color:#64748b;font-weight:500;margin-top:4px}
+.moduleTable td.subunit-cell{min-width:120px;text-align:center;padding:9px 7px}
+.subunit-score{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 5px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;white-space:nowrap}
+.subunit-score strong{font-size:25px;font-weight:950;line-height:1.3;color:#1e293b;font-variant-numeric:tabular-nums}
+.subunit-score small{font-size:13px;color:#64748b}.subunit-score span{font-size:12px;font-weight:750;color:#64748b}
+.subunit-score.complete{background:#ecfdf5;border-color:#6ee7b7}.subunit-score.complete strong,.subunit-score.complete span{color:#047857}
+.subunit-score.partial{background:#fffbeb;border-color:#fcd34d}.subunit-score.partial strong,.subunit-score.partial span{color:#92400e}
+.subunit-score.unknown{border-style:dashed;background:#f1f5f9}.subunit-score.unknown strong{color:#94a3b8}
+@media(max-width:700px){.subunit-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+  /* v13.1：維護欄固定可見 */
+  table{width:100%; table-layout:auto}
+  th,td{white-space:nowrap}
+  th.maintainCol,td.maintainCol{
+    min-width:96px;
+    width:96px;
+  }
+  .manageBtn{
+    display:inline-flex !important;
+    align-items:center;
+    justify-content:center;
+    min-width:84px;
+    min-height:36px;
+    padding:7px 10px;
+    visibility:visible !important;
+    opacity:1 !important;
+  }
+  .tableWrap{
+    overflow-x:auto !important;
+  }
+  @media(max-width:900px){
+    th:nth-child(7),td:nth-child(7){max-width:220px;white-space:normal}
+  }
+</style>
+
+
+<style>
+  .recordActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .warningBtn{background:#fff4df;color:#8a5a12}
+  .adminForm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .adminForm label{font-size:13px;color:#687385;font-weight:700}
+  .adminForm input{width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border:1px solid #cfd6df;border-radius:10px;font-size:16px}
+  .adminForm .full{grid-column:1/-1}
+  .dialogError{color:#b43b3b;font-weight:700;margin-top:10px}
+  .dialogWarning{background:#fff8e8;color:#6e531f;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.55;margin-top:12px}
+  .progressTable{width:100%;border-collapse:collapse;margin-top:12px}
+  .progressTable th,.progressTable td{padding:8px 10px;border-bottom:1px solid #e8ebef;text-align:left}
+  @media(max-width:650px){.adminForm{grid-template-columns:1fr}.adminForm .full{grid-column:auto}.recordActions{justify-content:stretch}.recordActions button{flex:1 1 45%}}
+</style>
+
+
+<style>
+.accountGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.accountBox{background:#f6f8fb;border-radius:12px;padding:12px}
+.accountBox b{display:block;margin-bottom:5px}
+.copyBtn{background:#e9eef8;color:#3e5271}
+.disabledBtn{background:#eef0f3;color:#929aa5;cursor:not-allowed}
+.accountNote{background:#fff8e8;color:#6e531f;border-radius:12px;padding:12px;line-height:1.55;margin-top:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;word-break:break-all}
+@media(max-width:650px){.accountGrid{grid-template-columns:1fr}}
+</style>
+
+
+<style>
+.tempPasswordBox{margin-top:14px;background:#eaf8ee;border:1px solid #b9dfc4;border-radius:14px;padding:14px;color:#245d36}
+.tempPasswordLine{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.tempPasswordLine code{font-size:1.3rem;font-weight:900;letter-spacing:.08em;background:#fff;border-radius:10px;padding:10px 12px}
+.dangerBtn{background:#b93b3b;color:#fff}
+.dangerBtn:disabled{background:#d9dde3;color:#8892a0;cursor:not-allowed}
+</style>
+
+
+<style>
+.trashList{display:grid;gap:10px;max-height:50vh;overflow:auto}.trashCard{border:1px solid #d9dee6;border-radius:14px;padding:12px;background:#fff}.trashCard .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.trashCard .meta{font-size:.92rem;color:#657080;margin-top:6px}.trashCard .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}@media(max-width:640px){.rescueGrid{grid-template-columns:1fr}}
+
+</style>
+<style>
+/* v16.37：全站舊星星登入後自動合併 */
+.moduleTabs{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px}
+.moduleTab{font-size:17px;min-height:48px;padding:12px 18px;border:2px solid #d8dee8;background:#f8fafc;color:#334155;border-radius:13px}
+.moduleTab[aria-pressed="true"]{background:#1d4ed8;color:#fff;border-color:#1d4ed8;box-shadow:0 3px 0 #1e40af}
+.moduleTab[data-module="digital"][aria-pressed="true"]{background:#2563eb;border-color:#2563eb}
+.moduleTab[data-module="python"][aria-pressed="true"]{background:#15803d;border-color:#15803d}
+.moduleTab[data-module="platform"][aria-pressed="true"]{background:#7e22ce;border-color:#7e22ce}
+.moduleTab[data-module="arduino"][aria-pressed="true"]{background:#c2410c;border-color:#c2410c}
+.moduleTab[data-module="knowledge"][aria-pressed="true"]{background:#0f8199;border-color:#0f8199}
+.moduleFocus{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:14px 18px;margin:8px 0 14px;background:#eff6ff;border:1px solid #bfdbfe}
+.moduleFocus strong{font-size:21px}.moduleFocus .focusCount{font-size:23px;font-weight:950;color:#1d4ed8}
+.moduleFocus small{font-size:14px;color:#475569}
+.moduleTable{max-height:68vh}
+.moduleTable th,.moduleTable td{font-size:17px;padding:14px 13px}
+.moduleTable th{font-size:16px}
+.studentName{font-weight:850;font-size:18px;min-width:110px}
+.starCount{font-size:23px;font-weight:950;white-space:nowrap;color:#172554}
+.starCount .starIcon{font-size:25px}
+.starProgress{min-width:160px}
+.starProgress b{font-size:19px}
+.starBar{height:12px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:7px;min-width:120px}
+.starBar span{display:block;height:100%;border-radius:99px;background:#f59e0b}
+.levelStars{display:flex;gap:7px;flex-wrap:wrap;min-width:250px;max-width:500px}
+.levelChip{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:9px;background:#f1f5f9;border:1px solid #dbe3ec;font-size:15px;font-weight:800;white-space:nowrap}
+.levelChip.hasStars{background:#fff7d6;border-color:#f5d46a;color:#805b00}
+.levelChip.empty{color:#94a3b8;background:#f8fafc}
+.moduleEmpty{color:#64748b;font-size:15px}
+@media(max-width:700px){.moduleTab{flex:1 1 calc(50% - 8px);font-size:16px}.moduleFocus strong{font-size:18px}.moduleTable th,.moduleTable td{font-size:16px;padding:12px 10px}.starCount{font-size:21px}.levelStars{min-width:220px}}
+#progressDetailSummary{white-space:pre-line}
+</style>
+<style>
+/* v16.53 教師版：獨立單元卡、大字星數及關卡明細 */
+.unit-dashboard{margin:14px 0 18px}.unit-page-title{font-size:23px;margin:0 0 6px;color:#172554}.unit-instructions{font-size:15px;color:#475569;line-height:1.65;margin:0 0 16px}
+.unit-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.unit-score-card{background:#fff;border:2px solid #dbe4f0;color:#1e293b;padding:19px;text-align:left;border-radius:16px;box-shadow:0 3px 12px #1725540c;display:flex;flex-direction:column;gap:11px;min-width:0}
+.unit-score-card:hover{border-color:#93c5fd;background:#f8fbff}.unit-score-card.selected{border:3px solid #1d4ed8;background:#eff6ff;box-shadow:0 5px 18px #1d4ed823}
+.unit-score-card:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}.unit-score-heading{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:900}.unit-score-icon{font-size:25px}
+.unit-score-number{display:flex;align-items:baseline;gap:7px;font-size:38px;font-weight:950;font-variant-numeric:tabular-nums;color:#1e40af}.unit-star-glyph{color:#d97706}.unit-score-suffix{font-size:14px;font-weight:750;color:#64748b}
+.unit-score-foot{font-size:14px;color:#475569;font-weight:700}.unit-active-panel{background:#f1f5ff;border:1px solid #bfdbfe;padding:16px 20px;border-radius:14px;margin-bottom:12px}
+.unit-active-title{display:flex;justify-content:space-between;gap:15px;align-items:center}.unit-active-title h3{font-size:21px;margin:0 0 6px}.unit-active-title p{font-size:14px;color:#475569;margin:0}
+.unit-active-average{text-align:right;display:flex;flex-direction:column;white-space:nowrap}.unit-active-average strong{font-size:32px;color:#1d4ed8;font-variant-numeric:tabular-nums}.unit-active-average span{font-size:13px;color:#475569}
+.moduleTable{max-height:70vh}.moduleTable th{font-size:16px;background:#eaf1fb;color:#334155;white-space:nowrap}.moduleTable td{font-size:16px;padding:14px 12px;vertical-align:middle}.student-score-row:nth-child(even){background:#f8fafc}.student-name{font-weight:900;font-size:18px!important}.seat-num{font-variant-numeric:tabular-nums;font-weight:800}
+.unit-star-column{min-width:170px}.star-strong{display:flex;align-items:center;gap:6px;white-space:nowrap}.star-strong strong{font-size:32px;color:#172554;font-weight:950;font-variant-numeric:tabular-nums}.star-strong .star-symbol{font-size:29px;color:#d97706}.star-maximum{font-size:15px;color:#64748b;font-weight:750}.star-zero strong{color:#64748b}.star-progress{height:10px;border-radius:9px;background:#e2e8f0;overflow:hidden;margin-top:7px;max-width:155px}.star-progress span{display:block;background:#f59e0b;height:100%;border-radius:9px}
+.level-detail{min-width:230px;line-height:1.9;color:#475569}.level-pill{display:inline-block;background:#fff3c4;color:#7c5200;font-size:14px;font-weight:850;border:1px solid #f3d47b;border-radius:8px;padding:2px 8px;margin:2px 5px 2px 0}
+.completion-percent{display:block;font-size:20px;font-weight:900;color:#1d4ed8}.completion-label{display:block;font-size:12px;color:#64748b}.sync-time{font-size:13px!important;color:#64748b}.dup-chip{display:block;font-size:11px;background:#e2e8f0;border-radius:8px;padding:3px 6px;margin-top:4px}.manageBtn{padding:8px 10px;background:#e8edf7;color:#334155;border:1px solid #cbd5e1}
+@media(max-width:740px){.unit-card-grid{grid-template-columns:1fr}.unit-score-number{font-size:32px}.unit-active-title{align-items:flex-start}.unit-active-average strong{font-size:26px}.moduleTable td{font-size:15px;padding:10px 8px}}
+/* v16.78: 桌機成績表在視窗內完整呈現，移除表格內的第二條垂直捲軸。 */
+@media(min-width:1100px){
+  main{max-width:none;width:100%;padding:14px 18px}
+  main>.card{padding:16px}
+  .moduleTable{max-height:none;overflow:visible!important}
+  .moduleTable table{width:100%;table-layout:fixed}
+  .moduleTable th,.moduleTable td{min-width:0;padding:8px 5px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+  .moduleTable th:nth-child(1){width:6%}
+  .moduleTable th:nth-child(2){width:5%}
+  .moduleTable th:nth-child(3){width:9%}
+  .moduleTable th.maintainCol,.moduleTable td.maintainCol{width:100px;min-width:0}
+  .moduleTable .maintainCol button{display:block!important;width:100%;min-width:0;min-height:28px;padding:4px 3px;font-size:12px;margin:2px 0!important}
+  .moduleTable .unit-star-column{min-width:0}
+  .moduleTable .star-strong strong{font-size:25px}
+  .moduleTable .star-strong .star-symbol{font-size:22px}
+  .moduleTable .star-maximum{font-size:12px}
+  .moduleTable th.subunit-head,.moduleTable td.subunit-cell{min-width:0;padding:6px 3px}
+  .moduleTable .subunit-score{padding:5px 2px;white-space:normal;gap:1px}
+  .moduleTable .subunit-score strong{font-size:21px}
+  .moduleTable .subunit-score small,.moduleTable .subunit-score span{font-size:11px}
+  .moduleTable .completion-percent{font-size:17px}
+  .moduleTable .sync-time{font-size:11px!important;overflow-wrap:anywhere}
+}
+.term-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.term-tab{border:2px solid #cbd5e1;background:#fff;color:#334155;border-radius:12px;padding:10px 18px;font-weight:900}
+.term-tab[aria-pressed="true"]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.term-hint{color:#475569;font-size:14px;font-weight:650;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><div><b>👩‍🏫 116 全學年學習進度｜教師端</b><div class="status">教師端與學生闖關頁分離</div><div class="status" style="font-weight:800">版本：v16.84 旅拍免費檢測</div><div id="teacherIdentity" class="status"></div></div><button id="logoutBtn" class="soft hidden">登出</button></header>
+<main>
+<section id="loginCard" class="card login">
+<h1>教師登入</h1><p>請使用 Firebase Authentication 中建立的教師帳號。</p>
+<label class="field">Email<input id="email" type="email"></label>
+<label class="field">密碼<input id="password" type="password"></label>
+<div id="loginError" class="error"></div><button id="loginBtn" class="primary">登入教師端</button>
+</section>
+<section id="dashboard" class="hidden">
+
+<div class="card">
+<div class="toolbar"><a href="#filmGroupTeacher" class="soft" style="text-decoration:none;background:#dff8f1;color:#07564b;padding:10px 14px;border-radius:10px;font-weight:800">🎬 微電影小組管理（請先選微電影單元）</a><a href="#filmScriptGradeTeacher" class="soft" style="text-decoration:none;background:#e7edff;color:#293e80;padding:10px 14px;border-radius:10px;font-weight:800">📝 三場景劇本評分與匯出</a>　<b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
+<button id="refreshBtn" class="soft">重新整理</button><button id="exportBtn" class="export">📗 下載此班 Excel</button><button id="trashStudentBtn" class="soft" type="button">🗃️ 回收桶</button><a class="auditLink" href="teacher-audit.html">🔎 異常檢查</a><span id="dbStatus" class="status"></span></div>
+<div class="summary"><div class="metric">學生人數<b id="studentCount">0</b></div><div class="metric">平均星星<b id="avgStars">0</b></div><div class="metric">平均評分<b id="avgScore">0</b></div><div class="metric">完成人數<b id="doneCount">0</b></div></div>
+</div>
+<section id="filmScriptGradeTeacher" class="card" style="border:3px solid #8195d5;border-radius:16px;padding:18px;margin:16px 0;background:#f4f7ff;scroll-margin-top:14px">
+<h2 style="margin:0 0 8px">📥 三場景劇本收件匣與教師評分</h2>
+<p style="margin:0 0 10px">這裡才是<strong>劇本送審與評分</strong>，不同於一般星星表。組長送審後，教師可看三場景快照、四項五等第、個人參與、退回修改及匯出成績。未送審的小組不會出現在清單。</p>
+</section>
+<div class="card">
+  <h2 style="margin:0 0 8px">📚 各單元學習進度</h2>
+  <div class="status" style="font-size:15px">請選擇單元，獨立查看該單元每位學生的星星與關卡完成情形；切換單元不會修改學生資料。</div>
+  <div class="term-tabs" role="group" aria-label="選擇學期">
+    <button type="button" class="term-tab" data-teacher-term="11601" aria-pressed="true">📘 上學期</button>
+    <button type="button" class="term-tab" data-teacher-term="11602" aria-pressed="false">📗 下學期</button>
+    <button type="button" class="term-tab" data-teacher-term="year" aria-pressed="false">🏆 全學年</button>
+  </div>
+  <p class="term-hint" id="teacherTermStatus">116-1 上學期</p>
+  <div class="moduleTabs" id="moduleTabs" data-term-group="11601" role="group" aria-label="選擇上學期學習單元">
+    <button class="moduleTab" type="button" data-module="digital" aria-pressed="true">🔢 單元一｜數位時代</button>
+    <button class="moduleTab" type="button" data-module="python" aria-pressed="false">🐍 單元二｜Python</button>
+    <button class="moduleTab" type="button" data-module="platform" aria-pressed="false">🖥️ 單元三｜系統平臺</button>
+    <button class="moduleTab" type="button" data-module="arduino" aria-pressed="false">💡 5016B 專題</button>
+    <button class="moduleTab" type="button" data-module="extension" aria-pressed="false">🧭 跨章延伸挑戰</button>
+<button type="button" class="moduleTab" data-module="knowledge">🚀 知識闖關特攻隊</button>
+<button type="button" class="moduleTab" data-module="filmPrep">🎬 畢旅微電影企畫</button>
+  </div>
+  <div class="moduleTabs hidden" data-term-group="11602" role="group" aria-label="選擇下學期學習單元">
+    <button type="button" class="moduleTab" data-module="media">🎬 280 秒微電影與多媒體</button>
+    <button type="button" class="moduleTab" data-module="network">🌐 網路世界</button>
+    <button type="button" class="moduleTab" data-module="data">🕵️ 資料偵探</button>
+    <button type="button" class="moduleTab" data-module="sheet">📊 試算表實作</button>
+    <button type="button" class="moduleTab" data-module="cipher">🔐 密碼特務</button>
+    <button type="button" class="moduleTab" data-module="arduino2">💡 5016B 守護站 2.0</button>
+    <div style="flex-basis:100%;margin-top:9px;background:#eff9ff;border:1px solid #abd1e3;border-radius:12px;padding:12px;line-height:1.8">
+      <b>📘 116-2 多媒體教師備課入口</b>｜音效移至下學期，舊旅拍技術檢測另外保留歷史查詢<br>
+      <a href="11602/audio.html" target="_blank" rel="noopener">🎧 聲音與音效教室</a>　·　<a href="11602/film-workflow.html" target="_blank" rel="noopener">🎞️ 280 秒 Canva 六步工作站</a>　·　<a href="11602/media.html" target="_blank" rel="noopener">🎬 多媒體闖關首頁</a>
+      <div style="font-size:.88rem;color:#4b6577">操作筆記只存在學生目前使用的裝置；五關舊星星另沿用原紀錄，沒有將自我勾選當作教師評分。</div>
+    </div>
+  </div>
+  <p class="term-hint hidden" data-term-group="year">全學年總覽分別統計兩學期星數，不把未標註學期的舊資料當成下學期成績。</p>
+  <div class="moduleFocus"><div><strong id="moduleFocusTitle">單元一｜數位時代</strong><br><small id="moduleFocusNote">每位學生的本單元星星及各關卡紀錄</small></div><div><span class="focusCount" id="moduleFocusAverage">0</span> <small>平均星星</small></div></div>
+  
+  <section id="filmGroupTeacher" data-version="17.88" data-purpose="film-groups" hidden style="border:2px solid #42a4a5;border-radius:16px;padding:18px;margin:12px 0;background:#f3fbfa"></section>
+  <div id="filmLegacyProgress" hidden style="margin:8px 0"><button type="button" id="filmLegacyToggle" class="soft" style="padding:9px 13px">📊 顯示舊版個人星星表（選用）</button></div>
+  <div class="tableWrap moduleTable"><table><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="maintainCol">維護</th><th id="moduleStarHeader">單元一星星</th><th>各關卡星星</th><th>完成度</th><th>最近更新</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+<details class="card" style="border:1px solid #d6e2e8"><summary style="cursor:pointer;font-weight:800;padding:5px">📂 舊版 90 秒旅拍技術檢測｜歷史紀錄（點此展開，非 280 秒微電影評分）</summary>
+<section id="travelTeacherPanel" style="padding:12px 0">
+  <h2>📼 舊版 90 秒旅拍｜技術檢測歷史資料</h2>
+  <p class="status">學生自行在瀏覽器分析影片，不上傳影片檔。教師可見技術檢測分數（85 分以上顯示達標），<b>但本機產生的數據未經伺服器驗證，不作為正式作品品質認證。</b></p>
+  <div class="toolbar"><button type="button" class="soft" id="travelTeacherRefresh">🔄 更新旅拍技術檢測清單</button><button type="button" class="export" id="travelTeacherExport">📗 下載旅拍分數 Excel</button><span id="travelTeacherStatus" class="status">請先登入教師帳號</span></div>
+  <div id="travelTeacherList" style="display:grid;gap:12px"></div>
+</section>
+</details>
+</section></main>
+
+
+<dialog id="progressDetailDialog" class="manageDialog">
+  <div class="manageHead">
+    <h2 style="margin:0 0 6px">📊 Python 關卡明細</h2>
+    <div id="detailTitle"></div>
+  </div>
+  <div class="manageBody">
+    <div id="progressDetailSummary" class="status"></div>
+    <table class="progressTable">
+      <thead><tr><th>關卡</th><th>完成挑戰</th><th>狀態</th></tr></thead>
+      <tbody id="progressDetailBody"></tbody>
+    </table>
+  </div>
+  <div class="manageFooter">
+    <span></span>
+    <button id="closeDetailBtn" class="soft" type="button">關閉</button>
+  </div>
+</dialog>
+
+<dialog id="editRecordDialog" class="manageDialog">
+  <div class="manageHead">
+    <h2 style="margin:0 0 6px">✏️ 更正學生資料</h2>
+    <div class="status">只能維護自己被授權的班級。</div>
+  </div>
+  <div class="manageBody">
+    <input id="editDocId" type="hidden">
+    <input id="editOriginalClass" type="hidden">
+    <div class="adminForm">
+      <label>班級
+        <input id="editClassName" inputmode="numeric" maxlength="3">
+      </label>
+      <label>座號
+        <input id="editSeatNo" inputmode="numeric" maxlength="2">
+      </label>
+      <label class="full">姓名
+        <input id="editStudentName" maxlength="20">
+      </label>
+    </div>
+    <div id="editAccountWarning" class="dialogWarning"></div>
+    <div id="editRecordError" class="dialogError"></div>
+  </div>
+  <div class="manageFooter">
+    <button id="closeEditBtn" class="soft" type="button">取消</button>
+    <button id="saveEditBtn" type="button">儲存更正</button>
+  </div>
+</dialog>
+
+<dialog id="studentManageDialog" class="manageDialog">
+  <div class="manageHead">
+    <h2 style="margin:0 0 6px">🛠️ 學生資料維護</h2>
+    <div id="manageStudentTitle"></div>
+  </div>
+  <div class="manageBody">
+    <p id="manageStudentNote" class="status"></p>
+    <div class="warn">⚠️ 「移到回收桶」會保留 Firebase Authentication 登入帳號與完整學生紀錄，可從回收桶復原。若只是要重新開始，請使用「重設進度」。</div>
+    <div id="manageRecordList" class="recordList"></div>
+  </div>
+  <div class="manageFooter">
+    <span id="manageDeleteStatus" class="status"></span>
+    <button id="closeManageBtn" class="soft" type="button">關閉</button>
+  </div>
+</dialog>
+
+<dialog id="accountDialog" class="manageDialog">
+  <div class="manageHead">
+    <h2 style="margin:0 0 6px">🔑 學習帳號／密碼維護</h2>
+    <div id="accountStudentTitle" class="status"></div>
+  </div>
+  <div class="manageBody">
+    <div class="accountGrid">
+      <div class="accountBox">
+        <b>Firebase UID</b>
+        <div id="accountUid" class="mono"></div>
+        <button id="copyUidBtn" class="copyBtn" type="button" style="margin-top:8px">複製 UID</button>
+      </div>
+      <div class="accountBox">
+        <b>依目前班級／座號推算的學習帳號</b>
+        <div id="accountEmail" class="mono"></div>
+        <button id="copyEmailBtn" class="copyBtn" type="button" style="margin-top:8px">複製帳號</button>
+      </div>
+    </div>
+
+    <div class="accountNote">
+      <b>重要：</b>這個 Email 是依目前 Firestore 的班級與座號推算，不代表 Firebase Authentication 中一定就是這個帳號。
+      如果老師曾經更正過學生班級或座號，舊登入帳號可能仍維持原值。
+    </div>
+
+    <h3>帳號對應檢查（不修改資料）</h3>
+    <button id="inspectAuthBtn" class="soft" type="button">🔎 檢查此 UID 與登入 Email</button>
+    <div id="inspectAuthResult" class="accountNote" role="status" aria-live="polite">重設前請先確認目前 UID 與登入帳號一致。910 班存在多個歷史 UID，請勿任意更動。</div>
+    <h3>密碼維護</h3>
+    <button id="resetPasswordBtn" class="dangerBtn" type="button">🛠️ 修復登入帳號＋重設密碼</button>
+
+    <div class="accountNote">
+      此按鈕會先依目前 Firestore 的班級與座號，校正 Firebase Authentication 的登入帳號，
+      再產生一組一次性臨時密碼。適合處理「更正過班級／座號後無法登入」或「重設密碼仍無效」的學生。
+      學生登入後會被要求設定自己的新密碼。
+    </div>
+
+    <div id="tempPasswordBox" class="tempPasswordBox" hidden>
+      <b>✅ 臨時密碼已產生</b>
+      <div class="tempPasswordLine">
+        <code id="tempPasswordValue"></code>
+        <button id="copyTempPasswordBtn" class="copyBtn" type="button">複製臨時密碼</button>
+      </div>
+      <p>請把這組臨時密碼交給該學生。學生登入並改成自己的密碼後，就不再使用這組臨時密碼。</p>
+    </div>
+
+    <div id="passwordBackendNote" class="accountNote">
+      若按鈕顯示「尚未設定後端」，請先完成專案內 <b>worker-password-reset/SETUP.md</b> 的設定。
+    </div>
+  </div>
+  <div class="manageFooter">
+    <span id="accountStatus" class="status"></span>
+    <button id="closeAccountBtn" class="soft" type="button">關閉</button>
+  </div>
+</dialog>
+
+
+
+<dialog id="trashDialog" class="manageDialog">
+  <div class="manageHead"><h2 style="margin:0 0 6px">🗃️ 已刪除學生回收桶</h2><div class="status">可復原完整學生資料；永久刪除才會一併刪除 Firebase Authentication。</div></div>
+  <div class="manageBody"><div id="trashStatus" class="status"></div><div id="trashList" class="trashList"></div></div>
+  <div class="manageFooter"><span></span><button id="closeTrashBtn" class="soft" type="button">關閉</button></div>
+</dialog>
+
+<script src="shared/firebase-config.js?v=16.36"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="shared/password-reset-config.js?v=16.32"></script>
+<script src="shared/teacher-dashboard.js?v=17.86"></script>
+<script type="module" src="shared/travel-teacher.js?v=16.95"></script>
+<script src="shared/film-group-teacher.js?v=18.13-91036" defer></script>
+<script src="shared/film-script-evaluation.js?v=18.18" defer></script>
+</body></html>

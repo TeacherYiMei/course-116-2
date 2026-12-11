@@ -1,3 +1,4 @@
+/* v18.18 AI review integration. Teacher remains official grader. */
 /* v18.15: 顯示組長座號、非組長操作提示與送審步驟；維持原權限。 */
 /* v18.17 student-friendly feedback; retains original score and upload logic. */
 /* v18.13 integration: TXT upload, procedural preview and Firebase submit; semantic AI scorer not installed. */
@@ -213,6 +214,39 @@ async function startStudent(groupId){
    const b=button(info,label,()=>{});b.disabled=true;b.title='請由 '+leaderSeat+' 號組長登入';b.style.cssText='display:block;opacity:.58;cursor:not-allowed;margin:8px 0';
   }
  }
+ // v18.18 真正的 AI 語意評審：僅組長可觸發，資料由安全後端讀取；全組可查看。
+ const aiPanel=make('section',studentHost);
+ aiPanel.style.cssText='margin:18px 0;padding:16px;border:2px solid #aa98d6;border-radius:16px;background:#faf7ff';
+ make('h3',aiPanel,'🤖 AI 劇本內容挑戰｜四項評分與三幕建議');
+ make('p',aiPanel,'AI 會閱讀已上傳的三幕劇本，針對劇情、分工、時間與內容給出建議分數。分數不是正式學期成績，正式成績由老師確認。');
+ const aiStatus=notice(aiPanel,'正在讀取最近一次 AI 評語…');
+ const aiResult=make('div',aiPanel);
+ function presentAI(d){
+  aiResult.replaceChildren();
+  if(!d){make('p',aiResult,'目前還沒有 AI 劇本評審紀錄。組長先上傳 TXT 草稿，就能開始挑戰。');return;}
+  make('h4',aiResult,'🌟 AI 建議分數：'+d.total+'/100');
+  const values=[['continuity','📖 故事連貫',25],['assignment','🎥 分工與拍攝準備',20],['timing','⏱️ 演出時間與節奏',25],['quality','✨ 劇情與台詞品質',30]];
+  for(const [k,label,max] of values){const r=d.scores?.[k];if(!r)continue;make('p',aiResult,label+'：'+r.score+'/'+max+'｜'+r.reason);}
+  make('h4',aiResult,'🎬 每一幕可以怎麼改');
+  for(const scene of d.scenes||[]){const box=make('div',aiResult);box.style.cssText='background:white;border-radius:12px;padding:10px;margin:8px 0';make('strong',box,'第 '+scene.number+' 幕');make('p',box,'做得不錯：'+scene.strength);make('p',box,'下一步：'+scene.suggestion);}
+  if(d.summary)make('p',aiResult,'💡 小組下一步：'+d.summary);
+  make('p',aiResult,'📌 這是 AI 對目前版本的建議，並非正式教師成績；修改草稿後可再挑戰。');
+ }
+ async function loadAI(){try{const snap=await fs.getDocFromServer(fs.doc(db,'filmScriptAIReviews',groupId));presentAI(snap.exists()?snap.data():null);aiStatus.textContent=snap.exists()?'✅ 已載入最近一次 AI 評審。':'尚未進行 AI 評審。';}catch(e){aiStatus.textContent='目前無法取得 AI 評審：'+(e.code||e.message)+'。不影響草稿及正式交件。';}}
+ if(leader){
+  const aiBtn=button(aiPanel,'🤖 讓 AI 閱讀已上傳的劇本並給建議',async()=>{
+   aiBtn.disabled=true;aiStatus.textContent='正在檢查雲端草稿並進行內容評審…';
+   try{
+    const funcs=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js');
+    const fn=funcs.httpsCallable(funcs.getFunctions(auth.app,'asia-east1'),'reviewFilmScript');
+    const response=await fn({groupId});presentAI(response.data.review);
+    aiStatus.textContent='✅ AI 評審完成，結果已保存在小組雲端，組員和老師都可以查看。';
+   }catch(e){aiStatus.textContent='❌ AI 評審尚未完成：'+(e.code||e.message)+'。請確認雲端函式已部署與金鑰已設定。劇本不受影響。';}
+   finally{aiBtn.disabled=false;}
+  });
+  make('p',aiPanel,'💡 AI 審查需要已上傳的 TXT；每組每天最多 3 次，以避免不必要的費用。');
+ }else make('p',aiPanel,'👑 請由組長啟動 AI 審查；完成後全組都能閱讀回饋。');
+ await loadAI();
  const receipt=notice(studentHost,'');
  try{
   const v=await fs.getDocFromServer(submissionRef);
@@ -242,6 +276,17 @@ async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHos
  const uploadPre=make('pre',audit,(uploadData.fileText||'').slice(0,40000));uploadPre.style.whiteSpace='pre-wrap';}
  if(uploadWarning)make('p',card,'⚠️ 交件檔讀取權限異常：'+uploadWarning+'；仍可查看送審快照並評分。');
  const detail=make('details',card);make('summary',detail,'📖 查看送審三場景快照');(d.scenes||[]).forEach((s,i)=>{make('h4',detail,'場景 '+(i+1));const pre=make('pre',detail,'預估時間：'+(s.durationSeconds??'未填')+' 秒\n劇本：\n'+(s.script||'')+'\n台詞：\n'+(s.dialogue||''));pre.style.whiteSpace='pre-wrap';});
+ // v18.18 教師先看 AI 的實際內容建議，再自行決定正式評分。
+ const aiCard=make('details',card);make('summary',aiCard,'🤖 檢視 AI 四項評分與逐幕建議（非正式成績）');
+ let latestAI=null;
+ try{const aiSnap=await fs.getDoc(fs.doc(db,'filmScriptAIReviews',gid));if(aiSnap.exists()){
+   latestAI=aiSnap.data();make('h4',aiCard,'AI 建議總分 '+latestAI.total+'/100');
+   for(const [key,label] of criteria){const v=latestAI.scores?.[key];if(v)make('p',aiCard,label+'：'+v.score+'｜'+v.reason);}
+   for(const x of latestAI.scenes||[]){make('p',aiCard,'第 '+x.number+' 幕｜優點：'+x.strength+'；建議：'+x.suggestion);}
+   make('p',aiCard,'整體建議：'+(latestAI.summary||''));
+   make('p',aiCard,'教師須閱讀送審劇本，自行確認成績。AI 分數不會自動覆蓋教師評分。');
+  }else make('p',aiCard,'這組尚未進行真正 AI 劇本評審，教師仍可自行評分。');
+ }catch(e){make('p',aiCard,'AI 評審讀取未成功：'+(e.code||e.message)+'。教師仍可自行評分。');}
  const selects={};criteria.forEach(([key,label])=>{const lab=make('label',card,label+'　');const sel=make('select',lab);for(const k of Object.keys(gradeScale)){const o=make('option',sel,k+'｜'+gradeValue(key,k)+' 分');o.value=k;}sel.value=grade.rubric?.[key]||'C';sel.style.margin='8px';selects[key]=sel;});
  const individualInputs={};const indivBox=make('details',card);make('summary',indivBox,'👥 逐位學生參與等第（個人成績 20 分）');(group.members||[]).forEach(m=>{const seat=String(m.seatNo).padStart(2,'0');const label=make('label',indivBox,seat+' 號 '+(m.name||'')+(m.isLeader?'（組長）':'')+'　');const sel=make('select',label);[['A',20],['B',16],['C',12],['D',8],['E',4]].forEach(([k,n])=>{const o=make('option',sel,k+'｜'+n+' 分');o.value=k;});sel.value=grade.individualGrades?.[seat]||'C';individualInputs[seat]=sel;});
  const label=make('label',card,'教師回饋：');const feedback=make('textarea',label);feedback.value=grade.feedback||'';feedback.rows=3;feedback.style.cssText='display:block;width:100%;padding:10px';

@@ -154,8 +154,9 @@ service cloud.firestore {
     // ===== 微電影小組協作（與個人星星分離） =====
     // 正式學生帳號的固定信箱與班級、座號綁定；不依賴歷史 students 文件的數量。
     function filmSeatOwner(className, seatNo) {
-      return signedIn() && request.auth.token.email ==
-        ('python1151-' + className + '-' + seatNo + '@student.course115.local');
+      return signedIn() && (request.auth.token.email ==
+        ('python1151-' + className + '-' + seatNo + '@student.course115.local') ||
+        (className == '910' && seatNo == '30' && request.auth.token.email == 'python1151-910-36@student.course115.local'));
     }
     match /filmSeatMemberships/{memberId} {
       allow get: if (filmSeatOwner(resource.data.className, resource.data.seatNo) &&
@@ -232,6 +233,53 @@ service cloud.firestore {
       }
     }
 
+    // V18.29: group-scoped uploads, AI results and teacher feedback.
+    function filmGroupTeacher(groupId) {
+      return isTeacher() && exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+        teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className);
+    }
+    match /filmScriptUploads/{groupId} {
+      allow get: if ownFilmMembership(groupId) || filmGroupTeacher(groupId);
+      allow list, delete: if false;
+      allow create, update: if filmGroupLeader(groupId) &&
+        request.resource.data.keys().hasAll(['groupId','className','groupLabel','fileName','fileText','uploadedBy','uploadedAt','status','estimate']) &&
+        request.resource.data.keys().hasOnly(['groupId','className','groupLabel','fileName','fileText','uploadedBy','uploadedAt','status','estimate']) &&
+        request.resource.data.groupId == groupId &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
+        request.resource.data.groupLabel == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.groupLabel &&
+        request.resource.data.fileName is string && request.resource.data.fileName.size() <= 120 &&
+        request.resource.data.fileText is string && request.resource.data.fileText.size() > 0 && request.resource.data.fileText.size() <= 75000 &&
+        request.resource.data.uploadedBy == request.auth.uid && request.resource.data.uploadedAt == request.time &&
+        request.resource.data.status == '草稿' && request.resource.data.estimate is map;
+    }
+    match /filmScriptAIReviews/{groupId} {
+      allow get: if ownFilmMembership(groupId) || filmGroupTeacher(groupId);
+      allow list, write: if false;
+      match /history/{reviewId} {
+        allow get, list: if ownFilmMembership(groupId) || filmGroupTeacher(groupId);
+        allow write: if false;
+      }
+    }
+    match /filmScriptAIQuota/{quotaId} { allow read, write: if false; }
+
+    match /filmScriptFeedback/{groupId} {
+      allow get: if ownFilmMembership(groupId) ||
+        (isTeacher() && exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+         teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));
+      allow create, update: if isTeacher() &&
+        exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+        teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className) &&
+        request.resource.data.keys().hasAll(['groupId','status','feedback','updatedBy','updatedAt']) &&
+        request.resource.data.keys().hasOnly(['groupId','status','feedback','updatedBy','updatedAt']) &&
+        request.resource.data.groupId == groupId &&
+        request.resource.data.status in ['需要修改','可以排演','可以拍攝'] &&
+        request.resource.data.feedback is string &&
+        request.resource.data.feedback.size() > 0 && request.resource.data.feedback.size() <= 4000 &&
+        request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time;
+      allow list, delete: if false;
+    }
+
     // ===== v18.04 劇本送審快照與教師評分（不影響學生星星） =====
     function filmGroupLeader(groupId) {
       return ownFilmMembership(groupId) &&
@@ -243,14 +291,8 @@ service cloud.firestore {
     match /filmScriptSubmissions/{groupId} {
       allow get: if ownFilmMembership(groupId) || isAdmin() || teachesClass(resource.data.className);
       allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
-      allow create, update: if filmGroupLeader(groupId) &&
-        request.resource.data.groupId == groupId &&
-        request.resource.data.className == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
-        request.resource.data.submittedBy == request.auth.uid &&
-        request.resource.data.submittedAt == request.time &&
-        request.resource.data.status == '待教師評閱' &&
-        request.resource.data.scenes is list && request.resource.data.scenes.size() == 3 &&
-        request.resource.data.keys().hasOnly(['groupId','className','groupLabel','submittedBy','submittedAt','status','scenes']);
+      // Formal submission is written only by the authenticated callable (Admin SDK).
+      allow create, update: if false;
       allow delete: if false;
     }
     match /filmScriptGrades/{groupId} {
@@ -258,8 +300,8 @@ service cloud.firestore {
       allow list: if isAdmin() || (isTeacher() && teachesClass(resource.data.className));
       allow create, update: if isTeacher() &&
         teachesClass(request.resource.data.className) &&
-        exists(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)) &&
-        request.resource.data.className == get(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)).data.className &&
+        exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
         request.resource.data.groupId == groupId &&
         request.resource.data.gradedBy == request.auth.uid &&
         request.resource.data.gradedAt == request.time &&

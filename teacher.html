@@ -189,7 +189,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <div id="loginError" class="error"></div><button id="loginBtn" class="primary">登入教師端</button>
 </section>
 <section id="dashboard" class="hidden">
-<nav id="teacherWorkTabs" aria-label="教師工作台" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" data-work="progress">學習進度</button><button type="button" data-work="scripts">劇本管理與下載</button><button type="button" data-work="groups">小組管理</button><button type="button" data-work="system">系統維護</button></nav>
+<nav id="teacherWorkTabs" aria-label="教師工作台" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" data-work="progress">學習進度</button><button type="button" data-work="scripts">劇本管理與下載</button><button type="button" data-work="groups">小組管理</button><button type="button" data-work="system">系統維護</button><a href="shared/film-materials.html?mode=teacher" style="display:inline-flex;align-items:center;padding:12px 18px;border:1px solid #b8a7ed;border-radius:10px;background:#f4efff;color:#4a3780;font-weight:700;text-decoration:none">📁 素材庫管理</a></nav>
 
 <div class="card">
 <div class="toolbar"><b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
@@ -378,8 +378,8 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <script src="shared/password-reset-config.js?v=16.32"></script>
 <script src="shared/teacher-dashboard.js?v=18.21"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
-<script src="shared/film-group-teacher.js?v=18.23-roster" defer></script>
-<script src="shared/film-script-evaluation.js?v=18.23-roster" defer></script>
+<script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
+<script src="shared/film-script-evaluation.js?v=18.23-timing" defer></script>
 <style>
 #teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
 </style><script>

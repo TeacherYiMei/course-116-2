@@ -20,7 +20,7 @@ function input(parent,label,value='',rows=0){const l=mk('label',parent,label);l.
 function btn(parent,title,fn){const b=mk('button',parent,title);b.type='button';b.style.margin='6px';b.onclick=fn;return b;}
 function workshopLink(parent){
  const a=mk('a',parent,'📚 開啟 AI 編劇提示詞教學｜18 組提示詞');
- a.href='film-prompt-workshop.html?v=18.29#bank';a.target='_blank';a.rel='noopener noreferrer';
+ a.href='film-prompt-workshop.html?v=18.29b#bank';a.target='_blank';a.rel='noopener noreferrer';
  a.style.cssText='display:block;width:fit-content;max-width:100%;margin:10px 0;padding:10px 14px;border:1px solid #9fb0dc;border-radius:12px;background:linear-gradient(110deg,#eef0ff,#e6f7f3);color:#314d93;font-weight:800;text-decoration:none;line-height:1.5';
  a.title='另開分頁，保留目前劇本編輯畫面';
  return a;
@@ -191,7 +191,7 @@ function render(){
  const selection=select(workPanel,'我負責的場景',['第 1 幕','第 2 幕','第 3 幕'],taskList.find(t=>/第 [123] 幕/.test(t.scene||''))?.scene||'第 1 幕');
    workshopLink(workPanel);
  const label=mk('label',workPanel,'我寫的劇本草稿（只有這個主要文字框）');label.style.cssText='display:block;font-weight:800;margin:12px 0 4px';
- const editor=mk('textarea',workPanel);editor.rows=11;editor.placeholder='例如：\n地點：教室\n人物：小杰、小安\n劇情：小杰發現桌上多了一張紙條……\n台詞：小安：「你看過這個嗎？」\n鏡頭：紙條特寫 → 角色反應';editor.style.cssText='width:100%;min-height:210px;padding:14px;border:2px solid #91b8db;border-radius:12px;font:inherit;line-height:1.7';
+ const editor=mk('textarea',workPanel);editor.rows=11;editor.placeholder='例如：\n地點：中庭\n人物：小杰、小安\n劇情：小杰發現長椅旁多了一張紙條……\n台詞：小安：「你看過這個嗎？」\n鏡頭：紙條特寫 → 角色反應';editor.style.cssText='width:100%;min-height:210px;padding:14px;border:2px solid #91b8db;border-radius:12px;font:inherit;line-height:1.7';
  const hint=mk('p',workPanel,'');hint.style.cssText='padding:8px 10px;background:#edf6ff;border-radius:9px';
  const localDrafts=new Map();
  function findTask(scene){return taskList.find(t=>t.scene===scene&&t.source!=='guided-prompt-v1800')||taskList.find(t=>t.scene===scene);}

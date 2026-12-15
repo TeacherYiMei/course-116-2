@@ -229,7 +229,7 @@ async function startStudent(groupId){
     lastUpload=v.data();uploadStatus.textContent='📁 已上傳：'+lastUpload.fileName+'｜草稿';showDraftCheck(lastUpload.fileText,'目前雲端已儲存的草稿');await loadAI();savedMsg.textContent='✅ 已保存於 Firebase（草稿），教師端可以核對；這還不算正式送審。';
    }catch(e){savedMsg.textContent='❌ 上傳失敗：'+(e.code||e.message)+'。請檢查 filmScriptUploads 規則；已下載的檔案仍保留。';}
   });
-  const rehearsal=make('section',studentHost);rehearsal.dataset.rehearsal='1';make('h4',rehearsal,'⏱️ 小組實際排演紀錄（秒）');make('p',rehearsal,'請實際排演後填寫，不以預估時間代替。');const rehearsalInputs=[1,2,3].map(n=>{const l=make('label',rehearsal,'第 '+n+' 幕 ');const input=make('input',l);input.type='number';input.min='1';input.max='1800';input.step='1';input.style.cssText='width:85px;margin:6px';return input;});
+  const rehearsal=make('section',studentHost);rehearsal.dataset.rehearsal='1';make('h4',rehearsal,'⏱️ 小組實際排演紀錄（秒）');make('p',rehearsal,'請實際排演後填寫，不以預估時間代替。');const rehearsalGrid=make('div',rehearsal);rehearsalGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:12px';const rehearsalInputs=[1,2,3].map(n=>{const l=make('label',rehearsalGrid,'第 '+n+' 幕 ');const input=make('input',l);input.type='number';input.min='1';input.max='1800';input.step='1';input.style.cssText='width:85px;margin:6px';return input;});
   const submitStatus=notice(studentHost,'');
   button(studentHost,'📤 正式送交教師（由組長送出）',async()=>{
    try{
@@ -261,17 +261,27 @@ async function startStudent(groupId){
  // v18.18 真正的 AI 語意評審：僅組長可觸發，資料由安全後端讀取；全組可查看。
  const aiPanel=make('section',studentHost);const rehearsalBlock=studentHost.querySelector('[data-rehearsal]');if(rehearsalBlock)studentHost.insertBefore(aiPanel,rehearsalBlock);
  aiPanel.style.cssText='margin:18px 0;padding:16px;border:2px solid #aa98d6;border-radius:16px;background:#faf7ff';
- make('h3',aiPanel,'🤖 AI 劇本評審｜五項評分與三幕建議');make('small',aiPanel,'評分介面 V18.29');
+ make('h3',aiPanel,'🤖 AI 劇本評審｜五項評分與三幕建議');make('small',aiPanel,'評分介面 V18.29b｜雲端需 18.29');
  const health=button(aiPanel,'檢查 AI 連線（不耗評審次數）',async()=>{health.disabled=true;aiStatus.textContent='正在檢查雲端版本…';try{const f=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js');const r=await f.httpsCallable(f.getFunctions(auth.app,'asia-east1'),'filmReviewHealth')({groupId});aiStatus.textContent='雲端版本：'+r.data.backendVersion+'｜金鑰設定：'+(r.data.keyConfigured?'存在（尚未驗證 API 額度）':'未設定')+'｜草稿：'+(r.data.hasDraft?'存在':'尚未上傳');}catch(e){aiStatus.textContent='雲端檢查未成功：'+(e.code||'')+' '+(e.message||'')+'。請教師確認新版 Functions 已部署。';}finally{health.disabled=false;}});
  make('p',aiPanel,'AI 會閱讀已上傳的三幕劇本，針對劇情、分工、時間、內容與校園拍攝可行性給出建議分數。分數不是正式學期成績，正式成績由老師確認。');
  const aiStatus=notice(aiPanel,'正在讀取最近一次 AI 評語…');
  const aiResult=make('div',aiPanel);
  function presentAI(d){
   aiResult.replaceChildren();
-  if(!d){make('p',aiResult,'尚無成功的 AI 評審。組長先儲存 TXT，再啟動 AI；成功後會顯示每幕台詞字數、朗讀秒數、動作、情緒、停頓、轉場及校園拍攝可行性。');return;}
+  if(!d){
+   make('p',aiResult,'尚無成功的 AI 評審。以下為評審欄位，尚未取得結果，不是零分。');
+   const grid=make('div',aiResult);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px';
+   for(const [k,label,max] of aiCriteria){const c=make('div',grid);c.style.cssText='background:white;border:1px solid #ddd9ef;border-radius:12px;padding:12px';make('strong',c,label);make('p',c,'待評審 / '+max);}
+   const box=make('section',aiResult);box.style.cssText='margin:14px 0;background:#edf7ff;border:1px solid #b8d7f5;border-radius:12px;padding:12px';make('h4',box,'⏱️ 三幕演出時間分析｜每幕目標 90 秒');
+   const wrap=make('div',box);wrap.style.overflowX='auto';const table=make('table',wrap);table.style.cssText='width:100%;min-width:420px;border-collapse:collapse';const tr=make('tr',table);['項目','第一幕','第二幕','第三幕'].forEach(x=>make('th',tr,x));for(const label of ['台詞字數','台詞朗讀秒數','人物動作','情緒反應','自然停頓','空景與轉場','預估演出總時間','距離90秒尚差']){const row=make('tr',table);make('th',row,label);for(let i=0;i<3;i++){const cell=make('td',row,'待評審');cell.style.cssText='padding:6px;text-align:center;color:#5f7189;border-bottom:1px solid #d9e4ef';}}
+   make('p',box,'台詞按每秒3.5字初估；動作與台詞同時發生不重複計時。');
+   const f=make('section',aiResult);f.style.cssText='background:#eef8f3;border:1px solid #b4dcca;border-radius:12px;padding:12px';make('h4',f,'🌳 校園場景及動作可行性');make('p',f,'限校園大門口、中庭、草地、籃球場（無體育課或經教師確認課餘可拍攝）。實際騎馬等無法在校園演出的動作須修改。');for(let i=1;i<=3;i++)make('p',f,'第 '+i+' 幕｜地點、動作、道具、安全、修改建議：待評審');
+   return;
+  }
   make('h4',aiResult,'🌟 AI 建議分數：'+d.total+'/100');
   const values=d.rubricVersion===3?aiCriteria:[['continuity','故事連貫',25],['assignment','分工與拍攝準備',20],['timing','演出時間與節奏',25],['quality','劇情與台詞品質',30]];
-  for(const [k,label,max] of values){const r=d.scores?.[k];if(!r)continue;make('p',aiResult,label+'：'+r.score+'/'+max+'｜'+r.reason);}
+  const grid=make('div',aiResult);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px';
+  for(const [k,label,max] of values){const r=d.scores?.[k];if(!r)continue;const c=make('div',grid);c.style.cssText='background:white;border:1px solid #ddd9ef;border-radius:12px;padding:12px';make('strong',c,label);make('p',c,r.score+' / '+max);const bar=make('div',c);bar.style.cssText='background:#e4e4f2;border-radius:6px;height:8px;overflow:hidden';const fill=make('div',bar);fill.style.cssText='background:#8677bd;height:100%;width:'+Math.max(0,Math.min(100,100*r.score/max))+'%';make('p',c,r.reason);}
   renderTiming(aiResult,d);renderFeasibility(aiResult,d);
   make('h4',aiResult,'🎬 每一幕可以怎麼改');
   for(const scene of d.scenes||[]){const box=make('div',aiResult);box.style.cssText='background:white;border-radius:12px;padding:10px;margin:8px 0';make('strong',box,'第 '+scene.number+' 幕');make('p',box,'做得不錯：'+scene.strength);make('p',box,'下一步：'+scene.suggestion);}
@@ -281,18 +291,18 @@ async function startStudent(groupId){
  async function loadAI(){try{const snap=await fs.getDocFromServer(fs.doc(db,'filmScriptAIReviews',groupId));const d=snap.exists()?snap.data():null;presentAI(d);const current=d&&lastUpload&&d.scriptHash===await scriptHash(lastUpload.fileText)&&d.rubricVersion===3&&d.timingVersion===2&&d.actionPolicyVersion===1;aiStatus.textContent=d?(current?'✅ 已載入目前劇本的新版 AI 評審。':'⚠️ 以下為舊版或不同草稿的歷史評審，須重新評審。'):'尚未進行 AI 評審。';}catch(e){aiStatus.textContent='目前無法取得 AI 評審：'+(e.code||e.message)+'。不影響草稿；正式送審仍須有有效 AI 評審。';}}
  if(leader){
   const aiBtn=button(aiPanel,'🤖 讓 AI 閱讀已上傳的劇本並給建議',async()=>{
-   aiBtn.disabled=true;aiStatus.textContent='正在檢查雲端草稿並進行內容評審…';
+   aiBtn.disabled=true;let reviewStage='載入 Firebase Functions';aiStatus.textContent='正在檢查雲端草稿並進行內容評審…';
    try{
     const funcs=await import('https://www.gstatic.com/firebasejs/12.19.0/firebase-functions.js');
     const cloud=funcs.getFunctions(auth.app,'asia-east1');
-    const healthResult=await funcs.httpsCallable(cloud,'filmReviewHealth')({groupId});
+    reviewStage='filmReviewHealth（連線與版本檢查，未呼叫 AI）';const healthResult=await funcs.httpsCallable(cloud,'filmReviewHealth')({groupId});
     if(healthResult.data?.backendVersion!=='18.29')throw Error('雲端版本尚未更新至 18.29，未呼叫付費評審。');
     if(!healthResult.data.keyConfigured)throw Error('雲端尚未設定 AI 金鑰，未呼叫付費評審。');
     if(!healthResult.data.hasDraft)throw Error('請先儲存 TXT 草稿。');
     const fn=funcs.httpsCallable(cloud,'reviewFilmScript');
-    const response=await fn({groupId});const review=response.data?.review;if(response.data?.backendVersion!=='18.29'||review?.rubricVersion!==3||review?.timingVersion!==2||review?.actionPolicyVersion!==1||!review.scenes?.every(x=>x.timing&&x.feasibility))throw Error('雲端仍為舊版評審，請教師部署新版 Functions');presentAI(review);
+    reviewStage='reviewFilmScript（正式 AI 評審）';aiStatus.textContent='雲端檢查通過，正在進行正式 AI 評審…';const response=await fn({groupId});const review=response.data?.review;if(response.data?.backendVersion!=='18.29'||review?.rubricVersion!==3||review?.timingVersion!==2||review?.actionPolicyVersion!==1||!review.scenes?.every(x=>x.timing&&x.feasibility))throw Error('雲端仍為舊版評審，請教師部署新版 Functions');presentAI(review);
     aiStatus.textContent='✅ AI 評審完成，結果已保存在小組雲端，組員和老師都可以查看。';
-   }catch(e){aiStatus.textContent='❌ AI 評審尚未完成：'+(e.code?e.code+'｜':'')+(e.message||'未知錯誤')+'。請老師查閱雲端函式日誌；原劇本仍保留。';}
+   }catch(e){aiStatus.textContent='❌ AI 評審尚未完成｜失敗階段：'+reviewStage+'｜'+(e.code?e.code+'｜':'')+(e.message||'未知錯誤')+'。請老師查閱雲端函式日誌；原劇本仍保留。';}
    finally{aiBtn.disabled=false;}
   });
   make('p',aiPanel,'💡 AI 審查需要已上傳的 TXT；每組每天最多 3 次，以避免不必要的費用。');

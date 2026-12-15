@@ -225,8 +225,8 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview" data-review-focus="feedback"><span class="mission-icon">🏆</span><span class="mission-num">MISSION 05</span><b>星星與教師回饋</b><span>查看教師評語、送審狀態；星星依原站正式資料，不使用模擬給星。</span></button>
 </div>
 <a href="film-materials.html?v=18.29" style="display:block;margin:14px 0 0;padding:15px 18px;border:2px solid #b8a7ed;border-radius:16px;background:#f4efff;color:#4a3780;text-decoration:none;font-weight:800">📁 額外主題｜小組影片素材共享基地<br><small style="font-weight:500">一起拍攝、共享原始素材；每人獨立剪輯自己的微電影。</small></a>
-<a href="film-prompt-workshop.html?v=18.29#bank" target="_blank" rel="noopener noreferrer" style="display:block;margin:10px 0;padding:15px 18px;border:2px solid #9fb0dc;border-radius:16px;background:linear-gradient(110deg,#eef0ff,#e6f7f3);color:#314d93;font-weight:800;text-decoration:none">📚 額外教材｜AI 編劇提示詞教學工作室<br><small>18 組提示詞直接瀏覽，另開分頁</small></a>
-<p style="font-size:12px;color:#60738a;margin:8px 0">網站教材版本 V18.29 · <a href="../film-release-check.html" target="_blank" rel="noopener">檢查更新狀態</a></p><details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
+<a href="film-prompt-workshop.html?v=18.29b#bank" target="_blank" rel="noopener noreferrer" style="display:block;margin:10px 0;padding:15px 18px;border:2px solid #9fb0dc;border-radius:16px;background:linear-gradient(110deg,#eef0ff,#e6f7f3);color:#314d93;font-weight:800;text-decoration:none">📚 額外教材｜AI 編劇提示詞教學工作室<br><small>18 組提示詞直接瀏覽，另開分頁</small></a>
+<p style="font-size:12px;color:#60738a;margin:8px 0">網站教材版本 V18.29b · <a href="../film-release-check.html" target="_blank" rel="noopener">檢查更新狀態</a></p><details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
 <div class="topic-menu">
 <button type="button" data-topic-choice="concepts">🎞️ 多媒體概念四關<span>解析度、時間軸、影像與著作權。</span></button>
 <button type="button" data-topic-choice="ai">🤖 AI 基礎先修六關<span>了解 AI、查證與安全使用；不同於上面的劇本提示詞五站。</span></button>
@@ -302,7 +302,7 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="filmPromptEntry" style="background:linear-gradient(110deg,#eef0ff,#e6f7f3);border:2px solid #9fb0dc;border-radius:15px;padding:16px;margin:18px 0" aria-label="AI 提示詞小教室">
 <h2>🤖 AI 提示詞創作冒險｜五個小任務</h2>
 <p>請先查看上方的三場景分工，再在這裡學習 AI 提問與故事構想；每題可儲存，不必等全組分工完成才開始練習。</p>
-<a href="film-prompt-workshop.html?v=18.29#bank" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:4px 0 12px;padding:10px 16px;border:1px solid #9fb0dc;border-radius:12px;background:white;color:#314d93;font-weight:800;text-decoration:none">📚 AI 編劇提示詞教學工作室｜18 組提示詞（另開分頁）</a>
+<a href="film-prompt-workshop.html?v=18.29b#bank" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:4px 0 12px;padding:10px 16px;border:1px solid #9fb0dc;border-radius:12px;background:white;color:#314d93;font-weight:800;text-decoration:none">📚 AI 編劇提示詞教學工作室｜18 組提示詞（另開分頁）</a>
 <details id="filmPromptToggle" open><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 第一步：先學 AI 提示詞（五站各 1 星）</summary>
 <iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure.html?v=18.13" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
 </details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
@@ -1420,8 +1420,8 @@ document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',
  document.getElementById('filmExportStatus').textContent='已下載個人備份。這不是全組共享劇本，也不代表完成交件。';
 });
 </script>
-<script src="film-group-student-v1829.js" defer></script>
-<script src="film-script-evaluation-v1829.js" defer></script>
+<script src="film-group-student-v1829.js?v=18.29b" defer></script>
+<script src="film-script-evaluation-v1829.js?v=18.29b" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

@@ -202,6 +202,19 @@ service cloud.firestore {
           request.resource.data.finalizedScenes is list &&
           request.resource.data.finalizedScenes.size() == 3);
       allow delete: if false;
+      // 素材整理：僅本人回報，教師可查看；與正式星星、劇本完全分離。
+      match /materialChecks/{studentUid} {
+        allow get: if (ownFilmMembership(groupId) && request.auth.uid == studentUid) ||
+          teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className);
+        allow list: if teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className);
+        allow create, update: if ownFilmMembership(groupId) && request.auth.uid == studentUid &&
+          request.resource.data.keys().hasAll(['checks','email','updatedAt']) &&
+          request.resource.data.keys().hasOnly(['checks','email','updatedAt']) &&
+          request.resource.data.email == request.auth.token.email &&
+          request.resource.data.checks is list && request.resource.data.checks.size() == 5 &&
+          request.resource.data.checks.hasOnly([true,false]) && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
+      }
       match /contributions/{studentUid} {
         allow read: if ownFilmMembership(groupId) || isAdmin() ||
           (isTeacher() && teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));

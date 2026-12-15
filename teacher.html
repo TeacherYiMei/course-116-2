@@ -180,26 +180,27 @@ dialog.manageDialog::backdrop{background:#22314a80}
 </style>
 </head>
 <body>
-<header><div><b>👩‍🏫 116 全學年學習進度｜教師端</b><div class="status">教師端與學生闖關頁分離</div><div class="status" style="font-weight:800">版本：v16.84 旅拍免費檢測</div><div id="teacherIdentity" class="status"></div></div><button id="logoutBtn" class="soft hidden">登出</button></header>
+<header><div><b>116 資訊科技｜教師工作台</b><div id="teacherIdentity" class="status"></div></div><button id="logoutBtn" class="soft hidden">登出</button></header>
 <main>
 <section id="loginCard" class="card login">
-<h1>教師登入</h1><p>請使用 Firebase Authentication 中建立的教師帳號。</p>
+<h1>教師登入</h1><p>請使用教師帳號登入。</p>
 <label class="field">Email<input id="email" type="email"></label>
 <label class="field">密碼<input id="password" type="password"></label>
 <div id="loginError" class="error"></div><button id="loginBtn" class="primary">登入教師端</button>
 </section>
 <section id="dashboard" class="hidden">
+<nav id="teacherWorkTabs" aria-label="教師工作台" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" data-work="progress">學習進度</button><button type="button" data-work="scripts">劇本管理與下載</button><button type="button" data-work="groups">小組管理</button><button type="button" data-work="system">系統維護</button></nav>
 
 <div class="card">
-<div class="toolbar"><a href="#filmGroupTeacher" class="soft" style="text-decoration:none;background:#dff8f1;color:#07564b;padding:10px 14px;border-radius:10px;font-weight:800">🎬 微電影小組管理（請先選微電影單元）</a><a href="#filmScriptGradeTeacher" class="soft" style="text-decoration:none;background:#e7edff;color:#293e80;padding:10px 14px;border-radius:10px;font-weight:800">📝 三場景劇本評分與匯出</a>　<b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
+<div class="toolbar"><b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
 <button id="refreshBtn" class="soft">重新整理</button><button id="exportBtn" class="export">📗 下載此班 Excel</button><button id="trashStudentBtn" class="soft" type="button">🗃️ 回收桶</button><a class="auditLink" href="teacher-audit.html">🔎 異常檢查</a><span id="dbStatus" class="status"></span></div>
-<div class="summary"><div class="metric">學生人數<b id="studentCount">0</b></div><div class="metric">平均星星<b id="avgStars">0</b></div><div class="metric">平均評分<b id="avgScore">0</b></div><div class="metric">完成人數<b id="doneCount">0</b></div></div>
+<div id="workSummary" class="summary"><div class="metric">學生人數<b id="studentCount">0</b></div><div class="metric">平均星星<b id="avgStars">0</b></div><div class="metric">平均評分<b id="avgScore">0</b></div><div class="metric">完成人數<b id="doneCount">0</b></div></div>
 </div>
 <section id="filmScriptGradeTeacher" class="card" style="border:3px solid #8195d5;border-radius:16px;padding:18px;margin:16px 0;background:#f4f7ff;scroll-margin-top:14px">
 <h2 style="margin:0 0 8px">📥 三場景劇本收件匣與教師評分</h2>
-<p style="margin:0 0 10px">這裡才是<strong>劇本送審與評分</strong>，不同於一般星星表。組長送審後，教師可看三場景快照、四項五等第、個人參與、退回修改及匯出成績。未送審的小組不會出現在清單。</p>
+<p style="margin:0 0 10px">選擇班級與小組，即可查看已儲存的劇本。</p>
 </section>
-<div class="card">
+<div class="card" id="workProgress">
   <h2 style="margin:0 0 8px">📚 各單元學習進度</h2>
   <div class="status" style="font-size:15px">請選擇單元，獨立查看該單元每位學生的星星與關卡完成情形；切換單元不會修改學生資料。</div>
   <div class="term-tabs" role="group" aria-label="選擇學期">
@@ -237,7 +238,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
   <div id="filmLegacyProgress" hidden style="margin:8px 0"><button type="button" id="filmLegacyToggle" class="soft" style="padding:9px 13px">📊 顯示舊版個人星星表（選用）</button></div>
   <div class="tableWrap moduleTable"><table><thead><tr><th>班級</th><th>座號</th><th>姓名</th><th class="maintainCol">維護</th><th id="moduleStarHeader">單元一星星</th><th>各關卡星星</th><th>完成度</th><th>最近更新</th></tr></thead><tbody id="rows"></tbody></table></div>
 </div>
-<details class="card" style="border:1px solid #d6e2e8"><summary style="cursor:pointer;font-weight:800;padding:5px">📂 舊版 90 秒旅拍技術檢測｜歷史紀錄（點此展開，非 280 秒微電影評分）</summary>
+<details id="workHistory" class="card" style="border:1px solid #d6e2e8"><summary style="cursor:pointer;font-weight:800;padding:5px">📂 舊版 90 秒旅拍技術檢測｜歷史紀錄（點此展開，非 280 秒微電影評分）</summary>
 <section id="travelTeacherPanel" style="padding:12px 0">
   <h2>📼 舊版 90 秒旅拍｜技術檢測歷史資料</h2>
   <p class="status">學生自行在瀏覽器分析影片，不上傳影片檔。教師可見技術檢測分數（85 分以上顯示達標），<b>但本機產生的數據未經伺服器驗證，不作為正式作品品質認證。</b></p>
@@ -245,7 +246,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
   <div id="travelTeacherList" style="display:grid;gap:12px"></div>
 </section>
 </details>
-</section></main>
+<div id="workGroups" class="card" hidden></div><div id="workSystem" class="card" hidden><h2>系統與資料維護</h2><div id="workSystemActions" class="toolbar"></div></div></section></main>
 
 
 <dialog id="progressDetailDialog" class="manageDialog">
@@ -378,6 +379,10 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <script src="shared/password-reset-config.js?v=16.32"></script>
 <script src="shared/teacher-dashboard.js?v=17.86"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
-<script src="shared/film-group-teacher.js?v=18.13-91036" defer></script>
-<script src="shared/film-script-evaluation.js?v=18.13" defer></script>
-</body></html>
+<script src="shared/film-group-teacher.js?v=18.19-workspace" defer></script>
+<script src="shared/film-script-evaluation.js?v=18.19-workspace" defer></script>
+<style>
+#teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
+</style><script>
+(()=>{const $=id=>document.getElementById(id);const nav=$('teacherWorkTabs'),progress=$('workProgress'),scripts=$('filmScriptGradeTeacher'),groups=$('workGroups'),system=$('workSystem'),history=$('workHistory'),summary=$('workSummary');groups.append($('filmGroupTeacher'));system.append(history);const tools=$('workSystemActions');tools.append($('trashStudentBtn'));const audit=document.querySelector('.auditLink');if(audit)tools.append(audit);const moveAudit=()=>{const b=$('integrityAuditBtn');if(b&&b.parentElement!==tools)tools.append(b);};new MutationObserver(moveAudit).observe($('refreshBtn').parentElement,{childList:true});moveAudit();function show(mode){for(const [el,on] of [[progress,mode==='progress'],[scripts,mode==='scripts'],[groups,mode==='groups'],[system,mode==='system'],[summary,mode==='progress'],[$('exportBtn'),mode==='progress']]){el.toggleAttribute('data-work-hidden',!on);}groups.hidden=false;system.hidden=false;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.work===mode)));}nav.addEventListener('click',e=>{const b=e.target.closest('[data-work]');if(b)show(b.dataset.work);});function hash(){if(location.hash==='#filmScriptGradeTeacher')show('scripts');else if(location.hash==='#filmGroupTeacher')show('groups');}window.addEventListener('hashchange',hash);show('scripts');hash();})();
+</script></body></html>

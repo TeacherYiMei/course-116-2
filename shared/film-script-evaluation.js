@@ -23,6 +23,42 @@ const normalizeScenes=g=>[0,1,2].map(i=>({number:i+1,script:String(g.finalizedSc
 function checkGroup(g){const scenes=normalizeScenes(g);const issues=[];scenes.forEach((s,i)=>{if(s.script.trim().length<25)issues.push('場景 '+(i+1)+' 的共享劇本不足 25 字');if(!s.director||!s.camera||!s.actors.length)issues.push('場景 '+(i+1)+' 尚未完成導演、拍攝者與演員分工');if(!Number.isFinite(s.durationSeconds)||s.durationSeconds<90)issues.push('場景 '+(i+1)+' 預估 '+(s.durationSeconds??'未填')+' 秒，須至少 90 秒');});return{scenes,issues,ready:!issues.length};}
 function docScript(g){const check=checkGroup(g);return ['微電影三場景劇本','班級：'+g.className+'｜第 '+g.groupLabel+' 組','組長：'+String(g.leaderSeatNo||''),...(g.members||[]).map(m=>'組員：'+m.seatNo+(m.name?' '+m.name:'')),...check.scenes.flatMap((s,i)=>['\n場景 '+(i+1),'導演：'+s.director+'；拍攝者：'+s.camera,'演員：'+s.actors.map(a=>a.seatNo+'（'+a.character+'）').join('、'),'預估時間：'+(s.durationSeconds??'未填')+' 秒','劇本：\n'+s.script,'台詞：\n'+s.dialogue])].join('\n');}
 
+async function contributionExport(gid, label){
+ const snap=await fs.getDocs(fs.collection(db,'filmGroups',gid,'contributions'));
+ const lines=[];const items=[];
+ for(const doc of snap.docs){const d=doc.data();const tasks=Array.isArray(d.tasks)&&d.tasks.length?d.tasks:[d];for(const t of tasks){const body=String(t.content||[t.plot,t.dialogue,t.shots].filter(Boolean).join('\n'));if(body.trim())items.push({scene:String(t.scene||d.scene||''),seat:String(d.seatNo||''),body});}}
+ items.sort((a,b)=>a.scene.localeCompare(b.scene,'zh-TW',{numeric:true})||a.seat.localeCompare(b.seat,'zh-TW',{numeric:true}));
+ for(const item of items){const m=item.scene.match(/[123一二三]/);lines.push('場景 '+(m?m[0]:item.scene||'未標明'),'組員：'+item.seat+' 號',item.body,'');}
+ if(!lines.length)throw Error('尚無組員已存的個人劇本');return {text:lines.join('\n'),label};
+}
+/* role-export-v1 */
+function roleExport(parent, load, label){
+ const panel=make('details',parent);make('summary',panel,'🎭 '+label+'｜完整／角色劇本'); panel.addEventListener('toggle',()=>{if(panel.open&&!data)refresh();});
+ const status=notice(panel,'請先讀取已儲存的劇本。');
+ const select=make('select',panel);let data=null,roles=new Map();select.setAttribute('aria-label','選擇角色');
+ const clean=x=>String(x||'').replace(/[\\/:*?"<>|]/g,'_');
+ function build(){
+  const result=new Map();let scene='未標明場景',cue='', previous='';
+  for(const line of data.text.replace(/\r/g,'').split('\n')){
+   if(/^\s*場景\s*[123一二三](?:\s|[：:]|$)/.test(line)){scene=line.trim();cue='';previous='';continue;}
+   const m=line.match(/^\s*([^：:\n]{1,30})[：:]\s*(.+)$/);
+   if(!m){if(line.trim())cue+=(cue?'\n':'')+line;continue;}
+   const name=m[1].trim();if(/^(班級|組長|組員|導演|拍攝者|演員|預估時間|預估秒數|時間|劇本|台詞|地點|場景|動作|鏡頭|旁白提示|主題|片名|接話提示|音效|備註)/.test(name)){cue+=(cue?'\n':'')+line;continue;}
+   if(!result.has(name))result.set(name,[]);
+   result.get(name).push({scene,cue,previous,line:line.trim()});previous=line.trim();cue='';
+  }
+  return result;
+ }
+ async function refresh(){try{data=await load();if(!data?.text?.trim())throw Error('尚無已儲存劇本');roles=build();select.replaceChildren();const all=make('option',select,'完整劇本（全部角色）');all.value='';for(const name of roles.keys()){const o=make('option',select,name);o.value=name;}status.textContent='已讀取 '+data.label+'；辨識到 '+roles.size+' 個台詞標籤。請核對角色名稱。未辨識的內容仍保留於完整劇本。';}catch(e){data=null;roles=new Map();select.replaceChildren();status.textContent='無法讀取：'+(e.code||e.message);}}
+ function roleText(name){return ['角色劇本：'+name,'來源：'+data.label,'依原稿順序擷取；未辨識動作請對照完整劇本。',...roles.get(name).flatMap(x=>['',x.scene,x.previous?'接話提示：'+x.previous:'',x.cue?'前段原稿：'+x.cue:'',x.line])].join('\n');}
+ function withData(fn){if(!data){status.textContent='請先讀取劇本。';return;}fn();}
+ button(panel,'🔄 讀取最新存檔',refresh);
+ button(panel,'📥 完整劇本 TXT',()=>withData(()=>download(clean(data.label)+'_完整劇本.txt',data.text)));
+ button(panel,'📥 個人角色 TXT',()=>withData(()=>{if(!roles.has(select.value)){status.textContent='沒有可辨識角色；請使用「角色：台詞」格式。';return;}download(clean(data.label+'_'+select.value)+'.txt',roleText(select.value));}));
+ button(panel,'📥 全組角色 TXT',()=>withData(()=>{if(!roles.size){status.textContent='沒有可辨識角色。';return;}download(clean(data.label)+'_全組角色.txt',[...roles.keys()].map(roleText).join('\n\n==========\n\n'));}));
+ button(panel,'🖨️ 列印所選劇本／PDF',()=>withData(()=>{const w=window.open('','_blank');if(!w){status.textContent='請允許彈出視窗';return;}const d=w.document;d.title='劇本列印';const style=d.createElement('style');style.textContent='@page{size:A4;margin:16mm}body{font:14px/1.65 sans-serif}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}section+section{break-before:page}';d.head.append(style);const add=t=>{const sec=d.createElement('section'),pre=d.createElement('pre');pre.textContent=t;sec.append(pre);d.body.append(sec);};if(roles.has(select.value))add(roleText(select.value));else add(data.text);w.focus();w.print();}));
+}
+
 // v18.09：下載 TXT → 上傳同一網站 → 可稽核的初評（非 AI） → 組長正式送審。
 const uploadFields=['groupId','className','groupLabel','fileName','fileText','uploadedBy','uploadedAt','status','estimate'];
 const roman={'一':1,'二':2,'三':3};
@@ -157,6 +193,9 @@ async function startStudent(groupId){
  if(check.issues.length){const d=make('details',studentHost);make('summary',d,'目前共享劇本尚待完成 '+check.issues.length+' 項（點開查看）');check.issues.forEach(x=>make('p',d,'• '+x));}
  button(studentHost,'📥 下載雲端三場景 TXT',()=>download(g.className+'_第'+g.groupLabel+'組_三場景劇本.txt',docScript(g)));
  const uploadRef=fs.doc(db,'filmScriptUploads',groupId),submissionRef=fs.doc(db,'filmScriptSubmissions',groupId);
+ roleExport(studentHost,async()=>{const snap=await fs.getDocFromServer(fs.doc(db,'filmGroups',groupId));if(!snap.exists())throw Error('無小組資料');const fresh=snap.data();if(!(fresh.memberEmails||[]).includes(String(auth.currentUser?.email||'').toLowerCase()))throw Error('非本組成員');if(!normalizeScenes(fresh).some(s=>s.script.trim()||s.dialogue.trim()))throw Error('尚無共享劇本文字');return {text:docScript(fresh),label:fresh.className+'_第'+fresh.groupLabel+'組_共享稿'};},'雲端共享劇本');
+ roleExport(studentHost,()=>contributionExport(groupId,g.className+'_第'+g.groupLabel+'組_個人草稿'),'組員個人草稿');
+ roleExport(studentHost,async()=>{const snap=await fs.getDocFromServer(uploadRef);if(!snap.exists())throw Error('尚未上傳 TXT');const d=snap.data();return {text:d.fileText,label:g.className+'_第'+g.groupLabel+'組_上傳稿'};},'已上傳劇本');
  const uploadStatus=notice(studentHost,'');
  let lastUpload=null;
  try{
@@ -261,7 +300,7 @@ async function startStudent(groupId){
  state.textContent='✅ 小組已識別。評分為初步估計，須由教師複核；若上傳或送審顯示權限不足，請檢查 Firestore 線上規則。';
 }
 
-async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHost,'📥 學生送審收件匣｜劇本評分與成績匯出');const state=notice(teacherHost,'請先登入教師帳號');const content=make('div',teacherHost);let rows=[];
+async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHost,'📥 微電影劇本管理');const state=notice(teacherHost,'請先登入教師帳號');const content=make('div',teacherHost);let rows=[];
  async function refresh(){content.replaceChildren();rows=[];state.textContent='正在讀取小組送審資料…';try{const user=auth.currentUser;if(!user)throw Error('請先登入教師帳號');const p=await fs.getDoc(fs.doc(db,'teachers',user.uid));if(!p.exists()||!['teacher','admin'].includes(p.data().role))throw Error('目前沒有教師權限');const profile=p.data();const classes=profile.role==='admin'?null:(profile.classes||[]).map(String);if(classes&&classes.length===0)throw Error('教師尚未設定班級權限');const queries=classes?classes.map(c=>fs.getDocs(fs.query(fs.collection(db,'filmScriptSubmissions'),fs.where('className','==',c)))):[fs.getDocs(fs.collection(db,'filmScriptSubmissions'))];const snaps=await Promise.all(queries);const docs=snaps.flatMap(s=>s.docs).sort((a,b)=>a.data().className.localeCompare(b.data().className)||Number(a.data().groupLabel)-Number(b.data().groupLabel));
  for(const sub of docs){const d=sub.data(),gid=sub.id,groupSnap=await fs.getDoc(fs.doc(db,'filmGroups',gid));if(!groupSnap.exists())continue;const group=groupSnap.data();const gradeSnap=await fs.getDoc(fs.doc(db,'filmScriptGrades',gid));const grade=gradeSnap.exists()?gradeSnap.data():{};
  let uploadData=null,uploadWarning='';
@@ -275,6 +314,7 @@ async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHos
  button(audit,'⬇️ 下載學生上傳的 TXT',()=>download(uploadData.fileName||'劇本.txt',uploadData.fileText||''));
  const uploadPre=make('pre',audit,(uploadData.fileText||'').slice(0,40000));uploadPre.style.whiteSpace='pre-wrap';}
  if(uploadWarning)make('p',card,'⚠️ 交件檔讀取權限異常：'+uploadWarning+'；仍可查看送審快照並評分。');
+ roleExport(card,async()=>({text:['正式送審快照',...((d.scenes||[]).map((x,i)=>'場景 '+(i+1)+'\n預估時間：'+(x.durationSeconds??'未填')+' 秒\n劇本：\n'+(x.script||'')+'\n台詞：\n'+(x.dialogue||'')))].join('\n'),label:d.className+'_第'+d.groupLabel+'組_送審快照'}),'正式送審快照');
  const detail=make('details',card);make('summary',detail,'📖 查看送審三場景快照');(d.scenes||[]).forEach((s,i)=>{make('h4',detail,'場景 '+(i+1));const pre=make('pre',detail,'預估時間：'+(s.durationSeconds??'未填')+' 秒\n劇本：\n'+(s.script||'')+'\n台詞：\n'+(s.dialogue||''));pre.style.whiteSpace='pre-wrap';});
  // v18.18 教師先看 AI 的實際內容建議，再自行決定正式評分。
  const aiCard=make('details',card);make('summary',aiCard,'🤖 檢視 AI 四項評分與逐幕建議（非正式成績）');
@@ -297,9 +337,13 @@ async function startTeacher(){teacherHost.replaceChildren();make('h2',teacherHos
  }
  state.textContent='已讀取 '+docs.length+' 組送審作品；尚未提交的小組不列入評分清單。';if(!docs.length)make('p',content,'目前沒有已送審作品。請先請組長於學生端「送交教師評閱」。');
  }catch(e){state.textContent='❌ '+(e.code||e.message)}}
- button(teacherHost,'🔄 更新送審與評分資料',refresh);
- button(teacherHost,'📊 匯出成績（Excel XLSX／CSV）',()=>{if(!rows.length){state.textContent='目前沒有資料可匯出';return;}const header=['班級','組別','座號','姓名','身分','連貫性25','分工20','時間25','內容30','小組原始分','小組加權80分','個人等第','個人20分','個人總分','狀態','教師評語'];const lines=[header.join(',')].concat(rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback].map(escapeCSV).join(',')));if(window.XLSX){const sheetRows=[header,...rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback])];const workbook=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(workbook,window.XLSX.utils.aoa_to_sheet(sheetRows),'個人成績');window.XLSX.writeFile(workbook,'微電影_劇本評分_明細.xlsx');}else download('微電影_劇本評分_明細.csv',lines.join('\r\n'),'text/csv;charset=utf-8');});
- button(teacherHost,'🖨️ 列印評分清單',()=>window.print());
+ const archive=make('section',teacherHost);teacherHost.insertBefore(archive,state);make('h3',archive,'劇本下載｜包含未送審的小組');const archiveStatus=notice(archive,'正在讀取小組…');const archiveContent=make('div',archive);
+ let archiveRequest=0;const archiveButton=button(archive,'🔄 更新小組存檔清單',async()=>{const request=++archiveRequest;archiveContent.replaceChildren();archiveStatus.textContent='正在讀取小組…';try{const u=auth.currentUser;if(!u)throw Error('請先登入');const p=await fs.getDoc(fs.doc(db,'teachers',u.uid));if(!p.exists()||!['teacher','admin'].includes(p.data().role))throw Error('沒有教師權限');const profile=p.data();const classes=(profile.classes||[]).map(String);const col=fs.collection(db,'filmGroups');const queries=profile.role==='admin'?[fs.getDocs(col)]:classes.map(c=>fs.getDocs(fs.query(col,fs.where('className','==',c))));const groups=(await Promise.all(queries)).flatMap(x=>x.docs);if(request!==archiveRequest||!archive.isConnected)return;const selected=document.getElementById('classFilter')?.value||'';const filtered=groups.filter(doc=>!selected||String(doc.data().className)===selected).sort((a,b)=>String(a.data().className).localeCompare(String(b.data().className))||Number(a.data().groupLabel)-Number(b.data().groupLabel));for(const doc of filtered){const g=doc.data(),gid=doc.id;const box=make('details',archiveContent);box.style.cssText='padding:12px;border:1px solid #d4e1eb;border-radius:10px;margin:8px 0';make('summary',box,g.className+' 班 第 '+g.groupLabel+' 組｜下載劇本');roleExport(box,async()=>{const snap=await fs.getDocFromServer(fs.doc(db,'filmGroups',gid));if(!snap.exists())throw Error('無小組資料');const fresh=snap.data();if(!normalizeScenes(fresh).some(s=>s.script.trim()||s.dialogue.trim()))throw Error('尚無共享劇本文字');return {text:docScript(fresh),label:g.className+'_第'+g.groupLabel+'組_共享稿'};},'雲端共享劇本');roleExport(box,async()=>{const snap=await fs.getDocFromServer(fs.doc(db,'filmScriptUploads',gid));if(!snap.exists())throw Error('尚未上傳 TXT');return {text:snap.data().fileText,label:g.className+'_第'+g.groupLabel+'組_上傳稿'};},'已上傳劇本');roleExport(box,()=>contributionExport(gid,g.className+'_第'+g.groupLabel+'組_個人草稿'),'組員個人草稿');}archiveStatus.textContent='共 '+filtered.length+' 組｜展開小組即可選擇劇本。';}catch(e){archiveStatus.textContent='讀取失敗：'+(e.code||e.message);}});
+ document.getElementById('classFilter')?.addEventListener('change',()=>{if(teacherHost.isConnected&&archiveButton.isConnected)archiveButton.click();}); archiveButton.click();
+ const grading=make('details',teacherHost);make('summary',grading,'正式送審與教師評分');grading.append(state,content);
+ button(grading,'🔄 更新送審與評分資料',refresh);
+ button(grading,'📊 匯出成績（Excel XLSX／CSV）',()=>{if(!rows.length){state.textContent='目前沒有資料可匯出';return;}const header=['班級','組別','座號','姓名','身分','連貫性25','分工20','時間25','內容30','小組原始分','小組加權80分','個人等第','個人20分','個人總分','狀態','教師評語'];const lines=[header.join(',')].concat(rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback].map(escapeCSV).join(',')));if(window.XLSX){const sheetRows=[header,...rows.map(r=>[r.className,r.groupLabel,r.seatNo,r.name,r.leader,...criteria.map(([k])=>r.rubric[k]||''),r.score,r.score===''?'':Math.round(r.score*.8),r.personalGrade,r.personalGrade?({A:20,B:16,C:12,D:8,E:4}[r.personalGrade]):'',r.score===''||!r.personalGrade?'':Math.round(r.score*.8+({A:20,B:16,C:12,D:8,E:4}[r.personalGrade])),r.status,r.feedback])];const workbook=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(workbook,window.XLSX.utils.aoa_to_sheet(sheetRows),'個人成績');window.XLSX.writeFile(workbook,'微電影_劇本評分_明細.xlsx');}else download('微電影_劇本評分_明細.csv',lines.join('\r\n'),'text/csv;charset=utf-8');});
+ button(grading,'🖨️ 列印評分清單',()=>window.print());
  await refresh();
 }
 if(teacherHost){let started=false;authApi.onAuthStateChanged(auth,u=>{if(u&&!started){started=true;startTeacher();}if(!u){started=false;teacherHost.textContent='請先登入教師帳號';}});} 

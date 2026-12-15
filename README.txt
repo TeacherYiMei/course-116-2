@@ -1,9 +1,7 @@
-劇本下載擴充（測試用更新工具）
-適用：TeacherYiMei/course-116-2，目前 v18.18 的 shared/film-script-evaluation.js。
-1. 從 GitHub 下載目前 main 的 ZIP 並解壓縮。
-2. 安裝 Python 3（如已安裝可略過），建議有 Node.js。
-3. 在命令提示字元執行 python apply.py "解壓縮後的專案資料夾完整路徑"
-4. 工具只修改 shared/film-script-evaluation.js，原檔備份為 .js.backup。若定位不到原始版本則停止。
-5. 請先在測試站使用修改後的 JS 驗證，再上傳至正式網站。不要上傳 .backup。
-注意：教師新下載區須使用原本教師帳號及班級權限。若 Firebase 拒絕存取，會顯示錯誤，不更改規則。角色辨識僅依「角色：台詞」格式，未辨識文字仍可從完整劇本取得。原有歷史紀錄功能不修改，本工具未新增歷史版本索引。PDF 使用瀏覽器列印另存。未進行真實 Firebase 帳號端到端測試。
-測試清單：未送審小組、已送審小組、教師班級隔離、學生同組／非同組權限、共享稿及上傳稿差異、角色接話提示、原評分及星星功能。
+V18.31 獨立教材更新包
+將三個 HTML 檔直接上傳 GitHub course-116-2 根目錄（與 teacher.html 同層）。不要上傳 README 或另外建立資料夾。
+入口：/course-116-2/film-independent-v1831.html
+提示詞：film-prompt-reference-v1831.html
+評審：film-review-workshop-v1831.html
+原有素材共享與唯讀救援使用原路徑。此包不覆蓋舊檔、不改 Firebase Rules、不部署 Functions、不包含學生資料。
+評審頁不直接呼叫 AI；人工在學校核准的 AI 工具評審去識別化劇本，再匯入 JSON，結果只在頁面及下載報告中，不同步教師成績、不正式送審。原有資料事故尚未修復，仍須獨立驗收讀寫。不要使用未驗收頁面儲存原稿。

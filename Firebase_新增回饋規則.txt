@@ -1,0 +1,19 @@
+// 加入目前已發布的 Firestore Rules 中，match /databases/{database}/documents { ... } 內。
+// 不要覆蓋整份規則。若已有同名 match，先核對並避免重複。
+match /filmScriptFeedback/{groupId} {
+  allow get: if ownFilmMembership(groupId) ||
+    (isTeacher() && exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+     teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className));
+  allow create, update: if isTeacher() &&
+    exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+    teachesClass(get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className) &&
+    request.resource.data.keys().hasAll(['groupId','status','feedback','updatedBy','updatedAt']) &&
+    request.resource.data.keys().hasOnly(['groupId','status','feedback','updatedBy','updatedAt']) &&
+    request.resource.data.groupId == groupId &&
+    request.resource.data.status in ['需要修改','可以排演','可以拍攝'] &&
+    request.resource.data.feedback is string &&
+    request.resource.data.feedback.size() > 0 && request.resource.data.feedback.size() <= 4000 &&
+    request.resource.data.updatedBy == request.auth.uid &&
+    request.resource.data.updatedAt == request.time;
+  allow list, delete: if false;
+}

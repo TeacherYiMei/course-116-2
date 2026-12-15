@@ -294,14 +294,14 @@
     const termStatus=$('#teacherTermStatus');
     if(termStatus)termStatus.textContent=currentTerm==='year'?'全學年｜上下學期分開核對後加總':currentTerm==='11601'?'116-1 上學期':'116-2 下學期';
     const rows=filtered();
-    // v17.86: 在微電影單元直接顯示小組管理，舊個人星星表僅供選用。
+    // v18.21: 微電影個人星星表直接顯示，小組管理保留獨立頁籤。
     const filmMode=currentUnit==='filmPrep';
     const filmPanel=document.getElementById('filmGroupTeacher');
     const filmLegacy=document.getElementById('filmLegacyProgress');
     const filmTable=document.querySelector('.moduleTable');
     if(filmPanel)filmPanel.hidden=!filmMode;
-    if(filmLegacy)filmLegacy.hidden=!filmMode;
-    if(filmTable)filmTable.style.display=filmMode&&!window.__filmShowLegacyStars?'none':'';
+    if(filmLegacy)filmLegacy.hidden=true;
+    if(filmTable)filmTable.style.display='';
     const cfgUnit=UNIT_CONFIG[currentUnit]||UNIT_CONFIG.unit1;
     const mapped=rows.map(row=>({...row,_score:getStudentUnitData(row,currentUnit)}));
     const bySeat=new Map();
@@ -324,7 +324,7 @@
     });
     const title=$("#moduleFocusTitle"), note=$("#moduleFocusNote"),avg=$("#moduleFocusAverage");
     if(title)title.textContent=cfgUnit.name;
-    if(note)note.textContent="各小關星數依目前可讀取的歷史逐關紀錄顯示；只有總星數時不推算各關成績";
+    if(note)note.textContent=filmMode?"個人闖關星星（滿星 14 顆），供教師評分參考；— 表示沒有可核對的逐關紀錄。":"各小關星數依目前可讀取的歷史逐關紀錄顯示；只有總星數時不推算各關成績";
     if(avg)avg.textContent=mean;
     const starHead=$("#moduleStarHeader");
     const subs=SUBUNITS[currentUnit]||[];
@@ -1137,10 +1137,3 @@
 
   init();
 })();
-
-// v17.86 optional legacy film stars toggle; does not alter progress records.
-document.getElementById('filmLegacyToggle')?.addEventListener('click',()=>{
-  window.__filmShowLegacyStars=!window.__filmShowLegacyStars;
-  const t=document.querySelector('.moduleTable');if(t)t.style.display=window.__filmShowLegacyStars?'':'none';
-  const b=document.getElementById('filmLegacyToggle');if(b)b.textContent=window.__filmShowLegacyStars?'📊 收合舊版個人星星表':'📊 顯示舊版個人星星表（選用）';
-});

@@ -1,0 +1,14 @@
+若要讓教師在正式送審前儲存正式評分，請在現行 Firestore Rules 中找到 match /filmScriptGrades/{groupId} 的 allow create, update 條件，只修改以下兩行（不要覆蓋完整規則）。
+
+原始條件（上傳的原始網站 ZIP 內）：
+        exists(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)) &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmScriptSubmissions/$(groupId)).data.className &&
+
+替換為：
+        exists(/databases/$(database)/documents/filmGroups/$(groupId)) &&
+        request.resource.data.className == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.className &&
+        request.resource.data.groupLabel == get(/databases/$(database)/documents/filmGroups/$(groupId)).data.groupLabel &&
+
+注意：若線上 groupLabel 為數字而不是字串，第三行應與實際資料類型一致；原網站分組程式通常儲存字串。若無法核對型別，可只替換前兩行；班級與小組 ID 仍受到既有規則驗證。
+保留 isTeacher()、teachesClass()、groupId、gradedBy、gradedAt、rubric、score 等其他原有條件。不要修改任何學生寫入權限。若線上規則與原始版本不同，先核對再調整。
+已正式送審作品仍可依原規則評分，不必修改規則才能使用新版介面。AI 評審與回饋讀取仍需要先前發布的各自規則。

@@ -1,0 +1,6 @@
+v18.22 基於 v18.20 劇本回饋與 v18.21 星星顯示。
+覆蓋 teacher.html、shared/film-script-evaluation.js、shared/educase-film.html。已安裝 v18.21 的 shared/teacher-dashboard.js 不必更換。
+教師端每組同一區：觀看／下載原有整合劇本、回饋、AI 四項分數與教師五等第、個人參與。未評分留空，不用預設 C。教師正式評分及 AI 評分分別儲存於原有集合。
+Excel 依授權班級及畫面班級選擇，重新讀取雲端分數，包含小組與個人兩張工作表；未評分保留空白、讀取失敗明示。無 XLSX 函式庫時下載個人明細 CSV。AI 版本比對使用原始 TXT 的 SHA-256；無法核對時明示。AI 結果不取代教師評分。原本由組長按鈕啟動 AI 評審的流程不變。
+若希望未送審亦能儲存教師分數，參考 Firebase_未送審評分權限修改.txt。線上規則及實際帳號尚未驗證。原有回饋規則仍需保留。本版不部署 Firebase 或修改任何資料。
+已執行 node --check；尚未進行瀏覽器及正式 Firebase 整合測試。

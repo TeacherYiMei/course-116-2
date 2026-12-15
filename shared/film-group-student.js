@@ -1,3 +1,4 @@
+/* V18.29 */
 // v17.96 單一編輯區：小隊個人稿＋組長三幕共享稿；開場先學 AI 提示詞。
 // v17.95 草稿可留空，完成時才檢查欄位；不變動既有星星。
 // v17.88 微電影小組共用資料 / 個人任務；不操作原有星星與個人企畫。
@@ -17,6 +18,13 @@ let unsubscribeShared=null, unsubscribeDrafts=null, sharedPreviewUpdater=null;
 const work=['導演／統籌','編劇／台詞','分鏡／鏡頭設計','攝影','演員／表演','場記／進度','道具／場景','素材整理','其他'];
 function input(parent,label,value='',rows=0){const l=mk('label',parent,label);l.style.display='block';l.style.margin='8px 0';const i=mk(rows?'textarea':'input',l);i.style.width='100%';i.style.padding='9px';if(rows)i.rows=rows;i.value=value||'';return i;}
 function btn(parent,title,fn){const b=mk('button',parent,title);b.type='button';b.style.margin='6px';b.onclick=fn;return b;}
+function workshopLink(parent){
+ const a=mk('a',parent,'📚 開啟 AI 編劇提示詞教學｜18 組提示詞');
+ a.href='film-prompt-workshop.html?v=18.29#bank';a.target='_blank';a.rel='noopener noreferrer';
+ a.style.cssText='display:block;width:fit-content;max-width:100%;margin:10px 0;padding:10px 14px;border:1px solid #9fb0dc;border-radius:12px;background:linear-gradient(110deg,#eef0ff,#e6f7f3);color:#314d93;font-weight:800;text-decoration:none;line-height:1.5';
+ a.title='另開分頁，保留目前劇本編輯畫面';
+ return a;
+}
 function select(parent,label,options,value){const l=mk('label',parent,label+'　');const e=mk('select',l);e.append(new Option('請選擇',''));options.forEach(v=>e.append(new Option(v,v)));e.value=value||'';return e;}
 // 固定三個場景，不以原稿長短決定場景數；超過第三場的原稿不遺失。
 function sections(raw){
@@ -181,6 +189,7 @@ function render(){
  mk('p',workPanel,'先看上方「三場景分工」確認自己的任務；再完成 AI 提示詞闖關。闖關成果存入自己的場景，場景導演會整理成全組共享版本。');
  const taskList=Array.isArray(myDoc.tasks)?myDoc.tasks.map(t=>({...t})):((myDoc.role||myDoc.content)?[{role:myDoc.role||'',scene:myDoc.scene||'',task:myDoc.task||'',content:myDoc.content||''}]:[]);
  const selection=select(workPanel,'我負責的場景',['第 1 幕','第 2 幕','第 3 幕'],taskList.find(t=>/第 [123] 幕/.test(t.scene||''))?.scene||'第 1 幕');
+   workshopLink(workPanel);
  const label=mk('label',workPanel,'我寫的劇本草稿（只有這個主要文字框）');label.style.cssText='display:block;font-weight:800;margin:12px 0 4px';
  const editor=mk('textarea',workPanel);editor.rows=11;editor.placeholder='例如：\n地點：教室\n人物：小杰、小安\n劇情：小杰發現桌上多了一張紙條……\n台詞：小安：「你看過這個嗎？」\n鏡頭：紙條特寫 → 角色反應';editor.style.cssText='width:100%;min-height:210px;padding:14px;border:2px solid #91b8db;border-radius:12px;font:inherit;line-height:1.7';
  const hint=mk('p',workPanel,'');hint.style.cssText='padding:8px 10px;background:#edf6ff;border-radius:9px';
@@ -279,6 +288,7 @@ function render(){
    const canEdit=isDirector(i);
    if(canEdit){
     mk('p',card,'👑 你是這個場景的導演。你負責本場劇情與台詞，未完成也能儲存；其他組員立即可閱讀。');
+   workshopLink(card);
     const script=input(card,'🎬 本場景劇情（動作、轉折、鏡頭）',s.content||'',5);
     const dialogue=input(card,'💬 本場景角色台詞',s.dialogue||'',5);
     const seconds=input(card,'⏱ 本場景預估長度（秒，送審至少 90 秒）',String(s.durationSeconds??''));seconds.type='number';seconds.min='0';seconds.step='1';seconds.placeholder='例如：90';
@@ -337,6 +347,7 @@ function render(){
  if(isLeader()){
   mk('p',leaderEdit,'👑 組長專用：直接在這三個文字框整理。按「儲存共享劇本」後立即更新全組資料，未寫完也可以存。');
   for(let i=0;i<3;i++){
+   workshopLink(leaderEdit);
    const area=input(leaderEdit,sceneNames[i]+'｜全組共享內容',String(group.finalizedScenes?.[i]?.content||''),7);
    area.addEventListener('input',()=>{leaderDirty=true;msg('⚠️ 組長共享版有未儲存修改。');});
    leaderInputs.push(area);

@@ -216,17 +216,17 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <section id="topics">
 <h2>🎬 微電影學習入口</h2>
 <p>影片主題已在上一堂課選定；這週開始共同編劇，接著製作分鏡與拍攝清單、安排兩堂操場拍攝，最後用一堂課把素材匯入 Canva 並分類。聲音與音效安排在下學期，不是本學期必做。</p>
-<p class="film-entrance-help">本學期照順序完成：<strong>組長分工 → AI 編寫 → 組長線上交給老師</strong>。學生可下載及上傳 TXT，系統先檢查格式，再由 AI 分析內容；只有組長按正式送審且 Firebase 回讀成功才算交件。</p>
+<p class="film-entrance-help">先確認分工，再寫自己的場景。完成後，請組長整理三幕劇本。</p>
 <div class="topic-menu film-main-menu review-missions" id="topicMenu" aria-label="小小導演的五大任務">
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmGroupWorkspace" data-review-focus="archive"><span class="mission-icon">📚</span><span class="mission-num">MISSION 01</span><b>劇本寶庫</b><span>查看小組舊稿、備份討論成果；保留原有資料。</span></button>
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmPromptEntry"><span class="mission-icon">💡</span><span class="mission-num">MISSION 02</span><b>共同創作</b><span>先學 AI 提問與片名、開場、三幕故事，完成自己的正式學習星。</span></button>
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmGroupAssignmentsEntry"><span class="mission-icon">🎥</span><span class="mission-num">MISSION 03</span><b>場景任務</b><span>組長指派導演、拍攝者、演員；三場景寫稿、儲存與共享。</span></button>
-<button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview"><span class="mission-icon">🤖</span><span class="mission-num">MISSION 04</span><b>劇本審查與交件</b><span>下載、上傳 TXT、AI 五項評審，再由組長正式送審。</span></button>
-<button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview" data-review-focus="feedback"><span class="mission-icon">🏆</span><span class="mission-num">MISSION 05</span><b>星星與教師回饋</b><span>查看教師評語、送審狀態；星星依原站正式資料，不使用模擬給星。</span></button>
+<button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview"><span class="mission-icon">🤖</span><span class="mission-num">MISSION 04</span><b>劇本審查與交件</b><span>下載小組劇本，查看評審建議。</span></button>
+<button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview" data-review-focus="feedback"><span class="mission-icon">🏆</span><span class="mission-num">MISSION 05</span><b>星星與教師回饋</b><span>查看老師的評語與繳交狀態。</span></button>
 </div>
 <a href="film-materials.html?v=18.29" style="display:block;margin:14px 0 0;padding:15px 18px;border:2px solid #b8a7ed;border-radius:16px;background:#f4efff;color:#4a3780;text-decoration:none;font-weight:800">📁 額外主題｜Google 雲端硬碟操作教學<br><small style="font-weight:500">一起拍攝、共享原始素材；每人獨立剪輯自己的微電影。</small></a>
 <a href="../film-prompt-reference-v1831.html" target="_blank" rel="noopener noreferrer" style="display:block;margin:10px 0;padding:15px 18px;border:2px solid #9fb0dc;border-radius:16px;background:linear-gradient(110deg,#eef0ff,#e6f7f3);color:#314d93;font-weight:800;text-decoration:none">📚 額外教材｜AI 編劇提示詞教學工作室<br><small>18 組提示詞直接瀏覽，另開分頁</small></a>
-<p style="font-size:12px;color:#60738a;margin:8px 0">資料修復版 V18.33 · <a href="film-repair-check-v1833.html" target="_blank" rel="noopener">檢查更新狀態</a></p><details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
+<details class="film-optional-menu"><summary>📚 其他上學期先修教材與課程進度（選用）</summary>
 <div class="topic-menu">
 <button type="button" data-topic-choice="concepts">🎞️ 多媒體概念四關<span>解析度、時間軸、影像與著作權。</span></button>
 <button type="button" data-topic-choice="ai">🤖 AI 基礎先修六關<span>了解 AI、查證與安全使用；不同於上面的劇本提示詞五站。</span></button>
@@ -304,14 +304,14 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <p>請先查看上方的三場景分工，再在這裡學習 AI 提問與故事構想；每題可儲存，不必等全組分工完成才開始練習。</p>
 <a href="../film-prompt-reference-v1831.html" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:4px 0 12px;padding:10px 16px;border:1px solid #9fb0dc;border-radius:12px;background:white;color:#314d93;font-weight:800;text-decoration:none">📚 AI 編劇提示詞教學工作室｜18 組提示詞（另開分頁）</a>
 <details id="filmPromptToggle" open><summary style="cursor:pointer;font-weight:800;padding:11px;background:#fff;border-radius:9px">🌟 第一步：先學 AI 提示詞（五站各 1 星）</summary>
-<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-adventure-repair-v1833.html?v=18.33" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
-</details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，並確認顯示「Firebase 回讀確認」。</p>
+<iframe id="filmPromptFrame" title="AI 提示詞創作冒險" src="film-prompt-student-v1839.html" loading="lazy" scrolling="no" style="display:block;width:100%;height:680px;max-width:100%;overflow:hidden;border:1px solid #c9d5e9;border-radius:12px;background:white;margin-top:12px" referrerpolicy="same-origin"></iframe>
+</details><p style="font-size:.9em">⭐ 五站各可獲得 1 顆正式星星，與既有企畫星星分開計算；請以學生帳號登入，領星後確認畫面顯示「已獲得」。</p>
 </section>
 <section id="filmGroupWorkspace" class="mission-lesson" data-version="18.05" style="border:2px solid #8bc6ed;padding:18px;margin:14px 0"><h2>👥 第二步｜AI 闖關後編寫與整理三場景</h2><p>先完成上面的 AI 提問練習，再寫自己的場景構想。場景導演在此整理三場景共享稿，組長確認後前往第三步送審；已存的劇本與星星不會因切換入口被清除。</p></section>
 
 
-<details id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><summary style="font-weight:800;cursor:pointer">📦 其他企畫資料備份（選用，不等於送審）</summary><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載 TXT 留存副本</button><p id="filmExportStatus" role="status" aria-live="polite"><strong>請往下到「最後一步｜組長線上繳交給老師」送審。</strong> 此處只下載個人留存副本；下載並不會使教師收到作品。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></details>
-<aside class="review-rubric"><strong>📋 劇本審查標準</strong><p>AI 評審：連貫性 20 分｜分工 15 分｜時間 25 分｜內容品質 25 分｜校園拍攝可行性 15 分。每幕至少 90 秒。</p><p class="small">草稿格式檢查不計分；AI 依台詞、動作及校園場地分析，教師另給正式成績。只有 Firebase 確認收到送審資料，才算正式繳交。</p></aside><section id="filmScriptReview" class="mission-lesson" style="padding:18px;border:3px solid #137f75;border-radius:14px;margin:15px 0;scroll-margin-top:16px;background:#f0fff8"><h2>📤 最後一步｜下載 TXT、上傳劇本、送給老師</h2><p><strong>請組長使用正式帳號送審。</strong> 先下載本站 TXT 再上傳；儲存草稿後啟動 AI 五項評審。三個場景各預估至少 90 秒（合計至少 270 秒），符合條件後由組長送審，並確認「Firebase 已收件」。其他組員在此查看送審狀態與老師的退回或評語。</p><p role="status">⏳ 正在讀取 Firebase 收件狀態及小組資料。若一直停在這裡，請檢查是否使用正式學生帳號登入；若仍無法使用，請聯絡教師確認 Firebase 存取權限。</p></section>
+<details id="filmPlanQuick" style="background:#eaf7ff;border:2px solid #80b9dd;border-radius:14px;padding:17px;margin:16px 0" aria-label="小組成果下載與交件"><summary style="font-weight:800;cursor:pointer">📦 其他企畫資料備份（選用，不等於送審）</summary><p>不需要再填進階企畫表。系統會整理<strong>目前雲端已儲存</strong>的片名、組員、AI 闖關構想、三場景導演編寫內容，以及組長共享定稿。先確認上方內容已按儲存，再下載。</p><button id="downloadFilmGroupReport" type="button">📥 下載 TXT 留存副本</button><p id="filmExportStatus" role="status" aria-live="polite"> 此處只下載個人留存副本；下載並不會使教師收到作品。</p><details><summary>想保留舊版個人企畫？（選用）</summary><p>舊版內容仍保留在瀏覽器，不會刪除；若需要，可以另外下載個人企畫備份。</p><button id="downloadFilmPersonalBackup" class="secondary" type="button">📄 下載舊企畫備份 TXT</button></details></details>
+<aside class="review-rubric"><strong>📋 劇本審查標準</strong><p>AI 評審：連貫性 20 分｜分工 15 分｜時間 25 分｜內容品質 25 分｜校園拍攝可行性 15 分。每幕至少 90 秒。</p><p class="small">草稿格式檢查不計分；AI 依台詞、動作及校園場地分析，教師另給正式成績。儲存草稿不代表已繳交。</p></aside><section id="filmScriptReview" class="mission-lesson" style="padding:18px;border:3px solid #137f75;border-radius:14px;margin:15px 0;scroll-margin-top:16px;background:#f0fff8"><h2>📤 劇本與教師回饋</h2><p role="status">正在讀取小組資料…</p></section>
 
 <div id="collabStudio" class="collab-studio" aria-label="微電影小組共編工作室"></div>
 <div id="audioQuestArea" aria-label="聲音與音效教室五關星星" hidden></div>
@@ -840,7 +840,7 @@ $('compilePlan').onclick=async()=>{
  const result=window.STORE.saveLevel('filmPrep','FP_PLAN',{stars:0,extra:{compiledPlan:plan}});
  if(result?.error||!result?.record){$('compiledStatus').textContent='⚠️ 整理版已留在瀏覽器，但雲端保存尚未確認。請勿清除原稿。';return;}
  $('compiledStatus').textContent='⏳ 已保存整理版，正在確認雲端同步…';
- try{$('compiledStatus').textContent='✅ 整理版已保存本機；資料救援期間不覆蓋雲端舊企畫，請下載備份。';}
+ try{$('compiledStatus').textContent='✅ 整理版只存在這台裝置，請下載備份。';}
  catch(e){$('compiledStatus').textContent='⚠️ 雲端同步尚未確認，原稿仍在本機，請稍後重試。';}
 };
 function drawAI(){
@@ -857,7 +857,7 @@ function drawAI(){
     if(!window.STORE?.me?.()){feedback.textContent='答對了！先使用學生帳號登入，才能保存星星。';return;}
     const result=window.STORE.saveLevel('filmPrep','FP_AI'+(i+1),{stars:1,done:true});
     if(result?.error||!result?.record){feedback.textContent='⚠️ 本次星星尚未成功存入本機，請保留頁面並告訴老師。';return;}
-    feedback.textContent='🌟 答對！本機已保存，系統將嘗試同步雲端。';head.textContent='⭐ AI '+(i+1)+'｜'+lesson.name;
+    feedback.textContent='🌟 答對！已暫存在這台裝置。';head.textContent='⭐ AI '+(i+1)+'｜'+lesson.name;
     if(aiReady())draw();
   };options.append(btn);});card.append(options,feedback);root.append(card);
  });
@@ -882,7 +882,7 @@ function drawConcepts(){
     if(!window.STORE?.me?.()){feedback.textContent='答對了！請先登入學生學習帳號，再來領取星星。';return;}
     const result=window.STORE.saveLevel('filmPrep','FP_C'+(i+1),{stars:1,done:true});
     if(result?.error){feedback.textContent='答對了，但進度保存失敗，請先保留這個頁面並告訴老師。';return;}
-    feedback.textContent='🌟 答對！'+why+' 星星已儲存在本機，系統會嘗試同步雲端。';summary.textContent=`⭐ C${i+1}｜${q}`;
+    feedback.textContent='🌟 答對！'+why+' 星星已暫存在這台裝置。';summary.textContent=`⭐ C${i+1}｜${q}`;
   };buttons.append(b);});section.append(buttons,feedback);root.append(section);
  });
 }
@@ -1345,7 +1345,7 @@ $('saveStage').onclick=()=>{
  const result=window.STORE.saveLevel('filmPrep','FP'+(current+1),{stars:1,done:true,extra:{kind:'graduation-trip-film',year:'11601'}});
  if(result?.error||!result?.record){$('status').textContent='⚠️ 這次尚未成功保存星星，請不要關閉頁面，先告訴老師。';return;}
  draft['done'+current]=true;saved();draw();
- $('status').textContent='🎉 闖關成功！第 '+(current+1)+' 顆企畫星星已存到本機並等待雲端同步；需要時可以回來修改答案。';
+ $('status').textContent='🎉 闖關成功！第 '+(current+1)+' 顆企畫星星已暫存在這台裝置；需要時可以回來修改答案。';
 };
 $('nextStage').onclick=()=>{
  if(current<missions.length-1){current++;draw();$('stageTabs').scrollIntoView({behavior:'smooth',block:'start'});}
@@ -1420,8 +1420,8 @@ document.getElementById('downloadFilmPersonalBackup')?.addEventListener('click',
  document.getElementById('filmExportStatus').textContent='已下載個人備份。這不是全組共享劇本，也不代表完成交件。';
 });
 </script>
-<script src="film-group-student-v1838.js?v=18.38" defer></script>
-<script src="film-script-evaluation-repair-v1833.js?v=18.33" defer></script>
+<script src="film-group-student-v1839.js" defer></script>
+<script src="film-review-student-v1839.js" defer></script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */
 window.addEventListener('message',function(e){
  const frame=document.getElementById('filmPromptFrame');

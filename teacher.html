@@ -203,14 +203,15 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <h2>微電影 AI 評分</h2>
 <p>請從上方選一個授權班級。評分與改稿只留在這次開啟的頁面，切換班級或離開前請先下載。</p>
 <div class="tools"><label>評閱來源 <select id="pick40"><option>自動</option><option>小組共享稿</option><option>導演稿</option><option>上傳稿</option><option>送審稿</option><option>組員草稿</option><option>討論原稿</option></select></label>
-<button id="run40" class="primary">全班一鍵評分</button><button id="stop40" disabled>停止後續評分</button><button id="csv40" disabled>下載評分表 CSV</button></div>
+<label>試評第 <input id="trialN" type="number" min="1" max="99" value="1" style="width:4em"> 組</label><button id="trial">單組試評</button><button id="run40" class="primary">全班一鍵評分</button><button id="stop40" disabled>停止後續評分</button><button id="csv40" disabled>下載評分表 CSV</button></div>
+<details open><summary>過關條件</summary><p>三幕完整且必要條件皆符合，才標為通過。取消勾選可改列為建議，分數仍依原配分計算。</p><div class="tools" id="needs"><label><input type="checkbox" checked> 每幕至少 90 秒</label><label><input type="checkbox" checked> 校門口、中廊、草地</label><label><input type="checkbox" checked> 可實際演出</label><label><input type="checkbox" checked> 無不雅用語</label></div></details>
 <details><summary>配分與選稿方式</summary>
 <p>每幕 30 分，三幕合計 90 分，另計故事連貫與角色表現 10 分。每幕時間 10 分（未滿 90 秒按比例四捨五入）、指定地點 5 分、可執行性 10 分、用語 5 分（待確認 3 分、不雅 0 分）。時間以每秒 3.5 字加不重疊的動作與停頓估算，請排演核對。缺幕暫不計總分。</p>
 <p>自動依序採用第一份有文字的稿件。共享稿各幕先用組長稿，空幕以導演稿補足，接著才考慮上傳、送審、組員草稿、討論原稿。可自行指定來源。個人草稿可能含不同構想，請核對原文。</p></details>
-<p>使用前請確認可將劇本送交 OpenAI 評閱，避免在稿件及答案中填寫真實個資。每組評分或改稿會使用 API 額度。建議分數不會計入正式成績。</p>
+<p>使用前請確認可將劇本送交 OpenAI 評閱，避免在稿件及答案中填寫真實個資。同頁面相同原稿可沿用評分；新評分與改稿會使用 API 額度。建議分數不會計入正式成績。</p>
 <p id="status40" role="status">等待選擇班級</p><div id="list40"></div>
 </section>
-<script type="module" src="shared/teacher-film40.js"></script>
+<script type="module" src="shared/teacher-film41.js"></script>
 <section id="filmScriptGradeTeacher" class="card" style="border:3px solid #8195d5;border-radius:16px;padding:18px;margin:16px 0;background:#f4f7ff;scroll-margin-top:14px">
 <h2 style="margin:0 0 8px">📥 三場景劇本收件匣與教師評分</h2>
 <p style="margin:0 0 10px">選擇班級與小組，即可查看已儲存的劇本。</p>
@@ -394,7 +395,8 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <script src="shared/teacher-dashboard.js?v=18.21"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
-<script src="shared/film-script-evaluation-teacher-v1837.js?v=18.37" defer></script>
+<script src="shared/print41.js" defer></script>
+<script src="shared/film-teacher41.js" defer></script>
 <style>
 #teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
 </style><script>

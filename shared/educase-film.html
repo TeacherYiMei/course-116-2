@@ -1516,11 +1516,11 @@ function feedbackPanel(parent,gid){
  area.replaceChildren()
  const pending=oldState==='loading'||newState==='loading',failed=oldState==='error'||newState==='error'
  const first=String(summary||'').split('\n')[0],scoreMatch=first.match(/初評\s*(\d+)\s*\/\s*100/)
- const message=scoreMatch?'本組最新初評：'+scoreMatch[1]+' / 100':summary?'本組初評：待補稿':pending?'正在讀取評分…':failed?'尚未確認最新評分，請重新讀取':'老師尚未發布本組評分'
+ const message=scoreMatch?(useNew?'本組最新初評：':'本組先前初評：')+scoreMatch[1]+' / 100':summary?'本組初評：待補稿':pending?'正在讀取評分…':failed?'尚未確認最新評分，請重新讀取':'老師尚未發布本組評分'
  if(groupScore56)groupScore56.textContent=message+((pending||failed)&&summary?'（最新狀態待確認）':'')
  if(pending)notice(area,'正在向雲端確認最新評分…')
  if(failed)notice(area,'部分評分資料未能讀取。可重新讀取；如仍無法顯示，請老師確認發布及權限。')
- if(source)make('small',area,[source.status,source.updatedAt?.toDate?.()?.toLocaleString('zh-TW')].filter(Boolean).join('　'))
+ if(source)make('small',area,[useNew?'新版已發布評分':'舊版評分紀錄（等待教師同步新版）',source.status,source.updatedAt?.toDate?.()?.toLocaleString('zh-TW')].filter(Boolean).join('　'))
  function block(where,heading,text){const b=make('div',where);b.style.cssText='background:#fff;padding:12px;border-radius:12px;margin:10px 0;white-space:pre-wrap;color:#173c52';if(heading)make('strong',b,heading);if(text)make('div',b,text);return b}
  if(summary){
  const [first,...lines]=summary.split('\n')
@@ -1541,10 +1541,11 @@ function feedbackPanel(parent,gid){
  stops.forEach(stop=>stop());stops=[];const n=++cycle;oldState=newState='loading';render()
  for(const [name,type] of [['filmScriptFeedback','old'],['filmScriptAssessments','new']]){
  const ref=fs.doc(db,name,gid)
- function update(s){if(n!==cycle||!valid()||s.metadata?.fromCache)return;const data=s.exists()?s.data():null;if(type==='old'){legacy=data;oldState='ok'}else{fresh=data;newState='ok'}render()}
- function error(){if(n!==cycle||!valid())return;if(type==='old')oldState='error';else newState='error';render()}
- stops.push(fs.onSnapshot(ref,{includeMetadataChanges:true},update,error))
- fs.getDocFromServer(ref).then(update).catch(error)
+ let liveSeen=false
+ function update(s,live=false){if(n!==cycle||!valid()||s.metadata?.fromCache||(!live&&liveSeen))return;if(live)liveSeen=true;const data=s.exists()?s.data():null;if(type==='old'){legacy=data;oldState='ok'}else{fresh=data;newState='ok'}render()}
+ function error(live=false){if(n!==cycle||!valid()||(!live&&liveSeen))return;if(type==='old')oldState='error';else newState='error';render()}
+ stops.push(fs.onSnapshot(ref,{includeMetadataChanges:true},s=>update(s,true),()=>error(true)))
+ fs.getDocFromServer(ref).then(s=>update(s)).catch(()=>error())
  }
  }
  button(box,'重新讀取最新評分',listen)

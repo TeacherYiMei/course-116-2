@@ -169,6 +169,7 @@ function render(){
  jump.style.cssText='background:#6753bd;color:white';
  const assignJump=btn(guide,isLeader()?'👑 先指定三場景與分工':'👀 查看我的場景分工',()=>document.getElementById('filmSceneAssignments')?.scrollIntoView({behavior:'smooth',block:'start'}));
  assignJump.style.cssText='background:#107968;color:white;font-weight:800;padding:12px';
+ if(isLeader())btn(guide,'👑 修訂組員劇本',()=>leaderPanel.scrollIntoView({block:'start'}))
  const rescue=mk('section',container);rescue.style.cssText='background:#effbf6;border:2px solid #55a996;padding:14px;border-radius:14px;margin:12px 0';
  mk('h3',rescue,'📚 先前的草稿');
  mk('p',rescue,'各來源分開顯示。若三幕文字集中在一欄，請閱讀全文再複製至正確幕；不會自動覆蓋或重新分組。');
@@ -336,6 +337,11 @@ function render(){
    }
    const guide=mk('details',card);mk('summary',guide,'📖 查看 AI 闖關自動帶入的場景構想');
    const origin=mk('pre',guide,s.promptIdea||'尚無導演的 AI 場景構想；組員的成果可在下方「三個編劇小隊交稿狀況」查看。');origin.style.whiteSpace='pre-wrap';
+   if(isLeader()){
+    btn(card,'修訂第 '+i+' 幕組員草稿',()=>published.children[idx]?.scrollIntoView({block:'start'}))
+    const body=[s.content,s.dialogue].filter(Boolean).join('\n\n').trim()
+    if(body)btn(card,'帶入導演稿修訂',()=>take53(idx,body,'導演稿'))
+   }
    const canEdit=isDirector(i);
    if(canEdit){
     mk('p',card,'👑 你是這個場景的導演。你負責本場劇情與台詞，未完成也能儲存；其他組員立即可閱讀。');
@@ -393,34 +399,88 @@ function render(){
  mk('p',leaderPanel,'組員按「儲存我的場景草稿」後，該幕會自動顯示在下方「個人草稿」供全組閱讀；組長可另行整理正式共享版本，兩者互不覆蓋。');
  const published=mk('div',leaderPanel);published.id='filmSharedPublished';
  const leaderEdit=mk('div',leaderPanel);leaderEdit.id='filmLeaderEditor';
- let latestVersion=String(group.finalizedAt?.seconds||'')+':'+String(group.finalizedAt?.nanoseconds||'');
- const leaderInputs=[];let leaderDirty=false;
- if(isLeader()){
-  mk('p',leaderEdit,'👑 組長專用：直接在這三個文字框整理。按「儲存共享劇本」後立即更新全組資料，未寫完也可以存。');
-  for(let i=0;i<3;i++){
-
-   const area=input(leaderEdit,sceneNames[i]+'｜全組共享內容',String(sceneAtNumber(group.finalizedScenes,i+1).content||''),7);
-   area.addEventListener('input',()=>{area.dataset.dirty='1';leaderDirty=true;msg('⚠️ 組長共享版有未儲存修改。');});
-   leaderInputs.push(area);
+ const gid53=groupId,user53=uid,seat53=Number(myCanonicalSeat())
+ const leaderInputs=[],notices=[],saveButtons=[]
+ const content53=(g,i)=>String(sceneAtNumber(g?.finalizedScenes,i+1).content??'')
+ const baseline=[0,1,2].map(i=>content53(group,i))
+ const valid53=()=>leaderEdit.isConnected&&gid53===groupId&&uid===user53&&auth.currentUser?.uid===user53&&isLeader()
+ let saving53=false
+ function focus53(i){
+  const field=leaderInputs[i];if(!field||!valid53())return
+  field.focus({preventScroll:true});field.scrollIntoView({block:'center'})
+ }
+ function take53(i,body,from){
+  if(!valid53()||saving53)return
+  const field=leaderInputs[i]
+  if(field.value.trim()!==body.trim()){
+   const old=field.value
+   if(old.trim()&&!confirm('第 '+(i+1)+' 幕已有內容。要把'+from+'接在後面一起修改嗎？按取消可保留現有內容。')){focus53(i);return}
+   const next=old.trim()?old+'\n\n'+body:body
+   if(next.length>12000){alert('合併後超過單幕字數上限，請選取需要的段落再貼入。');return}
+   field.value=next;field.dispatchEvent(new Event('input',{bubbles:true}))
+   field.setSelectionRange(next.length-body.length,next.length-body.length)
+   notices[i].textContent='已帶入'+from+'。修改後請按「儲存第 '+(i+1)+' 幕修訂版」。原稿會保留。'
   }
-  const leaderSave=btn(leaderEdit,'💾 組長儲存共享三場景（全組立即可見）',async()=>{
-   leaderSave.disabled=true;
-   try{
-    const items=leaderInputs.map((e,i)=>{if(e.value.length>12000)throw Error('單幕超過12000字，請先備份分段');return {...sceneAtNumber(group.finalizedScenes,i+1),number:i+1,content:e.value};});
-    await fs.runTransaction(db,async tx=>{
-     const ref=fs.doc(db,'filmGroups',groupId),snap=await tx.get(ref);if(!snap.exists())throw Error('找不到小組資料');
-     const latest=snap.data().finalizedAt;
-     if(String(latest?.seconds||'')+':'+String(latest?.nanoseconds||'')!==latestVersion)throw Error('其他分頁已修改共享劇本；請先備份你輸入的文字，再按重新讀取。');
-     const prior=snap.data();if(JSON.stringify(prior.finalizedScenes||[])!==JSON.stringify(group.finalizedScenes||[]))throw Error('共享原稿已變更，請重新核對');
-     for(let i=0;i<3;i++)protectText(sceneAtNumber(prior.finalizedScenes,i+1).content,items[i].content,'第 '+(i+1)+' 幕');
-     backupBeforeWrite('shared',{finalizedScenes:prior.finalizedScenes||[]});
-     tx.update(ref,{finalizedScenes:items,finalizedBy:uid,finalizedAt:fs.serverTimestamp()});
-    });
-    leaderDirty=false;leaderInputs.forEach(x=>delete x.dataset.dirty);await fetchGroup();latestVersion=String(group.finalizedAt?.seconds||'')+':'+String(group.finalizedAt?.nanoseconds||'');
-    showPublished();msg('✅ 組長三場景共享劇本已儲存，全組可見；未完成的場景仍可下次接著寫。');
-   }catch(e){msg('❌ 組長共享版儲存失敗：'+studentTip(e)+'。請先複製文字備份。');}
-   finally{leaderSave.disabled=false;}
-  });leaderSave.style.cssText='background:#7152b2;color:white;padding:13px;font-weight:bold';
+  focus53(i)
+ }
+ function sync53(){
+  if(!valid53())return
+  leaderInputs.forEach((field,i)=>{
+   const current=content53(group,i)
+   if(field.dataset.dirty==='1'){
+    if(!saving53&&baseline[i]!==current)notices[i].textContent='這一幕已有新版。請先備份編輯文字，再重新讀取分組。'
+   }else{field.value=current;baseline[i]=current}
+  })
+ }
+ async function save53(index){
+  if(saving53||!valid53())return
+  const ids=[0,1,2].filter(i=>(index===null||i===index)&&leaderInputs[i].dataset.dirty==='1')
+  const report=t=>{msg(t);for(const i of ids)notices[i].textContent=t}
+  if(!ids.length){const t='目前沒有未儲存的修改。';msg(t);if(index!==null)notices[index].textContent=t;return}
+  const bodies=leaderInputs.map(x=>x.value)
+  saving53=true;saveButtons.forEach(b=>b.disabled=true)
+  let reason=''
+  const reject=t=>{reason=t;throw Error(t)}
+  try{
+   for(const i of ids)if(!bodies[i].trim()||bodies[i].length>12000)reject('第 '+(i+1)+' 幕不能留空或超過 12000 字。')
+   report('正在儲存修訂版…')
+   const ref=fs.doc(db,'filmGroups',gid53)
+   await fs.runTransaction(db,async tx=>{
+    const snap=await tx.get(ref),prior=snap.data()
+    if(!valid53()||!snap.exists()||Number(prior.leaderSeatNo)!==seat53||String(prior.className)!==String(membership.className)||!prior.members?.some(m=>Number(m.seatNo)===seat53))reject('組長或分組已變更，請先備份再重新讀取。')
+    const before=prior.finalizedScenes??[]
+    if(!Array.isArray(before)||before.length>3||before.some((x,i)=>!x||typeof x!=='object'||Array.isArray(x)||Number(x.number??(i+1))!==i+1))reject('這組的舊稿幕次需要老師確認，已保留原稿。')
+    const items=[0,1,2].map(i=>{
+     const prev=before[i]||{number:i+1,content:''}
+     if(!ids.includes(i))return prev
+     if(content53(prior,i)!==baseline[i])reject('第 '+(i+1)+' 幕已有其他人更新。請先備份文字，再重新讀取分組。')
+     return {...prev,number:i+1,content:bodies[i]}
+    })
+    try{backupBeforeWrite('shared',{finalizedScenes:before})}catch{reject('無法備份舊稿，未儲存。請下載文字備份。')}
+    tx.update(ref,{finalizedScenes:items,finalizedBy:user53,finalizedAt:fs.serverTimestamp()})
+   })
+   if(!valid53())return
+   for(const i of ids){
+    baseline[i]=bodies[i]
+    if(leaderInputs[i].value===bodies[i])delete leaderInputs[i].dataset.dirty
+   }
+   report('已儲存小組修訂版，組員原稿保留。')
+   for(const i of ids)if(leaderInputs[i].dataset.dirty)notices[i].textContent='已儲存上一次送出的文字，剛才新增的內容請再儲存。'
+   try{const latest=await fs.getDocFromServer(ref);if(valid53()&&latest.exists()){group=latest.data();sync53();showPublished()}}catch{}
+  }catch(e){report(reason||(e.code?.endsWith('permission-denied')?'未能儲存，請老師核對目前的組長座號與儲存權限。':'未能確認儲存，請先下載文字備份。'))}
+  finally{saving53=false;saveButtons.forEach(b=>b.disabled=false)}
+ }
+ if(isLeader()){
+  mk('p',leaderEdit,'👑 組長可帶入組員草稿或導演稿，逐幕修改後儲存為全組共享劇本。')
+  for(let i=0;i<3;i++){
+   const area=input(leaderEdit,sceneNames[i]+'｜組長修訂版',baseline[i],7)
+   const tip=mk('p',leaderEdit,'');tip.setAttribute('role','status')
+   notices.push(tip);leaderInputs.push(area)
+   area.addEventListener('input',()=>{area.dataset.dirty='1';tip.textContent='尚未儲存。'})
+   const b=btn(leaderEdit,'儲存第 '+(i+1)+' 幕修訂版',()=>save53(i));b.style.background='#704ea8';b.style.color='white';saveButtons.push(b)
+  }
+  saveButtons.push(btn(leaderEdit,'💾 組長儲存共享三場景（全組立即可見）',()=>save53(null)))
+  btn(leaderEdit,'下載修訂版文字備份',()=>downloadUTF8(gid53+'_組長修訂.txt',leaderInputs.map((x,i)=>'第'+(i+1)+'幕\n'+x.value).join('\n\n')))
  }else{
   mk('p',leaderEdit,'此區由組長編輯；你可以閱讀共享版本，並在上方編寫自己的場景草稿。');
  }
@@ -434,6 +494,7 @@ function render(){
    const val=String(sceneAtNumber(items,i+1).content||'').trim();const directorSource=sceneAtNumber(group.scenes,i+1);const fallback=[directorSource.content,directorSource.dialogue].filter(x=>String(x||'').trim()).join('\n\n');
    const pre=mk('pre',panel,val||(fallback?'【場景導演原稿（尚未由組長定稿）】\n'+fallback:'👀 組長尚未整理正式共享版；下方仍可直接閱讀組員已存的草稿。'));
    pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0';
+   if(isLeader())btn(panel,'編輯第 '+(i+1)+' 幕共享稿',()=>focus53(i))
    const drafts=[];
    for(const d of draftSnapshots){
     for(const t of tasksOf(d)){
@@ -443,12 +504,14 @@ function render(){
      drafts.push({seat:String(d.seatNo||'').padStart(2,'0'),status:d.status||'進行中',text});
     }
    }
+   if(isLeader()&&drafts.length)for(const draft of drafts)btn(panel,'修訂 '+draft.seat+' 號的第 '+(i+1)+' 幕',()=>take53(i,draft.text,draft.seat+' 號草稿'))
    const head=mk('div',panel,'📝 本場已儲存的個人草稿（全組可看）｜'+drafts.length+' 份');
    head.style.cssText='font-weight:700;color:#27647f;margin:12px 0 6px';
    if(!drafts.length){mk('p',panel,'目前尚無已儲存的場景草稿；編輯中的文字須先按「儲存我的場景草稿」。');}
    for(const draft of drafts){
     const d=mk('details',panel);d.style.cssText='margin:7px 0;padding:9px;background:#edf7ff;border:1px solid #cde2f1;border-radius:9px';
     const sum=mk('summary',d,draft.seat+' 號｜'+draft.status+'｜閱讀草稿');sum.style.cursor='pointer';
+    if(isLeader())btn(d,'組長修訂 '+draft.seat+' 號草稿',()=>take53(i,draft.text,draft.seat+' 號草稿'))
     const text=mk('pre',d,draft.text);text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto';
    }
   }
@@ -459,7 +522,7 @@ function render(){
  // All authenticated group members can read contributions; snapshots update after a draft is saved.
  // Keep personal drafts separate from finalizedScenes so they never overwrite official shared text.
  if(unsubscribeDrafts)unsubscribeDrafts();
- unsubscribeDrafts=fs.onSnapshot(fs.collection(db,'filmGroups',groupId,'contributions'),snap=>{
+ unsubscribeDrafts=fs.onSnapshot(fs.collection(db,'filmGroups',groupId,'contributions'),{includeMetadataChanges:true},snap=>{
   if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
   draftSnapshots=snap.docs.map(doc=>doc.data()).sort((a,b)=>Number(a.seatNo)-Number(b.seatNo));
   showPublished();
@@ -467,11 +530,7 @@ function render(){
   if(document.getElementById('filmGroupSummary'))renderSummary();
  },err=>msg('⚠️ 同組草稿即時讀取失敗：'+studentTip(err)+'。請稍後再試。'));
  sharedPreviewUpdater=()=>{
-  if(!leaderDirty)latestVersion=String(group.finalizedAt?.seconds||'')+':'+String(group.finalizedAt?.nanoseconds||'');
-  showPublished();
-  refreshDirectorCards();
-  if(isLeader()&&!leaderDirty&&Array.isArray(group.finalizedScenes))group.finalizedScenes.forEach((x,i)=>{if(leaderInputs[i])leaderInputs[i].value=String(x.content||'');});
-  if(isLeader()&&leaderDirty)msg('ℹ️ 共享版已由其他裝置更新；你仍有未儲存文字，請先備份，避免覆蓋。');
+  sync53();showPublished();refreshDirectorCards();
  };
  if(unsubscribeShared)unsubscribeShared();
  unsubscribeShared=fs.onSnapshot(fs.doc(db,'filmGroups',groupId),snap=>{
@@ -481,6 +540,7 @@ function render(){
  const summary=mk('section',container);summary.id='filmGroupSummary';
  mk('h3',summary,'👀 三個編劇小隊交稿狀況（全組可閱讀）');
  mk('p',summary,'以下是組員個人稿件的彙整供組長參考；請不要在這裡輸入。組長要修改共享劇本，請使用上方紫色編輯區。');
+ summary.reviseDraft53=take53
  btn(summary,'🔄 更新組員的草稿',renderSummary);
  renderSummary();
  const old=mk('details',container);old.style.cssText='margin:18px 0;border:1px solid #c9d5e5;padding:12px;border-radius:10px';
@@ -503,6 +563,7 @@ async function renderSummary(){
    for(const d of list){for(const t of tasksOf(d)){
     if(sceneNumber(t.scene)!==i)continue;
     count++;const c=mk('details',panel);const sum=mk('summary',c,String(d.seatNo).padStart(2,'0')+' 號｜'+(d.status||'進行中')+'｜'+legacyTaskLabel(t));sum.style.cursor='pointer';
+    if(isLeader()&&t.source!=='guided-prompt-v1800'&&textFromOldTask(t).trim())btn(c,'組長修訂此稿',()=>box.reviseDraft53?.(i-1,textFromOldTask(t).trim(),d.seatNo+' 號草稿'))
     const pre=mk('pre',c,textFromOldTask(t)||'尚未填寫');pre.style.whiteSpace='pre-wrap';
    }}
    if(!count)mk('p',panel,'這個場景還沒有人儲存草稿。');

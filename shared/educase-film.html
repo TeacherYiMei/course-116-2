@@ -213,6 +213,10 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <p>從校園、社區與生活中找到值得分享的問題或故事，用真實觀察、具體行動與創意影像，傳達一個有教育意義的核心價值。還沒有拍攝素材也沒關係，可以先完成拍攝企畫。</p>
 <p>作品最終目標 <b>4 分 40 秒（280 秒）</b>。<b>上學期</b>完成主題、共同劇本、分鏡及拍攝，最後把影片與照片匯入 Canva 分類整理；<b>下學期</b>再學旁白、音效、配樂與剪輯。這學期不要求完成 180 秒粗剪。</p>
 </header>
+<div id="myGroup56" aria-live="polite" style="margin:12px 0;padding:12px 16px;border:2px solid #608ec1;border-radius:16px;background:#edf6ff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+<div><strong id="myGroupLabel56" style="font-size:clamp(1.2rem,3vw,1.65rem);color:#17456d">正在確認我的組別…</strong><p id="myGroupScore56" style="margin:4px 0 0;font-weight:700;color:#166d5c">正在讀取評分</p></div>
+<div><button type="button" id="myGroupJump56" style="background:#197b70;color:white" disabled>查看本組評分</button><button type="button" id="myGroupRefresh56" class="secondary" disabled>重新讀取</button></div>
+</div>
 <section id="topics">
 <h2>🎬 微電影學習入口</h2>
 <p>影片主題已在上一堂課選定；這週開始共同編劇，接著製作分鏡與拍攝清單、安排兩堂操場拍攝，最後用一堂課把素材匯入 Canva 並分類。聲音與音效安排在下學期，不是本學期必做。</p>
@@ -222,7 +226,7 @@ body.topic-mode[data-topic="plan"]:not(.legacy-plan-open) #idea>#compiledPanel {
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmPromptEntry"><span class="mission-icon">💡</span><span class="mission-num">MISSION 02</span><b>共同創作</b><span>先學 AI 提問與片名、開場、三幕故事，完成自己的正式學習星。</span></button>
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmGroupAssignmentsEntry"><span class="mission-icon">🎥</span><span class="mission-num">MISSION 03</span><b>場景任務</b><span>組長指派導演、拍攝者、演員；三場景寫稿、儲存與共享。</span></button>
 <button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview"><span class="mission-icon">🤖</span><span class="mission-num">MISSION 04</span><b>小組劇本</b><span>查看與下載小組原稿。</span></button>
-<button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview" data-review-focus="feedback"><span class="mission-icon">🏆</span><span class="mission-num">MISSION 05</span><b>評分與改進建議</b><span>查看三幕秒數、老師的建議與修正版。</span></button>
+<button type="button" class="review-mission" data-topic-choice="plan" data-film-jump="filmScriptReview" data-review-focus="feedback"><span class="mission-icon">🏆</span><span class="mission-num">MISSION 05</span><b>評分與改進建議</b><span>查看最新評分、九項配分、三幕建議及修正版。</span></button>
 </div>
 <a href="film-materials.html?v=18.29" style="display:block;margin:14px 0 0;padding:15px 18px;border:2px solid #b8a7ed;border-radius:16px;background:#f4efff;color:#4a3780;text-decoration:none;font-weight:800">📁 額外主題｜Google 雲端硬碟操作教學<br><small style="font-weight:500">一起拍攝、共享原始素材；每人獨立剪輯自己的微電影。</small></a>
 <a href="../film-prompt-reference-v1831.html" target="_blank" rel="noopener noreferrer" style="display:block;margin:10px 0;padding:15px 18px;border:2px solid #9fb0dc;border-radius:16px;background:linear-gradient(110deg,#eef0ff,#e6f7f3);color:#314d93;font-weight:800;text-decoration:none">📚 額外教材｜AI 編劇提示詞教學工作室<br><small>18 組提示詞直接瀏覽，另開分頁</small></a>
@@ -1489,48 +1493,62 @@ function unifiedScript(parent,gid){
  const view=button(controls,'📖 觀看劇本',()=>{if(!pre.hidden){pre.hidden=true;return;}run('view');});const save=button(controls,'📥 下載完整劇本（含角色）',()=>run('save'));const print=button(controls,'列印／PDF',()=>run('print'));
 }
 let studentFeedbackStop=null;
+const groupLabel56=document.getElementById('myGroupLabel56'),groupScore56=document.getElementById('myGroupScore56'),groupJump56=document.getElementById('myGroupJump56'),groupRefresh56=document.getElementById('myGroupRefresh56')
+function top56(label,score,enabled=false){if(groupLabel56)groupLabel56.textContent=label;if(groupScore56)groupScore56.textContent=score;if(groupJump56)groupJump56.disabled=!enabled}
+function parse56(d){
+ let raw=String(d?.feedback||'')
+ function part(re){const m=raw.match(re);if(!m)return '';raw=raw.replace(m[0],'');return m[1].trim()}
+ const revised=part(/【教師已修正劇本】([\s\S]*?)【修正版結束】/),advice=part(/【本組劇本改進建議】([\s\S]*?)【建議結束】/),summary=part(/【劇本初評】([\s\S]*?)【初評結束】/)
+ return {revised,advice,summary,raw:raw.trim()}
+}
 function feedbackPanel(parent,gid){
  const box=make('section',parent);box.id='groupFeedback52'
- box.style.cssText='background:#eff9ff;border-radius:16px;border:1px solid #92c7dc;padding:16px;margin:12px 0;overflow-wrap:anywhere;line-height:1.65'
- const title=make('h3',box,'🎬 本組評分與改進建議')
- const area=make('div',box)
- const ref=fs.doc(db,'filmScriptFeedback',gid)
- const uid=auth.currentUser?.uid
+ box.style.cssText='background:#eff9ff;border-radius:16px;border:1px solid #92c7dc;padding:16px;margin:12px 0;overflow-wrap:anywhere;line-height:1.65;scroll-margin-top:80px'
+ make('h3',box,'🏆 本組最新評分與改進建議')
+ const area=make('div',box),uid=auth.currentUser?.uid
+ let legacy=null,fresh=null,oldState='loading',newState='loading',stops=[],cycle=0
  const valid=()=>box.isConnected&&uid&&uid===auth.currentUser?.uid
- function render(d){
+ function render(){
  if(!valid())return
+ const parts=parse56(legacy)
+ const useNew=!!fresh?.summary
+ const summary=useNew?fresh.summary:parts.summary,advice=useNew?fresh.advice:parts.advice,source=useNew?fresh:legacy
  area.replaceChildren()
- if(!d?.feedback){notice(area,'老師還沒有發布本組的結果。可以先回到任務 03 繼續編寫，不用上傳檔案。');return}
- let raw=String(d.feedback)
- function part(re){const m=raw.match(re);if(!m)return '';raw=raw.replace(m[0],'');return m[1].trim()}
- const revised=part(/【教師已修正劇本】([\s\S]*?)【修正版結束】/)
- const feedback=part(/【本組劇本改進建議】([\s\S]*?)【建議結束】/)
- const score=part(/【劇本初評】([\s\S]*?)【初評結束】/)
- const date=d.updatedAt?.toDate?.()?.toLocaleString('zh-TW')||''
- make('small',area,[d.status,date].filter(Boolean).join('　'))
- function block(where,heading,text){const b=make('div',where);b.style.cssText='background:#fff;padding:12px;border-radius:12px;margin:10px 0;white-space:pre-wrap;color:#173c52';if(heading)make('strong',b,heading);make('div',b,text);return b}
- if(score){
- const [first,...lines]=score.split('\n')
- const top=make('div',area,first);top.style.cssText='font-size:1.25em;font-weight:800;color:#075c54;margin:10px 0'
- make('small',area,'這是劇本初評，正式成績由老師確認。每幕以 90 秒為目標，請實際排演計時。')
- const grid=make('div',area);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px'
- for(const l of lines){const [h,...rest]=l.split('｜');block(grid,h,rest.join('\n'))}
- }else make('p',area,'老師尚未發布本組初評分數。')
- if(feedback)block(area,'💡 每一幕可以怎麼改',feedback)
- else make('p',area,'老師尚未發布逐幕建議。')
- if(raw.trim())block(area,'💬 老師的話',raw.trim())
- if(revised){
- const d=make('details',area);d.open=true
- make('summary',d,'📖 教師已修正劇本（點選可收合）').style.cssText='font-size:1.15em;cursor:pointer;font-weight:bold;color:#075c54'
- button(d,'下載教師修正版 TXT',()=>{if(valid())download(gid+'_教師修正版.txt',revised)})
- block(d,'',revised)
- }else make('p',area,'教師修正版尚未發布。')
+ const pending=oldState==='loading'||newState==='loading',failed=oldState==='error'||newState==='error'
+ const first=String(summary||'').split('\n')[0],scoreMatch=first.match(/初評\s*(\d+)\s*\/\s*100/)
+ const message=scoreMatch?'本組最新初評：'+scoreMatch[1]+' / 100':summary?'本組初評：待補稿':pending?'正在讀取評分…':failed?'尚未確認最新評分，請重新讀取':'老師尚未發布本組評分'
+ if(groupScore56)groupScore56.textContent=message+((pending||failed)&&summary?'（最新狀態待確認）':'')
+ if(pending)notice(area,'正在向雲端確認最新評分…')
+ if(failed)notice(area,'部分評分資料未能讀取。可重新讀取；如仍無法顯示，請老師確認發布及權限。')
+ if(source)make('small',area,[source.status,source.updatedAt?.toDate?.()?.toLocaleString('zh-TW')].filter(Boolean).join('　'))
+ function block(where,heading,text){const b=make('div',where);b.style.cssText='background:#fff;padding:12px;border-radius:12px;margin:10px 0;white-space:pre-wrap;color:#173c52';if(heading)make('strong',b,heading);if(text)make('div',b,text);return b}
+ if(summary){
+ const [first,...lines]=summary.split('\n')
+ const top=make('div',area,first);top.style.cssText='font-size:clamp(1.4rem,4vw,2rem);font-weight:800;color:#075c54;margin:10px 0'
+ make('small',area,'這是本組劇本初評，正式成績由老師確認。')
+ const grid=make('div',area);grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px'
+ for(const l of lines){if(!l.trim())continue
+ const rubric=l.split('、');if(rubric.length>=5&&rubric.every(x=>/\d+\s*\/\s*\d+/.test(x))){
+ for(const item of rubric){const match=item.match(/^(.*?)\s+(\d+)\s*\/\s*(\d+)$/);if(match)block(grid,match[1],match[2]+' / '+match[3]+' 分');else block(grid,'',item)}
+ }else{const [h,...rest]=l.split('｜');block(grid,h,rest.join('\n'))}}
+ }else if(!pending&&!failed)make('p',area,'老師尚未發布本組初評分數。')
+ if(advice)block(area,'💡 每一幕可以怎麼改',advice)
+ if(parts.raw)block(area,'💬 老師的話',parts.raw)
+ if(parts.revised){const d=make('details',area);make('summary',d,'📖 查看教師已修正劇本');button(d,'下載教師修正版 TXT',()=>{if(valid())download(gid+'_教師修正版.txt',parts.revised)});block(d,'',parts.revised)}
  }
  function listen(){
  if(!valid())return
- studentFeedbackStop?.();area.replaceChildren();notice(area,'正在讀取本組回饋…')
- studentFeedbackStop=fs.onSnapshot(ref,s=>render(s.exists()?s.data():null),()=>{if(!valid())return;area.replaceChildren();notice(area,'暫時讀不到本組回饋，請確認登入後重試。');button(area,'重新讀取',listen)})
+ stops.forEach(stop=>stop());stops=[];const n=++cycle;oldState=newState='loading';render()
+ for(const [name,type] of [['filmScriptFeedback','old'],['filmScriptAssessments','new']]){
+ const ref=fs.doc(db,name,gid)
+ function update(s){if(n!==cycle||!valid()||s.metadata?.fromCache)return;const data=s.exists()?s.data():null;if(type==='old'){legacy=data;oldState='ok'}else{fresh=data;newState='ok'}render()}
+ function error(){if(n!==cycle||!valid())return;if(type==='old')oldState='error';else newState='error';render()}
+ stops.push(fs.onSnapshot(ref,{includeMetadataChanges:true},update,error))
+ fs.getDocFromServer(ref).then(update).catch(error)
  }
+ }
+ button(box,'重新讀取最新評分',listen)
+ studentFeedbackStop=()=>{cycle++;stops.forEach(stop=>stop());stops=[]}
  listen()
 }
 // v18.09：下載 TXT → 上傳同一網站 → 可稽核的初評（非 AI） → 組長正式送審。
@@ -1630,6 +1648,7 @@ function renderTiming(parent,d){
 }
 async function scriptHash(raw){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');}
 
+let request56=0,active56=''
 async function startStudent(groupId){
  studentFeedbackStop?.();studentFeedbackStop=null;
  const root=document.getElementById('filmScriptReview');
@@ -1641,12 +1660,14 @@ async function startStudent(groupId){
   const snap=await fs.getDocFromServer(fs.doc(db,'filmGroups',groupId));
   if(!snap.exists())throw Error('教師尚未建立小組');g=snap.data();
   if(!(g.memberEmails||[]).includes(String(user.email||'').toLowerCase()))throw Error('登入帳號不屬於這個小組');
- }catch(e){state.textContent='無法開啟小組劇本，請老師確認分組。';return;}
+ }catch(e){if(studentHost.isConnected&&auth.currentUser?.uid===user.uid){state.textContent='無法開啟小組劇本，請老師確認分組。';top56('尚未確認我的組別','請重新讀取或請老師確認分組');}return;}
  if(!studentHost.isConnected||auth.currentUser?.uid!==user.uid)return;
  const email=String(user.email||'').toLowerCase();
  const leader=email==='python1151-'+g.className+'-'+String(g.leaderSeatNo).padStart(2,'0')+'@student.course115.local'||(g.className==='910'&&String(g.leaderSeatNo)==='30'&&email==='python1151-910-36@student.course115.local');
  const leaderSeat=String(g.leaderSeatNo||'').padStart(2,'0');
- const title=make('p',studentHost,'班級 '+g.className+'｜第 '+g.groupLabel+' 組｜組長 '+leaderSeat+' 號｜'+(leader?'✅ 目前登入的是組長。':'目前登入的是組員。'));
+ const title=make('h2',studentHost,g.className+' 班・第 '+g.groupLabel+' 組');
+ make('p',studentHost,'組長 '+leaderSeat+' 號｜'+(leader?'你是組長':'你是組員'));
+ top56(g.className+' 班・第 '+g.groupLabel+' 組','正在讀取本組最新評分…',true)
  title.style.cssText='font-weight:700;background:'+(leader?'#e4f8ed':'#fff3d9')+';border-radius:12px;padding:12px;color:#3e465d';
  feedbackPanel(studentHost,groupId);
  const reader=make('section',studentHost);make('h3',reader,'📚 我們的小組原稿');unifiedScript(reader,groupId);
@@ -1707,7 +1728,30 @@ async function startTeacher(){
  button(tools,'列印目前評分畫面',()=>window.print());document.getElementById('classFilter')?.addEventListener('change',()=>{if(content.isConnected)refresh();});await refresh();
 }
 if(teacherHost){let started=false;authApi.onAuthStateChanged(auth,u=>{if(u&&!started){started=true;startTeacher();}if(!u){started=false;teacherHost.textContent='請先登入教師帳號';}});} 
-if(studentHost){window.addEventListener('filmgroup:loaded',e=>{if(e.detail?.groupId)startStudent(e.detail.groupId)});const existing=document.getElementById('filmGroupWorkspace');if(existing&&existing.dataset.groupId)startStudent(existing.dataset.groupId);else {const note=make('p',studentHost,'⏳ 尚未取得小組編號。請先登入學生帳號、確認教師已匯入分組；若分組已顯示，可按「重新讀取我的分組」。');note.setAttribute('role','status');}authApi.onAuthStateChanged(auth,u=>{if(!u&&studentHost){studentFeedbackStop?.();studentFeedbackStop=null;studentHost.replaceChildren();make('p',studentHost,'🔐 請先登入正式學生帳號。學生只有在雲端分組讀取成功後才會出現交件狀態；組長才有送交按鈕。');}});}
+if(studentHost){
+ async function resolve56(force=false){
+ const user=auth.currentUser,n=++request56
+ studentFeedbackStop?.();studentFeedbackStop=null;active56='';studentHost.replaceChildren()
+ top56('正在確認我的組別…','正在讀取評分');if(groupRefresh56)groupRefresh56.disabled=!user
+ const valid=()=>n===request56&&auth.currentUser?.uid===user?.uid
+ if(!user||user.isAnonymous){top56('尚未登入學生帳號','請由闖關地圖登入');notice(studentHost,'請先登入正式學生帳號。');return}
+ const m=String(user.email||'').toLowerCase().match(/^python1151-(\d{3})-(\d{2})@student\.course115\.local$/)
+ if(!m){top56('尚未登入正式學生帳號','請從闖關地圖登入');notice(studentHost,'請從闖關地圖登入正式學生帳號。');return}
+ const cls=m[1],me=window.STORE?.me?.(),seat=cls==='910'&&m[2]==='36'&&String(me?.cls)==='910'&&Number(me?.seat)===30?'30':m[2]
+ top56(cls+' 班・'+seat+' 號','正在確認組別…')
+ try{
+ const snap=await fs.getDocFromServer(fs.doc(db,'filmSeatMemberships',cls+'_'+seat))
+ if(!valid())return
+ const d=snap.exists()?snap.data():null,gid=String(d?.groupId||'')
+ if(!d||String(d.className)!==cls||Number(d.seatNo)!==Number(seat)||!gid.startsWith(cls+'_')||!/^\d{3}_[A-Za-z0-9_-]{1,30}$/.test(gid))throw Error('尚未取得分組')
+ active56=gid;await startStudent(gid)
+ }catch(e){if(!valid())return;top56(cls+' 班・'+seat+' 號','尚未確認組別，請重新讀取或請老師確認');notice(studentHost,'目前無法取得你的分組，請老師確認名單。')}
+ }
+ groupRefresh56?.addEventListener('click',()=>resolve56(true))
+ groupJump56?.addEventListener('click',()=>{document.querySelector('[data-review-focus="feedback"]')?.click();setTimeout(()=>document.getElementById('groupFeedback52')?.scrollIntoView({behavior:'smooth',block:'start'}),200)})
+ authApi.onAuthStateChanged(auth,()=>resolve56())
+ window.addEventListener('filmgroup:loaded',e=>{if(e.detail?.groupId&&e.detail.groupId!==active56)resolve56()})
+}
 })();
 </script>
 <script>/* v17.93 只保留網頁外層單一捲動區 */

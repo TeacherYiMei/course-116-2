@@ -200,12 +200,12 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.52</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.54</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
-<div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（組員＋1）</button></div>
-<p>下載後請檢查個資，再把 JSON 傳到 ChatGPT。提示詞已放在同一份 JSON 的 task 欄位。匯入並儲存後，按③勾選小組發布。PDF 只印已儲存教師版，每份另起新頁，請單面列印 1 份。</p>
+<div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（每組 3 份）</button></div>
+<p>下載後請檢查個資，再把 JSON 傳到 ChatGPT。提示詞已放在同一份 JSON 的 task 欄位。匯入並儲存後，按③勾選小組發布。PDF 只包含已儲存教師版，每組固定 3 份，每份另起新頁。PDF 已排好份數，列印時請選單面、1 份即可。</p>
 <details><summary>查看已放入檔案的 AI 改寫提示詞</summary><p id="prompt51"></p></details><p id="log50" role="status" style="font-weight:bold;color:#09655c"></p><div id="share51"></div></section>
 <div class="acts">
 <section><h3>學生原稿</h3><button type="button" id="original48" class="primary">下載全班學生原稿 TXT</button>
@@ -691,6 +691,7 @@ window.addEventListener('beforeunload',e=>{if(rows.some(r=>r.dirty)){e.preventDe
 let single45=false
 
 // Canvas pages are embedded once per group, then reused for every copy.
+const SCRIPT_PDF_COPIES_PER_GROUP=3
 async function packet50(items,progress){
  const enc=new TextEncoder(),objects=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],pages=[]
  const add=o=>objects.push(o)-1
@@ -725,7 +726,7 @@ async function packet50(items,progress){
  }
  for(const [idx,item] of items.entries()){
  progress(idx)
- const {r,text,count}=item
+ const {r,text}=item
  let size=12,sheets=layout(text,size)
  for(const s of [11,10.5,10]){if(sheets.length===1)break;const next=layout(text,s);if(next.length<sheets.length){sheets=next;size=s}}
  const imgs=[]
@@ -744,9 +745,9 @@ async function packet50(items,progress){
  if(!blob)throw Error('無法建立列印頁面，請改用電腦瀏覽器。')
  imgs.push(add(new Blob(['<< /Type /XObject /Subtype /Image /Width 1785 /Height 2526 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+blob.size+' >>\nstream\n',blob,'\nendstream'])))
  }
- for(let j=1;j<=count+1;j++){
+ for(let j=1;j<=SCRIPT_PDF_COPIES_PER_GROUP;j++){
  for(const im of imgs){
- const code='q 595 0 0 842 0 0 cm /I Do Q\nBT /F 10 Tf 394 16 Td (G'+String(r.group).replace(/\D/g,'')+'    '+(j===count+1?'TEACHER':'STUDENT')+'    '+j+' / '+(count+1)+') Tj ET\n'
+ const code='q 595 0 0 842 0 0 cm /I Do Q\nBT /F 10 Tf 394 16 Td (G'+String(r.group).replace(/\D/g,'')+'    '+j+' / '+SCRIPT_PDF_COPIES_PER_GROUP+') Tj ET\n'
  const stream=add('<< /Length '+enc.encode(code).length+' >>\nstream\n'+code+'endstream')
  pages.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F 3 0 R >> /XObject << /I '+im+' 0 R >> >> /Contents '+stream+' 0 R >>'))
  }
@@ -784,17 +785,15 @@ $('pdf50').onclick=async()=>{
  for(const r of all){
  const text=saved(r)?.text
  if(!text||rows.some(x=>x.id===r.id&&x.dirty)){skip.push(r.group);continue}
- const seats=r.record.members.map(m=>String(m?.seatNo??'').trim().replace(/^0+(?=\d)/,''))
- const count=seats.every(Boolean)?new Set(seats).size:r.record.members.length
- items.push({r,text,count})
+ items.push({r,text})
  }
  if(!items.length)throw Error('尚無可列印的教師版，請先匯入並儲存建議稿。')
  const missing=skip.length?'第 '+skip.join('、')+' 組尚未儲存或正在編輯。':''
  if(skip.length&&!confirm(missing+'僅下載其餘 '+items.length+' 組嗎？'))return say50('已取消。'+missing)
  const result=await packet50(items,i=>{check();say50('排版中 '+(i+1)+' / '+items.length+' 組')});check()
- const copies=items.reduce((n,x)=>n+x.count+1,0)
+ const copies=items.length*SCRIPT_PDF_COPIES_PER_GROUP
  output50(result.blob,c+'_教師建議稿_'+copies+'份.pdf')
- say50('已產生 '+copies+' 份，共 '+result.pages+' 頁。'+items.map(x=>'第'+x.r.group+'組 '+x.count+'＋1').join('、')+'。'+missing+'請選單面、1 份。')
+ say50('已產生 '+copies+' 份，共 '+result.pages+' 頁。'+'每組固定 '+SCRIPT_PDF_COPIES_PER_GROUP+' 份。'+missing+'PDF 已含全部份數，請選單面、1 份。')
  }catch(e){say50(e.code?error(e):e.message)}finally{b.disabled=false}
 }
 

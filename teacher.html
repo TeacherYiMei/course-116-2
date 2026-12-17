@@ -200,8 +200,16 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.47</small></h2>
-<p>請從上方選一個授權班級。先按全班一鍵評分載入劇本。教師版只存在本機瀏覽器，請使用私人電腦並下載備份。清除網站資料會移除教師版。</p>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.48</small></h2>
+<p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
+<div class="acts">
+<section><h3>學生原稿</h3><button type="button" id="original48" class="primary">下載全班學生原稿 TXT</button>
+<p>依「評閱來源」每組取一稿，包含已有教師版的組別。原文可能含個資，請妥善保管。</p>
+<button id="sources48" type="button">下載全班各來源稿件 TXT</button></section>
+<section style="background:#e2f4ee"><h3>教師修正版</h3><button type="button" id="teacher48">下載全班已儲存教師版 TXT</button>
+<p>匯入只新增教師版，已儲存或編輯中的組別會略過。僅限此瀏覽器，清除網站資料前請先備份。</p></section></div>
+<p id="log48" role="status" style="color:#085b50;font-weight:bold"></p>
+<h3>評分與 ChatGPT 改稿</h3><p>要交給 ChatGPT 修改，請先按「全班一鍵評分」，再按「① 全班匯出預覽」檢查個資。</p>
 <div class="tools"><label>評閱來源 <select id="pick40"><option>自動</option><option>小組共享稿</option><option>導演稿</option><option>上傳稿</option><option>送審稿</option><option>組員草稿</option><option>討論原稿</option></select></label>
 <label>試評第 <input id="trialN" type="number" min="1" max="99" value="1" style="width:4em"> 組</label><button id="trial">單組試評</button><button id="run40" class="primary">全班一鍵評分</button><button id="stop40" disabled>停止後續評分</button><button id="csv40" disabled>下載評分表 CSV</button></div>
 <p id="status40" style="padding:10px 14px;background:#dff4ef;color:#124e4b;font-weight:bold;border-radius:10px" role="status" aria-live="polite">評分工具載入中…</p>
@@ -238,7 +246,7 @@ function timed(p){return new Promise((resolve,reject)=>{
 })}
 let gen=0,rows=[],halt=false,auth,fs,db,busy=false
 function lock(v){run.textContent=v?'評分中…':'全班一鍵評分';$("trial").disabled=v;busy=v;run.disabled=pick.disabled=v;stop.disabled=!v;csv.disabled=v||!rows.length}
-function reset(){clear47();gen++;halt=true;rows=[];list.replaceChildren();lock(false);status.textContent=initError||(!auth?.currentUser?'請先登入教師帳號':cls.value?'已選 '+cls.value+' 班，可開始評分':'請先選擇一個班級')}
+function reset(){$("log48").textContent="";clear47();gen++;halt=true;rows=[];list.replaceChildren();lock(false);status.textContent=initError||(!auth?.currentUser?'請先登入教師帳號':cls.value?'已選 '+cls.value+' 班，可開始評分':'請先選擇一個班級')}
 function change45(e){
  if(rows.some(r=>r.dirty)&&!confirm('切換會清除未儲存的修改，確定切換？')){cls.value=rows[0].cls;pick.value=rows[0].pick;e.stopImmediatePropagation();return}
  reset()
@@ -293,6 +301,14 @@ async function source(id,g,pick,r){
  '組員草稿':async()=>{const a=await reader.collection('filmGroups/'+id+'/contributions').get()
  return join(a.docs.map(doc=>{const d=doc.data();return join((Array.isArray(d.tasks)&&d.tasks.length?d.tasks:[d]).filter(t=>t&&t.source!=='guided-prompt-v1800').map(t=>{const x=join([t.location,t.characters,t.plot,t.dialogue,t.shots,t.content]);const num=String(t.scene||d.scene||'').match(/[一二三123１２３]/);return x?join([num?'第'+num[0]+'幕':t.scene,x]):''}))||(!d.tasks?.length?str(d.content):'')}))},
  '討論原稿':()=>str(g.sourceText)}
+ if(pick==='all48'){
+ const texts=[]
+ for(const [name,read] of Object.entries(readers)){
+ try{const body=await read();if(body)texts.push('【'+name+'】\n'+body)}
+ catch{r.skips.push(name)}
+ }
+ return texts.length?{raw:texts.join('\n\n'),k:'各來源稿件'}:null
+ }
  for(const k of pick==='自動'?Object.keys(readers):[pick]){
  if(!Object.hasOwn(readers,k))fail('請重新選稿')
  let raw
@@ -543,12 +559,45 @@ $('print45').onclick=()=>{
 }
 window.addEventListener('beforeunload',e=>{if(rows.some(r=>r.dirty)){e.preventDefault();e.returnValue=''}})
 let single45=false
-btn($('print45').parentNode,'下載已儲存教師版 TXT',()=>{
- const items=rows.filter(ok).map(r=>[r,saved(r)?.text]).filter(x=>x[1])
- if(!items.length){status.textContent='目前清單尚無已儲存的教師版。';return}
- download(cls.value+'_教師已修正劇本.txt',items.map(([r,t])=>label(r)+'　教師已修正劇本\n'+t).join('\n\n────────────\n\n'))
-})
 
+const buttons48=['original48','sources48','teacher48'].map($)
+async function backup48(mode){
+ const c=cls.value,uid=auth?.currentUser?.uid,epoch=gen,choice=pick.value,log=$('log48')
+ const same=()=>uid===auth?.currentUser?.uid&&epoch===gen&&cls.value===c
+ if(!uid||!/^\d{3}$/.test(c)){log.textContent='請先登入並在上方選擇一個授權班級。';return}
+ buttons48.forEach(b=>b.disabled=true)
+ const type=['學生原稿','各來源稿件','教師已修正劇本'][mode]
+ log.textContent='正在讀取 '+c+' 班的'+type+'…'
+ try{
+ await authorized(uid,c)
+ if(!same())return
+ const snap=await timed(fs.getDocsFromServer(fs.query(fs.collection(db,'filmGroups'),fs.where('className','==',c))))
+ const docs=snap.docs.filter(d=>String(d.data().className)===c&&d.id.startsWith(c+'_')).sort((a,b)=>String(a.data().groupLabel).localeCompare(String(b.data().groupLabel),'zh',{numeric:true}))
+ const parts=[],alerts=[]
+ let count=0
+ for(const doc of docs){
+ if(!same())return
+ const g=doc.data(),r={uid,cls:c,id:doc.id,group:g.groupLabel,skips:[]}
+ let body='',name='',issue=''
+ try{
+ if(mode===2){body=saved(r)?.text||'';name='教師已修正劇本'}
+ else{const src=await source(doc.id,g,mode===1?'all48':choice,r);body=src?.raw||'';name=src?.k||choice}
+ }catch{issue='讀取失敗'}
+ if(!body)issue=issue||(mode===2?'本機未找到教師版':'未讀到指定來源的稿件')
+ if(r.skips.length)issue+=(issue?'。':'')+'無法讀取 '+r.skips.join('、')
+ if(issue)alerts.push('第'+r.group+'組 '+issue)
+ if(body)count++
+ parts.push(label(r)+'　'+name+'\n'+(issue?'※ '+issue+'\n':'')+body)
+ }
+ if(!same())return
+ const report='共 '+docs.length+' 組，取得 '+count+' 組'+(alerts.length?'。'+alerts.join(' ／ '):'。')
+ if(!count){log.textContent=report+' 未下載，請確認班級與稿件來源。';return}
+ download(c+'_'+type+'_'+Date.now()+'.txt',[c+' 班　'+type+'　'+new Date().toLocaleString('zh-TW')+'\n'+report,...parts].join('\n\n────────────\n\n'))
+ log.textContent=type+'已送出下載。'+report
+ }catch(e){if(same())log.textContent=error(e)}
+ finally{buttons48.forEach(b=>b.disabled=false)}
+}
+buttons48.forEach((b,i)=>b.onclick=()=>backup48(i))
 function draw(r){
  const p=r.node;p.replaceChildren();const head=el(p,'div','','tools');el(head,'h3',label(r))
  if(r.skips?.length)el(p,'p','未能讀取：'+r.skips.join('、')+'。請核對所選稿件，或直接貼上教師版。','warn')

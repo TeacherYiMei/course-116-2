@@ -2,6 +2,26 @@
 const text=x=>String(x??'').trim()
 const clean=t=>text(t).split(/\n第二部分：角色劇本（自動辨識/)[0].replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(l=>l&&!/^(班級|座號|場景導演|演員分工|預估秒數|預估時間)[：:]|^(?:導演|組長|組員|拍攝者|演員)[：:]\s*\d{1,2}號|^說明：本檔案是匯出|^（尚未(儲存|整理)）$/.test(l)).join('\n')
 function act(a,n){return a?.find?.(v=>Number(v?.number)===n)||(!a?.[n-1]?.number?a?.[n-1]:null)||{}}
+// v18.59: print-only, group membership is the authoritative seat list.
+const seat59=v=>{const x=text(v);return /^\d{1,3}$/.test(x)&&Number(x)>0?String(Number(x)).padStart(2,'0'):''}
+function roster59(g){
+ const members=new Map()
+ for(const m of Array.isArray(g?.members)?g.members:[]){
+  const seat=seat59(m?.seatNo);if(seat&&!members.has(seat))members.set(seat,m)
+ }
+ const memberLabel=seat=>seat+'號 '+(text(members.get(seat)?.name)||'〔姓名未填寫〕')
+ const ref=v=>{const seat=seat59(v);return !seat?'未填寫':members.has(seat)?memberLabel(seat):seat+'號（不在本組，待核對）'}
+ const leader=seat59(g?.leaderSeatNo)
+ const names=[...members.keys()].sort((a,b)=>Number(a)-Number(b)).map(seat=>memberLabel(seat)+(seat===leader||members.get(seat)?.isLeader?'（組長）':''))
+ const lines=['【組員名單】（共 '+names.length+' 人）',names.join('、')||'尚無組員名單','【三場景分工】']
+ const scenes=Array.isArray(g?.scenes)?g.scenes:[]
+ for(let i=1;i<=3;i++){
+  const a=act(scenes,i),actors=Array.isArray(a.actors)?a.actors:[]
+  lines.push('第'+i+'幕分工｜導演：'+ref(a.directorSeatNo)+'；拍攝者：'+ref(a.cameraSeatNo))
+  lines.push('演員與角色：'+(actors.length?actors.map(x=>ref(x?.seatNo)+'（'+(text(x?.character)||'角色未填寫')+'）').join('、'):'未填寫'))
+ }
+ return lines.join('\n')
+}
 function body(a){const s=text(a.script||a.content),d=text(a.dialogue);return [s,d&&!s.includes(d)?d:''].filter(Boolean).join('\n')}
 function render(doc,title,parts){
  doc.documentElement.lang='zh-Hant';doc.title=title
@@ -32,7 +52,7 @@ function open(title,sets){
  for(const [k,v] of Object.entries(p.choices))sel.add(new Option(k,k))
  const t=add('textarea','',row);t.setAttribute('aria-label',p.title||set.name);t.style.cssText='display:block;width:100%;font:15px/1.5 sans-serif;box-sizing:border-box;padding:10px;margin-top:6px';t.rows=set.parts.length>1?6:16
  const key=()=>setsMenu.value+'-'+i+'-'+sel.value
- const update=()=>{t.value=edits.get(key())??clean(p.choices[sel.value]);t.placeholder='此幕沒有文字，不會列印。'}
+ const update=()=>{t.value=edits.get(key())??(p.verbatim?text(p.choices[sel.value]):clean(p.choices[sel.value]));t.placeholder='此幕沒有文字，不會列印。'}
  t.oninput=()=>edits.set(key(),t.value);sel.onchange=update;update();sel.hidden=sel.options.length<2
  })
  }
@@ -47,8 +67,12 @@ function open(title,sets){
  btn('關閉',()=>dlg.close());dlg.showModal()
 }
 const single=(name,raw)=>({name,parts:[{title:'',choices:{[name]:raw}}]})
-window.FilmPaper41={single:(label,raw)=>open(label,[single('本次稿件',raw)]),
-group:(label,g,parts)=>{
+function withRoster59(sets,g){
+ if(!g)return sets
+ return sets.map(set=>({...set,parts:[{title:'組員名單與分工',choices:{'目前分工':roster59(g)},verbatim:true},...set.parts]}))
+}
+window.FilmPaper41={roster59,single:(label,raw,g)=>open(label,withRoster59([single('本次稿件',raw)],g)),
+group:(label,g,parts,printRoster)=>{
 const acts=[1,2,3].map(i=>{
  const f=body(act(g.finalizedScenes,i)),s=act(g.scenes,i),d=body(s),choices={}
  if(f){choices['組長稿']=f;if(text(s.dialogue)&&!f.includes(text(s.dialogue)))choices['組長稿＋導演台詞']=f+'\n'+s.dialogue}
@@ -63,6 +87,7 @@ for(const name of ['小組上傳的劇本','小組討論原稿','組員編寫內
  if(item)sets.push(single(name,item.text))
 }
 if(!sets.length){alert('目前沒有可列印的劇本。');return}
-open(label,sets)
+open(label,withRoster59(sets,printRoster))
 }}
 })()
+

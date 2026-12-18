@@ -200,11 +200,11 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.60</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.61</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
-<div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入／更新教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（每組 3 份）</button><button id="versions60" type="button">查看本班劇本版本</button></div>
+<div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入／更新教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（每組 3 份）</button><button id="versions60" type="button">查看本班劇本版本</button><button id="rescue61" type="button">補登學生備份 TXT</button><input id="rescueFile61" type="file" accept=".txt,text/plain" hidden></div><div id="rescuePreview61"></div>
 <p>下載後請檢查個資，再把 JSON 傳到 ChatGPT。提示詞已放在同一份 JSON 的 task 欄位。匯入並儲存後，按③勾選小組發布。PDF 只包含已儲存教師版，附組員名單與三場景分工，每組固定 3 份，每份另起新頁。PDF 已排好份數，列印時請選單面、1 份即可。</p>
 <details><summary>查看已放入檔案的 AI 改寫提示詞</summary><p id="prompt51"></p></details><p id="log50" role="status" style="font-weight:bold;color:#09655c"></p><div id="preview60Versions"></div><p id="msg47" role="status" style="color:#09655c;font-weight:bold"></p><div id="preview47"></div><div id="share51"></div></section>
 <div class="acts">
@@ -261,7 +261,7 @@ function timed(p){return new Promise((resolve,reject)=>{
 })}
 let gen=0,rows=[],halt=false,auth,fs,db,busy=false
 function lock(v){run.textContent=v?'處理中…':'① 全班評分並同步';$("trial").disabled=v;busy=v;run.disabled=pick.disabled=v;stop.disabled=!v;csv.disabled=v||!rows.length}
-function reset(){$('preview60Versions').replaceChildren();$('share51').replaceChildren();say50("");fbPanel.replaceChildren();fbMsg.textContent="";$("log48").textContent="";clear47();gen++;halt=true;rows=[];list.replaceChildren();lock(false);status.textContent=initError||(!auth?.currentUser?'請先登入教師帳號':cls.value?'已選 '+cls.value+' 班，可開始評分':'請先選擇一個班級')}
+function reset(){$('rescuePreview61').replaceChildren();$('rescueFile61').value='';$('preview60Versions').replaceChildren();$('share51').replaceChildren();say50("");fbPanel.replaceChildren();fbMsg.textContent="";$("log48").textContent="";clear47();gen++;halt=true;rows=[];list.replaceChildren();lock(false);status.textContent=initError||(!auth?.currentUser?'請先登入教師帳號':cls.value?'已選 '+cls.value+' 班，可開始評分':'請先選擇一個班級')}
 function change45(e){
  if(rows.some(r=>r.dirty)&&!confirm('切換會清除未儲存的修改，確定切換？')){cls.value=rows[0].cls;pick.value=rows[0].pick;e.stopImmediatePropagation();return}
  reset()
@@ -1010,6 +1010,90 @@ async function roster50(){
  return {all,check,c}
 }
 // Read-only lookup, same class-scoped student query as the existing teacher roster.
+// v18.61: authorized teacher recovery of a local personal three-act TXT into the group's shared script.
+// No student identity impersonation; do not modify contributions, assignments, assessments, or stars.
+function splitRescue61(text){
+ const source=String(text??'').replace(/^\ufeff/,'').replace(/\r\n?/g,'\n')
+ const marks=[...source.matchAll(/^\s*第[ \t]*([123一二三１２３])[ \t]*幕[ \t]*$/gm)]
+ const number=c=>({'一':1,'二':2,'三':3,'１':1,'２':2,'３':3})[c]??Number(c)
+ if(marks.length!==3||marks.some((m,i)=>number(m[1])!==i+1)||source.slice(0,marks[0]?.index??0).trim())throw Error('備份須依序含有獨立標題「第 1 幕、 第 2 幕、 第 3 幕」。')
+ const bodies=marks.map((m,i)=>source.slice(m.index+m[0].length,marks[i+1]?.index??source.length).trim())
+ if(bodies.some(t=>!t||t.length>12000))throw Error('三幕均須有文字，且每幕不可超過 12000 字。')
+ return bodies
+}
+const stable61=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
+function rescueScenes61(old,bodies,selected){
+ if(old!=null&&!Array.isArray(old))throw Error('原共享劇本格式異常，未修改。')
+ const prior=old||[]
+ if(prior.length>3||prior.some((x,i)=>!x||typeof x!=='object'||Array.isArray(x)||(x.number!=null&&Number(x.number)!==i+1)))throw Error('現有幕次格式異常，請先人工核對。')
+ return [0,1,2].map(i=>({...prior[i],number:i+1,content:selected.includes(i)?bodies[i]:String(prior[i]?.content??'')}))
+}
+const rescueArea61=$('rescuePreview61'),rescueBtn61=$('rescue61'),rescueFile61=$('rescueFile61')
+let rescueSerial61=0
+rescueBtn61.onclick=()=>{
+ if(busy)return say50('請等目前操作完成。')
+ if(!auth?.currentUser||!/^\d{3}$/.test(cls.value))return say50('請先登入並選擇授權班級。')
+ rescueFile61.value='';rescueFile61.click()
+}
+rescueFile61.onchange=async()=>{
+ const file=rescueFile61.files[0];if(!file)return
+ const id=++rescueSerial61,epoch=gen,c=cls.value,uid=auth?.currentUser?.uid
+ const current=()=>{if(id!==rescueSerial61||epoch!==gen||c!==cls.value||uid!==auth?.currentUser?.uid)throw Error('班級或登入已變更，請重新選擇檔案。')}
+ rescueArea61.replaceChildren()
+ try{
+ if(busy||!uid)throw Error('請先登入並等目前操作完成。')
+ const match=file.name.match(/^個人草稿_(\d{3})_(\d{1,3})_(\d{10,16})(?: \(\d+\))?\.txt$/i)
+ if(!match||file.size>180000)throw Error('請選擇學生下載的原始「個人草稿_班級_組別_時間.txt」。')
+ if(match[1]!==c)throw Error('備份班級為 '+match[1]+'，目前選擇 '+c+'，請先切換正確班級。')
+ const bodies=splitRescue61(await file.text());current()
+ const {all,check}=await roster50();current();check()
+ const r=all.find(x=>x.id===match[1]+'_'+match[2]&&String(x.group)===String(Number(match[2])))
+ if(!r)throw Error('找不到符合備份班級及組別的小組，未修改任何資料。')
+ const old=r.record.finalizedScenes??[],leader=String(r.record.leaderSeatNo??'')
+ rescueScenes61(old,bodies,[])
+ el(rescueArea61,'h3',label(r)+'｜補登共享劇本')
+ el(rescueArea61,'p','匯入檔案：'+file.name+'。將由教師補登至全組共享劇本。個人草稿、組員分工、評分及星星都不變。')
+ const checks=[]
+ for(let i=0;i<3;i++){
+ const before=String(old[i]?.content??''),same=before.trim()===bodies[i].trim()
+ const d=details(rescueArea61,'第 '+(i+1)+' 幕｜'+(same?'內容已經相同':before.trim()?'已有共享稿（須勾選才覆蓋）':'尚無共享稿（可補登）'))
+ const lab=el(d,'label','補登此幕 '),b=el(lab,'input');b.type='checkbox';b.checked=!same&&!before.trim();b.disabled=same;checks.push(b)
+ if(before.trim()){el(d,'h4','目前共享稿');el(d,'pre',before)}
+ el(d,'h4','備份內容');el(d,'pre',bodies[i]);d.open=true
+ }
+ btn(rescueArea61,'下載目前共享稿備份',()=>{current();download(label(r)+'_補登前共享稿.json',JSON.stringify({groupId:r.id,finalizedScenes:old,finalizedBy:r.record.finalizedBy??null,finalizedAt:r.record.finalizedAt??null},null,2))})
+ const save=btn(rescueArea61,'確認補登到小組共享劇本',async()=>{
+ if(busy)return say50('請等目前操作完成。')
+ const selected=checks.map((b,i)=>b.checked&&!b.disabled?i:-1).filter(i=>i>=0)
+ if(!selected.length)return say50('沒有勾選需補登的幕次；若內容已相同，不必再儲存。')
+ const replaces=selected.filter(i=>String(old[i]?.content??'').trim())
+ if(!confirm('確定將備份第 '+selected.map(i=>i+1).join('、')+' 幕補登至 '+label(r)+'？'+(replaces.length?'其中 '+replaces.length+' 幕會更新現有共享稿，舊稿將先備份。':'')+' 不修改個人草稿或成績。'))return
+ save.disabled=true;rescueBtn61.disabled=true;lock(true);stop.disabled=true;cls.disabled=true
+ try{
+ current();check();await authorized(uid,c);current()
+ const ref=fs.doc(db,'filmGroups',r.id),next=rescueScenes61(old,bodies,selected)
+ // Backup before any cloud write; the preview is invalid if concurrent edits occur.
+ const backupKey='course116:teacherRescue61:'+JSON.stringify([uid,r.id,Date.now()])
+ const backup=JSON.stringify({groupId:r.id,finalizedScenes:old,finalizedBy:r.record.finalizedBy??null,finalizedAt:r.record.finalizedAt??null})
+ localStorage.setItem(backupKey,backup)
+ if(localStorage.getItem(backupKey)!==backup)throw Error('無法備份舊共享稿，未補登。')
+ await fs.runTransaction(db,async tx=>{
+ const snap=await tx.get(ref),live=snap.data();current();check()
+ if(!snap.exists()||String(live.className)!==c||String(live.groupLabel)!==String(r.group)||String(live.leaderSeatNo??'')!==leader||rosterKey51(live)!==rosterKey51(r.record)||stable61(live.finalizedScenes??[])!==stable61(old))throw Error('小組名單或共享稿已變更，請重新匯入預覽。')
+ tx.update(ref,{finalizedScenes:next,finalizedBy:uid,finalizedAt:fs.serverTimestamp()})
+ })
+ const verified=await timed(fs.getDocFromServer(ref));current();check()
+ if(!verified.exists()||stable61(verified.data().finalizedScenes)!==stable61(next))throw Error('尚未確認雲端存檔，請重新檢查共享劇本後再操作。')
+ rescueArea61.replaceChildren();el(rescueArea61,'strong','補登成功：'+label(r)+'｜第 '+selected.map(i=>i+1).join('、')+' 幕已存入雲端共享劇本。')
+ el(rescueArea61,'p','學生可重新讀取全組共享三場景。教師端如需重新評分，請另按全班評分並同步；本次不變更分數。')
+ btn(rescueArea61,'下載補登前共享稿備份',()=>download(label(r)+'_補登前共享稿.json',backup))
+ say50('已從雲端回讀確認 '+label(r)+' 共享劇本。')
+ }catch(e){say50('未確認補登：'+e.message);save.disabled=false}
+ finally{rescueBtn61.disabled=false;cls.disabled=false;if(epoch===gen)lock(false)}
+ },'primary')
+ say50('請核對第 '+r.group+' 組備份內容及目前共享稿，再確認補登。')
+ }catch(e){if(epoch===gen&&id===rescueSerial61)say50(e.message)}
+}
 async function printGroups59(){
  const data=await roster50(),{all,check,c}=data
  const seat=v=>{const x=str(v);return /^\d{1,3}$/.test(x)&&Number(x)>0?String(Number(x)).padStart(2,'0'):''}

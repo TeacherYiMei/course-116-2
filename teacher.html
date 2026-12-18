@@ -200,19 +200,19 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.58</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.60</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
-<div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（每組 3 份）</button></div>
+<div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入／更新教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（每組 3 份）</button><button id="versions60" type="button">查看本班劇本版本</button></div>
 <p>下載後請檢查個資，再把 JSON 傳到 ChatGPT。提示詞已放在同一份 JSON 的 task 欄位。匯入並儲存後，按③勾選小組發布。PDF 只包含已儲存教師版，附組員名單與三場景分工，每組固定 3 份，每份另起新頁。PDF 已排好份數，列印時請選單面、1 份即可。</p>
-<details><summary>查看已放入檔案的 AI 改寫提示詞</summary><p id="prompt51"></p></details><p id="log50" role="status" style="font-weight:bold;color:#09655c"></p><div id="share51"></div></section>
+<details><summary>查看已放入檔案的 AI 改寫提示詞</summary><p id="prompt51"></p></details><p id="log50" role="status" style="font-weight:bold;color:#09655c"></p><div id="preview60Versions"></div><p id="msg47" role="status" style="color:#09655c;font-weight:bold"></p><div id="preview47"></div><div id="share51"></div></section>
 <div class="acts">
 <section><h3>學生原稿</h3><button type="button" id="original48" class="primary">下載全班學生原稿 TXT</button>
 <p>依「評閱來源」每組取一稿，包含已有教師版的組別。原文可能含個資，請妥善保管。</p>
 <button id="sources48" type="button">下載全班各來源稿件 TXT</button></section>
 <section style="background:#e2f4ee"><h3>教師修正版</h3><button type="button" id="teacher48">下載全班已儲存教師版 TXT</button>
-<p>匯入只新增教師版，已儲存或編輯中的組別會略過。教師編輯稿保存在本機，發布後學生可在任務 05 閱讀副本。</p></section></div>
+<p>可重複匯入新版建議稿，確認後更新各組教師版（版本號、儲存時間及匯入檔名）。教師版保存在本機；發布後學生可在任務 05 閱讀最新修正版。</p></section></div>
 <p id="log48" role="status" style="color:#085b50;font-weight:bold"></p>
 <h3>評分與 ChatGPT 改稿</h3><p>按「全班評分並同步」後，確認即自動將本次初評發布給學生。每組顯示雲端已發布分數及同步結果；單組試評或調整分數後，也可按該組的同步按鈕。教師修正版另按上方③發布。</p>
 <div class="tools"><label>評閱來源 <select id="pick40"><option>自動</option><option>小組共享稿</option><option>導演稿</option><option>上傳稿</option><option>送審稿</option><option>組員草稿</option><option>討論原稿</option></select></label>
@@ -232,7 +232,6 @@ setTimeout(()=>{const box=document.getElementById('status40');if(!box.dataset.bo
 <label>全班補充要求（選填）<textarea id="note46" rows="2" maxlength="500" placeholder="例如：保留開場衝突，對白自然，結尾用行動和解。"></textarea></label>
 <div class="tools"><button type="button" id="export47" class="primary">① 全班匯出預覽</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">② 開啟 ChatGPT</a><button type="button" class="primary" id="import47">③ 匯入改稿 JSON</button><input type="file" hidden id="file47" accept=".json"><button type="button" id="print45">列印已儲存教師版</button></div>
 <p>若使用這裡的逐組預覽，請先完成全班評分。僅部分姓名、信箱和手機會自動遮蔽，請核對內容並確認可分享後再自行上傳。可對 ChatGPT 說「請依檔案要求改寫，回傳可下載的 JSON」。</p>
-<p id="msg47" role="status" style="color:#09655c;font-weight:bold"></p><div id="preview47"></div>
 <details><summary>本機規則修改（不呼叫 AI）</summary><div class="tools"><label><input type="checkbox" checked id="safe45">簡化常見誇張動作</label><label><input type="checkbox" checked id="clean45">替換常見不雅詞</label><label><input type="checkbox" checked id="beats45">不足 90 秒時酌加反應鏡頭</label></div>
 <div class="tools"><label>指定替換 <input id="from45" placeholder="例如：手機"></label><label>改為 <input id="to45" placeholder="例如：紙條"></label></div>
 <p>本機依規則調整三幕，不會自動補足所有秒數。請排演確認。批次略過缺稿及已有教師版的組別。</p>
@@ -262,7 +261,7 @@ function timed(p){return new Promise((resolve,reject)=>{
 })}
 let gen=0,rows=[],halt=false,auth,fs,db,busy=false
 function lock(v){run.textContent=v?'處理中…':'① 全班評分並同步';$("trial").disabled=v;busy=v;run.disabled=pick.disabled=v;stop.disabled=!v;csv.disabled=v||!rows.length}
-function reset(){$('share51').replaceChildren();say50("");fbPanel.replaceChildren();fbMsg.textContent="";$("log48").textContent="";clear47();gen++;halt=true;rows=[];list.replaceChildren();lock(false);status.textContent=initError||(!auth?.currentUser?'請先登入教師帳號':cls.value?'已選 '+cls.value+' 班，可開始評分':'請先選擇一個班級')}
+function reset(){$('preview60Versions').replaceChildren();$('share51').replaceChildren();say50("");fbPanel.replaceChildren();fbMsg.textContent="";$("log48").textContent="";clear47();gen++;halt=true;rows=[];list.replaceChildren();lock(false);status.textContent=initError||(!auth?.currentUser?'請先登入教師帳號':cls.value?'已選 '+cls.value+' 班，可開始評分':'請先選擇一個班級')}
 function change45(e){
  if(rows.some(r=>r.dirty)&&!confirm('切換會清除未儲存的修改，確定切換？')){cls.value=rows[0].cls;pick.value=rows[0].pick;e.stopImmediatePropagation();return}
  reset()
@@ -501,7 +500,7 @@ async function token47(r){
  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([key(r),r.source,r.raw])))
  return Array.from(new Uint8Array(buf).slice(0,12),v=>v.toString(16).padStart(2,'0')).join('')
 }
-const eligible=r=>r.raw&&r.review&&!r.dirty&&!saved(r)?.text
+const eligible=r=>r.raw&&r.review&&!r.dirty
 let serial47=0
 function guard47(fn){return async()=>{
  const g=gen,id=++serial47;panel.replaceChildren()
@@ -674,7 +673,7 @@ function buildExport(feedback){return guard47(async check=>{
  const t=el(d,'textarea');t.rows=9;t.value=mask(r.raw,r.record)
  items.push({r,t,use,token})
  }
- if(!items.length)return say('沒有可匯出的新原稿。已編輯、已儲存或無稿組別會略過。')
+ if(!items.length)return say('沒有可匯出的原稿。編輯中或無稿組別會略過。')
  say('可匯出 '+items.length+' 組，略過 '+(rows.length-items.length)+' 組。請展開檢查並移除個資，修改預覽不影響原稿。')
  btn(dest,feedback?'下載給 ChatGPT 的逐幕評語任務檔（不改稿）':'下載 ChatGPT 改稿檔',()=>{
  try{
@@ -714,32 +713,45 @@ $('file47').onchange=async()=>{
  if(!r||seen.has(k))throw Error('組號不符或重複，未匯入。')
  seen.add(k)
  if(!Array.isArray(item.acts)||item.acts.length!==3||item.acts.some(t=>typeof t!=='string'||!t.trim()||t.length>30000))throw Error('第 '+k+' 組缺少完整三幕，請確認為改稿檔，未匯入。')
- if(!eligible(r)||await token47(r)!==item.token){skip.push(k);continue}
+ if(!eligible(r)){skip.push('第'+k+'組：原稿無法讀取或編輯中');continue}
+ if(await token47(r)!==item.token){skip.push('第'+k+'組：原稿版本或評閱來源不同，請重新匯出該班原稿');continue}
  check()
  const text=item.acts.map((t,i)=>'第'+(i+1)+'幕\n'+t.trim().replace(/^第[一二三123１２３]幕[：:\s]*/,'')).join('\n\n')
- matches.push({r,text})
+ const previous=saved(r),next=next60(previous,text,r.revisionCloud60)
+ matches.push({r,text,previous,next})
  }
  check()
- const note=skip.length?' 略過第 '+skip.join('、')+' 組（原稿或來源變更、已有教師版或編輯中）。':''
- tell47('可匯入 '+matches.length+' 組。'+note+' 未列入的組別不變。')
+ const note=skip.length?' 未匯入：'+skip.join('；')+'。':''
+ tell47('可更新 '+matches.length+' 組。確認儲存後才會換成新版；未勾選組別保持不變。'+note)
  if(!matches.length)return
+ el(panel,'h3','匯入預覽｜'+f.name)
  for(const a of matches){
- const d=details(panel,label(a.r)+' · 預覽修正版')
+ const same=a.previous?.text?.trim()===a.text.trim()
+ const d=details(panel,label(a.r)+' · '+(same?'內容相同（不增加版本）':a.previous?.text?'覆蓋 '+version60(a.previous)+' → V'+a.next:'新增 V'+a.next))
  a.use=el(el(d,'label','匯入此組 '),'input');a.use.type='checkbox';a.use.checked=true
+ el(d,'p','目前教師版：'+localLabel60(a.previous)+' ｜ '+cloudLabel60(a.r))
  el(d,'p','估時（請實際排演核對） '+evaluate(a.text).acts.map(x=>'第'+x.number+'幕 '+x.seconds+' 秒').join('、'));el(d,'pre',a.text)
  }
- btn(panel,'確認匯入並儲存教師建議稿',()=>{
+ btn(panel,'確認匯入並更新教師建議稿',()=>{
  try{
- check();let n=0
- for(const {r,text,use} of matches){
- if(!use.checked||!eligible(r))continue
- try{localStorage.setItem(key(r),JSON.stringify({text,suggestion:true,time:new Date().toLocaleString('zh-TW')}))}
- catch{tell47('已儲存 '+n+' 組。瀏覽器無法繼續儲存，請保留改稿檔。');return}
- r.dirty=false;draw(r);n++
+ check();const selected=matches.filter(a=>a.use.checked)
+ if(!selected.length)return tell47('請至少勾選一組。')
+ // A preview is valid only while the original local draft has not changed.
+ if(selected.some(a=>!eligible(a.r)||JSON.stringify(saved(a.r))!==JSON.stringify(a.previous)))throw Error('預覽後稿件有變更，請重新匯入。')
+ const overwrite=selected.filter(a=>a.previous?.text&&a.previous.text.trim()!==a.text.trim()).length
+ if(overwrite&&!confirm('確定更新 '+overwrite+' 組原有教師版？學生原稿、評分及已發布學生版不會改動。'))return
+ let n=0,same=0,failed=[]
+ for(const {r,text,previous} of selected){
+ if(previous?.text?.trim()===text.trim()){same++;continue}
+ try{write60(r,text,true,f.name);r.dirty=false;draw(r);n++}
+ catch{failed.push(r.group)}
  }
- panel.replaceChildren();tell47('已儲存 '+n+' 組教師版，按下方按鈕即可預覽發布。學生原稿未改動。'+note);if(n)btn(panel,'發布修正版給學生',()=>$('go51').click(),'primary')
+ panel.replaceChildren();area51.replaceChildren();$('preview60Versions').replaceChildren()
+ tell47('已更新 '+n+' 組，內容相同 '+same+' 組（保留版本號）'+(failed.length?'，儲存失敗：第 '+failed.join('、')+' 組':'')+'。請按③發布最新版本；④會下載目前儲存的新版。'+note)
+ if(n||same){for(const a of selected)el(panel,'p',label(a.r)+'　'+localLabel60(saved(a.r))+' ｜ '+cloudLabel60(a.r));btn(panel,'查看各組目前版本',()=>showVersions60(),'primary');btn(panel,'發布修正版給學生',()=>$('go51').click(),'primary')}
  }catch(e){tell47(e.message)}
  },'primary')
+
 })()}
 const places45=['校門口','中廊','草地']
 const locations=places45.map((name,i)=>{
@@ -749,6 +761,64 @@ const locations=places45.map((name,i)=>{
 })
 const key=r=>'course116:teacher45:'+JSON.stringify([location.pathname.replace(/[^/]+$/,''),r.uid,r.cls,r.id,r.group])
 function saved(r){try{return JSON.parse(localStorage.getItem(key(r))||'null')}catch{return null}}
+// v18.60: version metadata lives in existing localStorage and in the existing feedback block.
+function revision60(s){const n=Number(s?.revision60);return s?.text?(Number.isSafeInteger(n)&&n>0?n:1):0}
+function version60(s){return s?.text?'V'+revision60(s)+(s.revision60?'':'（舊存檔）'):'未儲存'}
+function localLabel60(s){return s?.text?version60(s)+' · '+(s.time||'時間未記錄')+(s.importedFrom60?' · '+s.importedFrom60:''):'尚未儲存教師版'}
+function parseRevision60(feedback){
+ const body=String(feedback||'').match(/【教師已修正劇本】([\s\S]*?)【修正版結束】/)?.[1]?.trim()
+ if(!body)return null
+ const tag=body.match(/^【教師稿版本】V([1-9]\d*)｜([^\n]*)\n/)
+ if(!tag)return {text:body,revision60:1,legacy:true}
+ const n=Number(tag[1])
+ return Number.isSafeInteger(n)?{text:body.slice(tag[0].length).trim(),revision60:n,time:tag[2]}:{text:body,revision60:1,legacy:true}
+}
+function next60(old,text,cloud){
+ if(old?.text?.trim()===text.trim())return revision60(old)
+ if(cloud?.text===text.trim())return Math.max(revision60(old)+1,revision60(cloud))
+ return Math.max(revision60(old),revision60(cloud))+1
+}
+function write60(r,text,suggestion,file){
+ const prev=saved(r),time=new Date().toLocaleString('zh-TW')
+ if(prev?.text?.trim()===text.trim())return prev
+ const value={text,suggestion,time,revision60:next60(prev,text,r.revisionCloud60),...(file?{importedFrom60:file}:{} )}
+ localStorage.setItem(key(r),JSON.stringify(value));return value
+}
+function cloudLabel60(r){
+ const c=r.revisionCloud60,s=saved(r)
+ if(r.revisionReadError60)return '學生版：讀取失敗（請重試）'
+ if(c===undefined)return '學生版：尚未確認'
+ if(!c)return '學生版：尚未發布'
+ return '學生版：'+(c.legacy?'舊版（未標號）':'V'+c.revision60)+(c.time?' · '+c.time:'')+(s?.text&&s.text.trim()===c.text?' ✓ 內容一致':s?.text?' · 本機內容尚未同步':'')
+}
+function paintRevision60(r){if(r.revisionTag60?.isConnected)r.revisionTag60.textContent=(r.dirty?'未儲存修改｜':'')+localLabel60(saved(r))+' ｜ '+cloudLabel60(r)}
+async function readRevision60(r){
+ try{
+ const snap=await timed(fs.getDocFromServer(fs.doc(db,'filmScriptFeedback',r.id)))
+ if(!ok(r))return
+ r.revisionCloud60=parseRevision60(snap.data()?.feedback);r.revisionReadError60=false
+ }catch(e){if(ok(r))r.revisionReadError60=true}
+ if(ok(r))paintRevision60(r)
+}
+function showVersions60(){
+ const b=$('versions60'),area=$('preview60Versions')
+ if(b.disabled||busy)return
+ b.disabled=true;area.replaceChildren();el(area,'p','讀取目前各組版本…')
+ return (async()=>{
+ try{
+ const {all,check}=await roster50()
+ await Promise.all(all.map(readRevision60));check()
+ for(const r of all){const row=rows.find(x=>x.id===r.id&&ok(x));if(row){row.revisionCloud60=r.revisionCloud60;row.revisionReadError60=r.revisionReadError60;paintRevision60(row)}}
+ area.replaceChildren();el(area,'h3','本班劇本版本（'+all.length+' 組）')
+ for(const r of all){
+ const line=el(area,'div');line.style.cssText='padding:7px 0;border-bottom:1px solid #c7dcdd'
+ el(line,'strong',label(r)+'　');el(line,'span',localLabel60(saved(r))+' ｜ '+cloudLabel60(r))
+ }
+ btn(area,'關閉版本總覽',()=>area.replaceChildren())
+ }catch(e){area.replaceChildren();say50(e.message)}finally{b.disabled=false}
+ })()
+}
+$('versions60').onclick=showVersions60
 function draft(r){
  if(!r.raw)return ''
  
@@ -773,7 +843,7 @@ function draft(r){
 }
 function mount(r,head){
  const old=saved(r)
- const tag=el(head,'strong')
+ const tag=el(head,'strong');r.revisionTag60=tag;tag.style.cssText='color:#126963;font-size:14px'
  const d=details(r.node,'教師草稿 · 編輯或貼上已修正的劇本')
  const info=el(d,'p'),box=el(d,'textarea')
  box.rows=14;box.placeholder='在此貼上修正好的完整劇本，或按「本機產生草稿」。';box.value=old?.text||r.raw||''
@@ -782,7 +852,7 @@ function mount(r,head){
  times.textContent='編輯稿估時　'+evaluate(box.value).acts.map(a=>'第'+a.number+'幕 '+(a.exists?a.seconds+' 秒'+(a.seconds<90?'（差 '+(90-a.seconds)+' 秒）':''):'未辨識')).join('　 ')
  }
  function mark(){
- tag.textContent=r.dirty?'教師草稿 · 尚未儲存':saved(r)?.text?(saved(r).suggestion?'教師建議稿':'教師已修正劇本'):''
+ paintRevision60(r)
  stats()
  }
  box.oninput=()=>{r.dirty=true;info.textContent='請確認內容後儲存。';mark()}
@@ -801,7 +871,7 @@ function mount(r,head){
  if(!box.value.trim()){info.textContent='請先輸入劇本。';return}
  const prev=saved(r)
  if(prev?.text&&prev.text!==box.value&&!confirm('確定要更新這組的教師版？學生原稿會保留。'))return
- try{localStorage.setItem(key(r),JSON.stringify({text:box.value,time:new Date().toLocaleString('zh-TW')}));r.dirty=false;mark();info.textContent='已儲存於此瀏覽器。請下載備份。'}
+ try{const v=write60(r,box.value,false);r.dirty=false;mark();info.textContent='已儲存 '+version60(v)+' 於此瀏覽器。請下載備份。'}
  catch{info.textContent='此瀏覽器無法儲存，請先下載備份。'}
  },'primary')
  btn(bar,'下載編輯稿 TXT',()=>{if(box.value.trim())download(label(r)+'_教師版.txt',box.value)})
@@ -810,6 +880,7 @@ function mount(r,head){
  mark()
 }
 async function paper(items){
+ const versions=items.map(([r,t])=>{const v=saved(r);return v?.text===t?version60(v):'版本未確認'})
  const w=window.open('','_blank')
  if(!w){status.textContent='請允許此網站開啟列印視窗。';return}
  const doc=w.document;doc.title='教師已修正劇本'
@@ -819,9 +890,9 @@ async function paper(items){
  const {all,check}=await printGroups59();check()
  for(const [r] of items)if(!ok(r)||!all.some(x=>x.id===r.id))throw Error('班級或組別已變更，請重新載入。')
  doc.body.replaceChildren()
- for(const [r,t] of items){
+ for(const [i,[r,t]] of items.entries()){
  const fresh=all.find(x=>x.id===r.id),section=el(doc.body,'section')
- el(section,'h3',label(fresh)+'　教師已修正劇本')
+ el(section,'h3',label(fresh)+'　教師已修正劇本　'+versions[i])
  for(const line of window.FilmPaper41.roster59(fresh.record).split('\n'))el(section,line.startsWith('【')?'h4':'div',line)
  el(section,'h4','【完整劇本】');el(section,'div',t.trim().replace(/\n{3,}/g,'\n\n'))
  }
@@ -886,14 +957,14 @@ async function packet50(items,progress){
  }
  for(const [idx,item] of items.entries()){
  progress(idx)
- const {r,text:script}=item
+ const {r,text:script,version}=item
  const text=window.FilmPaper41.roster59(r.record)+'\n【完整劇本】\n'+script
  let size=12,sheets=layout(text,size)
  for(const s of [11,10.5,10]){if(sheets.length===1)break;const next=layout(text,s);if(next.length<sheets.length){sheets=next;size=s}}
  const imgs=[]
  for(const [i,sheet] of sheets.entries()){
  ctx.fillStyle='white';ctx.fillRect(0,0,595,842)
- ctx.fillStyle='#14364a';font(16,true);ctx.fillText(label(r)+'　｜　教師建議稿',36,44,369)
+ ctx.fillStyle='#14364a';font(16,true);ctx.fillText(label(r)+'　｜　教師建議稿 '+(version||''),36,44,369)
  font(10);ctx.fillText('校園微電影　 /　'+(i+1)+' ／ '+sheets.length,440,43,120)
  ctx.fillStyle='#22796f';ctx.fillRect(36,54,523,1.5)
  for(const l of sheet){
@@ -965,9 +1036,9 @@ $('pdf50').onclick=async()=>{
  const {all,check,c}=await printGroups59()
  const items=[],skip=[]
  for(const r of all){
- const text=saved(r)?.text
+ const savedDraft=saved(r),text=savedDraft?.text
  if(!text||rows.some(x=>x.id===r.id&&x.dirty)){skip.push(r.group);continue}
- items.push({r,text})
+ items.push({r,text,version:version60(savedDraft)})
  }
  if(!items.length)throw Error('尚無可列印的教師版，請先匯入並儲存建議稿。')
  const missing=skip.length?'第 '+skip.join('、')+' 組尚未儲存或正在編輯。':''
@@ -989,15 +1060,15 @@ $('quick50').onclick=async()=>{
  const members=all.flatMap(r=>r.record.members)
  for(const r of all){
  check()
- if(saved(r)?.text||rows.some(x=>x.id===r.id&&x.dirty)){skip.push(r.group);continue}
+ if(rows.some(x=>x.id===r.id&&x.dirty)){skip.push(r.group);continue}
  const src=await source(r.id,r.record,pick.value,r)
  if(!src){skip.push(r.group);continue}
  r.raw=src.raw;r.source=src.k
  groups.push({group:String(r.group),token:await token47(r),members:r.record.members.length,original:mask(r.raw,{members})})
  }
  check()
- const note=skip.length?' 略過第 '+skip.join('、')+' 組（無稿、已編輯或已有教師版）。':''
- if(!groups.length)throw Error('沒有尚待改稿的組別。'+note)
+ const note=skip.length?' 略過第 '+skip.join('、')+' 組（無稿或編輯中）。':''
+ if(!groups.length)throw Error('沒有可匯出的原稿。'+note)
  download(c+'_全班劇本與AI提示詞.json',JSON.stringify(package50(groups,all),null,2))
  say50('已下載 '+groups.length+' 組原稿和提示詞。請檢查是否仍有個資後再交給 ChatGPT。'+note)
  }catch(e){say50(e.code?error(e):e.message)}finally{b.disabled=false}
@@ -1015,7 +1086,8 @@ open51.onclick=async()=>{
  try{
  const {all,check}=await roster50()
  check()
- const list=all.map(r=>({r,txt:saved(r)?.text})).filter(x=>x.txt&&unchanged51(x.r,x.txt))
+ const list=all.map(r=>({r,txt:saved(r)?.text,local:saved(r)})).filter(x=>x.txt&&unchanged51(x.r,x.txt))
+ await Promise.all(list.map(a=>readRevision60(a.r)));check()
  if(!list.length)return say50('本班尚無可發布的教師版。請先匯入並確認儲存，或在小組編輯區儲存教師版。')
  el(area51,'h3','確認學生會看到的教師修正版')
  el(area51,'p','勾選要發布的組別。每組只會收到自己的稿件。原有留言、改進建議及審核狀態保留，已發布的舊修正版會更新。')
@@ -1027,10 +1099,11 @@ open51.onclick=async()=>{
  const {r,txt}=a
  const card=el(area51,'section')
  card.style.cssText='border-top:1px solid #c7dcdd;padding:8px 0'
- const label51=el(card,'label');a.c=el(label51,'input');a.c.type='checkbox';label51.append(' '+label(r)+'　'+txt.length+' 字')
+ const label51=el(card,'label');a.c=el(label51,'input');a.c.type='checkbox';label51.append(' '+label(r)+'　'+version60(a.local)+'　'+txt.length+' 字')
+ el(card,'p',localLabel60(a.local)+' ｜ '+cloudLabel60(r))
  el(details(card,'預覽三幕內容'),'pre',txt)
  a.note=el(card,'p','待勾選')
- if(txt.trim().length+'【教師已修正劇本】\n\n【修正版結束】'.length>4000||/【(?:劇本初評|初評結束|教師已修正劇本|修正版結束|本組劇本改進建議|建議結束)】/.test(txt)){a.c.disabled=true;a.note.textContent='未發布。請確認稿件在 4000 字內（含標題與留言），並移除重複的發布標題。'}
+ if(txt.trim().length+'【教師已修正劇本】\n【教師稿版本】V999｜2000/01/01 00:00:00\n\n【修正版結束】'.length>4000||/【(?:劇本初評|初評結束|教師已修正劇本|修正版結束|本組劇本改進建議|建議結束)】/.test(txt)){a.c.disabled=true;a.note.textContent='未發布。請確認稿件在 4000 字內（含標題與留言），並移除重複的發布標題。'}
  }
  const publish=btn(area51,'確認發布給勾選的小組',async()=>{
  const batch=list.filter(a=>a.c.checked&&!a.c.disabled)
@@ -1044,20 +1117,33 @@ open51.onclick=async()=>{
  try{
  check();await authorized(batch[0].r.uid,batch[0].r.cls)
  for(const a of batch){
- const {r,txt}=a;check()
+ const {r,txt,local}=a;check()
  a.note.textContent='發布中…'
  try{
  const ref=fs.doc(db,'filmScriptFeedback',r.id),group=fs.doc(db,'filmGroups',r.id)
+ let expected60
  await fs.runTransaction(db,async tx=>{
  const groupSnap=await tx.get(group),snap=await tx.get(ref)
  const live=groupSnap.data(),old=snap.exists()?snap.data():{}
- if(!unchanged51(r,txt)||!live||String(live.className)!==r.cls||String(live.groupLabel)!==String(r.group)||rosterKey51(live)!==rosterKey51(r.record)||old.groupId&&old.groupId!==r.id)fail('分組或稿件有變動，請重新預覽。')
+ if(!unchanged51(r,txt)||JSON.stringify(saved(r))!==JSON.stringify(local)||!live||String(live.className)!==r.cls||String(live.groupLabel)!==String(r.group)||rosterKey51(live)!==rosterKey51(r.record)||old.groupId&&old.groupId!==r.id)fail('分組或稿件有變動，請重新預覽。')
  const rest=String(old.feedback||'').replace(/【教師已修正劇本】[\s\S]*?【修正版結束】/g,'').trim()
- const feedback=[rest,'【教師已修正劇本】\n'+txt.trim()+'\n【修正版結束】'].filter(Boolean).join('\n\n')
+ const cloud=parseRevision60(old.feedback)
+ if(!r.revisionReadError60&&JSON.stringify(cloud)!==JSON.stringify(r.revisionCloud60))fail('雲端教師版已變更，請重新預覽後發布。')
+ const rev=cloud?.text===txt.trim()?Math.max(revision60(local),revision60(cloud)):Math.max(revision60(local),revision60(cloud)+1)
+ const time=String(local.time||new Date().toLocaleString('zh-TW')).replace(/[\r\n]/g,' ')
+ expected60={revision60:rev,time,text:txt.trim()}
+ const feedback=[rest,'【教師已修正劇本】\n【教師稿版本】V'+rev+'｜'+time+'\n'+txt.trim()+'\n【修正版結束】'].filter(Boolean).join('\n\n')
  if(feedback.length>4000)fail('連同原回饋超過 4000 字，請先精簡教師稿。未截斷或覆寫。')
  tx.set(ref,{groupId:r.id,status:old.status||first.value,feedback,updatedBy:r.uid,updatedAt:fs.serverTimestamp()},{merge:true})
  })
- a.note.textContent='已發布到本組「任務 05 → 評分與改進建議」';a.c.checked=false;n++
+ const confirmed=await timed(fs.getDocFromServer(ref)),cloud=parseRevision60(confirmed.data()?.feedback)
+ if(!cloud||cloud.text!==expected60.text||cloud.revision60!==expected60.revision60)fail('未確認雲端版本，請重新讀取或發布。')
+ r.revisionCloud60=cloud;r.revisionReadError60=false
+ if(JSON.stringify(saved(r))===JSON.stringify(local)&&local.revision60!==cloud.revision60){
+ try{localStorage.setItem(key(r),JSON.stringify({...local,revision60:cloud.revision60}))}catch{}
+ }
+ const row=rows.find(x=>x.id===r.id&&ok(x));if(row){row.revisionCloud60=cloud;row.revisionReadError60=false;paintRevision60(row)}
+ $('preview60Versions').replaceChildren();a.note.textContent='已發布 V'+cloud.revision60+' 到本組「任務 05 → 評分與改進建議」';a.c.checked=false;n++
  }catch(e){a.note.textContent='未發布 · '+err51(e);a.c.disabled=false}
  }
  check();say50('已發布 '+n+' 組，未發布 '+(batch.length-n)+' 組。學生原稿與正式成績未變動。')
@@ -1091,7 +1177,7 @@ async function backup48(mode){
  const g=doc.data(),r={uid,cls:c,id:doc.id,group:g.groupLabel,skips:[]}
  let body='',name='',issue=''
  try{
- if(mode===2){body=saved(r)?.text||'';name='教師已修正劇本'}
+ if(mode===2){body=saved(r)?.text||'';name='教師已修正劇本 '+version60(saved(r))}
  else{const src=await source(doc.id,g,mode===1?'all48':choice,r);body=src?.raw||'';name=src?.k||choice}
  }catch{issue='讀取失敗'}
  if(!body)issue=issue||(mode===2?'本機未找到教師版':'未讀到指定來源的稿件')
@@ -1148,7 +1234,7 @@ async function review(r){
  r.state='評閱中…';r.retry=false;draw(r)
  try{let d=await invoke(r,'review');if(!ok(r))return;Object.assign(r,d);r.state=d.empty?'待補稿':d.review.total===null?'缺幕':'已評分'}
  catch(e){r.retry=true;r.state=error(e)}
- if(ok(r)){draw(r);if(r.review)await readCloud57(r)}
+ if(ok(r)){draw(r);await Promise.all([readRevision60(r),r.review?readCloud57(r):Promise.resolve()])}
 }
 function summary(){status.textContent='通過 '+rows.filter(r=>r.review&&gate(r).status==='通過').length+' 組，待教師確認 '+rows.filter(r=>r.review&&gate(r).status==='待教師確認').length+' 組。共 '+rows.length+' 組，已評分 '+rows.filter(r=>r.review?.total!=null).length+' 組，缺幕或待補稿 '+rows.filter(r=>r.empty||r.review?.total===null).length+' 組，失敗 '+rows.filter(r=>r.retry).length+' 組，未處理 '+rows.filter(r=>r.state==='等待評分').length+' 組。'}
 run.onclick=()=>{if(confirm('針對目前選定班級重新評分，並將完整劇本的本次初評自動同步給學生？現有教師修正版與已發布建議將保留。'))start('',false,true)}

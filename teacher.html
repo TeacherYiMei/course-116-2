@@ -205,7 +205,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
 <div class="tools"><button id="quick50" type="button" class="primary">① 下載全班原稿＋AI 完整改寫提示詞</button><button id="load50" type="button">② 匯入教師建議稿</button><button type="button" class="primary" id="open51">③ 只發布教師修正版</button><button id="pdf50" type="button">④ 下載全班 PDF（每組 3 份）</button></div>
-<p>下載後請檢查個資，再把 JSON 傳到 ChatGPT。提示詞已放在同一份 JSON 的 task 欄位。匯入並儲存後，按③勾選小組發布。PDF 只包含已儲存教師版，每組固定 3 份，每份另起新頁。PDF 已排好份數，列印時請選單面、1 份即可。</p>
+<p>下載後請檢查個資，再把 JSON 傳到 ChatGPT。提示詞已放在同一份 JSON 的 task 欄位。匯入並儲存後，按③勾選小組發布。PDF 只包含已儲存教師版，附組員名單與三場景分工，每組固定 3 份，每份另起新頁。PDF 已排好份數，列印時請選單面、1 份即可。</p>
 <details><summary>查看已放入檔案的 AI 改寫提示詞</summary><p id="prompt51"></p></details><p id="log50" role="status" style="font-weight:bold;color:#09655c"></p><div id="share51"></div></section>
 <div class="acts">
 <section><h3>學生原稿</h3><button type="button" id="original48" class="primary">下載全班學生原稿 TXT</button>
@@ -809,14 +809,34 @@ function mount(r,head){
  if(old)info.textContent='上次儲存於 '+old.time+'。評分結果依學生原稿計算，請核對最新內容。'
  mark()
 }
-function paper(items){
+async function paper(items){
  const w=window.open('','_blank')
  if(!w){status.textContent='請允許此網站開啟列印視窗。';return}
  const doc=w.document;doc.title='教師已修正劇本'
- const style=doc.createElement('style');style.textContent='@page{size:A4;margin:12mm}body{font:11pt/1.38 sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}h3{margin:0 0 6pt}section+section{break-before:page}';doc.head.append(style)
- for(const [r,t] of items){const s=el(doc.body,'section');el(s,'h3',label(r)+'　教師已修正劇本');el(s,'div',t.trim().replace(/\n{3,}/g,'\n\n'))}
- w.focus();w.print()
+ const style=doc.createElement('style');style.textContent='@page{size:A4;margin:12mm}body{font:11pt/1.38 sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}h3{margin:0 0 6pt}h4{margin:6pt 0 3pt;break-after:avoid}section+section{break-before:page}';doc.head.append(style)
+ doc.body.textContent='正在讀取最新組員名單與分工…'
+ try{
+ const {all,check}=await printGroups59();check()
+ for(const [r] of items)if(!ok(r)||!all.some(x=>x.id===r.id))throw Error('班級或組別已變更，請重新載入。')
+ doc.body.replaceChildren()
+ for(const [r,t] of items){
+ const fresh=all.find(x=>x.id===r.id),section=el(doc.body,'section')
+ el(section,'h3',label(fresh)+'　教師已修正劇本')
+ for(const line of window.FilmPaper41.roster59(fresh.record).split('\n'))el(section,line.startsWith('【')?'h4':'div',line)
+ el(section,'h4','【完整劇本】');el(section,'div',t.trim().replace(/\n{3,}/g,'\n\n'))
+ }
+ if(!w.closed){w.focus();w.print()}
+ }catch(e){if(!w.closed)doc.body.textContent='無法列印：'+(e.message||error(e));status.textContent='無法列印：'+(e.message||error(e))}
 }
+async function printOriginal59(r){
+ try{
+ const {all,check}=await printGroups59();check()
+ const fresh=all.find(x=>x.id===r.id)
+ if(!ok(r)||!fresh)throw Error('班級或組別已變更，請重新載入。')
+ window.FilmPaper41.single(label(fresh),r.raw,fresh.record)
+ }catch(e){status.textContent='無法列印：'+(e.message||error(e))}
+}
+
 $('batch45').onclick=()=>{
  if(busy||!rows.length||!rows.every(ok)||single45){status.textContent='請先完成全班一鍵評分。';return}
  const n=rows.filter(r=>r.generate?.(true)).length
@@ -843,7 +863,7 @@ async function packet50(items,progress){
  const lines=[]
  for(const raw of text.replace(/\r/g,'').split('\n')){
  const p=raw.trim();if(!p)continue
- const heading=/^第\s*[一二三123１２３]\s*幕/.test(p)
+ const heading=/^(?:【(?:組員名單|三場景分工|完整劇本)】|第\s*[一二三123１２３]\s*幕(?!分工))/.test(p)
  font(heading?size+1:size,heading)
  let line='',width=0,first=true
  for(const ch of p){
@@ -866,7 +886,8 @@ async function packet50(items,progress){
  }
  for(const [idx,item] of items.entries()){
  progress(idx)
- const {r,text}=item
+ const {r,text:script}=item
+ const text=window.FilmPaper41.roster59(r.record)+'\n【完整劇本】\n'+script
  let size=12,sheets=layout(text,size)
  for(const s of [11,10.5,10]){if(sheets.length===1)break;const next=layout(text,s);if(next.length<sheets.length){sheets=next;size=s}}
  const imgs=[]
@@ -880,7 +901,7 @@ async function packet50(items,progress){
  ctx.fillText(l.line,36,l.y,523)
  }
  ctx.fillStyle='#879ba3';ctx.fillRect(36,810,523,.6)
- font(9);ctx.fillStyle='#314852';ctx.fillText('班級 '+r.cls+'　　第 '+r.group+' 組　　　姓名 ____________________',36,826)
+ font(9);ctx.fillStyle='#314852';ctx.fillText('班級 '+r.cls+'　　第 '+r.group+' 組',36,826)
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94))
  if(!blob)throw Error('無法建立列印頁面，請改用電腦瀏覽器。')
  imgs.push(add(new Blob(['<< /Type /XObject /Subtype /Image /Width 1785 /Height 2526 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+blob.size+' >>\nstream\n',blob,'\nendstream'])))
@@ -917,10 +938,31 @@ async function roster50(){
  if(!all.length||new Set(all.map(r=>String(r.group))).size!==all.length)throw Error('找不到本班名單或組號重複，請先核對分組。')
  return {all,check,c}
 }
+// Read-only lookup, same class-scoped student query as the existing teacher roster.
+async function printGroups59(){
+ const data=await roster50(),{all,check,c}=data
+ const seat=v=>{const x=str(v);return /^\d{1,3}$/.test(x)&&Number(x)>0?String(Number(x)).padStart(2,'0'):''}
+ const names=new Map()
+ try{
+ const snap=await timed(fs.getDocsFromServer(fs.query(fs.collection(db,'students'),fs.where('className','==',c))))
+ check()
+ for(const doc of snap.docs){
+ const d=doc.data(),key=seat(d.seatNo),name=str(d.name)
+ if(String(d.className)!==c||!key||!name)continue
+ if(!names.has(key))names.set(key,new Set())
+ names.get(key).add(name)
+ }
+ }catch(e){check();console.warn('列印學籍姓名讀取失敗，使用分組存檔姓名。',e.code||e.message)}
+ for(const r of all)r.record={...r.record,members:r.record.members.map(m=>{
+ const list=names.get(seat(m.seatNo))
+ return {...m,name:list?.size===1?[...list][0]:list?.size>1?'〔姓名重複待核對〕':str(m.name)}
+ })}
+ check();return data
+}
 $('pdf50').onclick=async()=>{
  const b=$('pdf50');b.disabled=true;say50('核對名單及本機教師版…')
  try{
- const {all,check,c}=await roster50()
+ const {all,check,c}=await printGroups59()
  const items=[],skip=[]
  for(const r of all){
  const text=saved(r)?.text
@@ -1099,7 +1141,7 @@ function draw(r){
  if(!x.exists){el(a,'p',x.tip);continue}
  const n=x.seconds-90
  for(const t of ['時間 '+x.seconds+' 秒（'+(n===0?'剛好':n>0?'多 '+n+' 秒':'差 '+(-n)+' 秒')+'）','台詞約 '+x.chars+' 字，動作 '+x.action+' 秒，停頓轉場 '+x.pause+' 秒。'+x.evidence,'地點 '+x.location+'（'+x.place+'）','執行 '+(x.possible?'未見限制詞':'需確認')+'。'+x.why,'用語 '+x.language+'。'+x.languageNote,'修改建議　'+x.tip])el(a,'p',t)}
- btn(head,'列印學生原稿',()=>window.FilmPaper41.single(label(r),r.raw));el(details(p,'查看評閱原稿'),'pre',r.raw)
+ btn(head,'列印學生原稿',()=>printOriginal59(r));el(details(p,'查看評閱原稿'),'pre',r.raw)
 
 }
 async function review(r){
@@ -1338,8 +1380,8 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 <script src="shared/teacher-dashboard.js?v=18.21"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
-<script src="shared/print41.js" defer></script>
-<script src="shared/film-teacher41.js" defer></script>
+<script src="shared/print41.js?v=18.59" defer></script>
+<script src="shared/film-teacher41.js?v=18.59" defer></script>
 <style>
 #teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
 </style><script>

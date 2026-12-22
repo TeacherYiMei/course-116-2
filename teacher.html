@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.66</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.67</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -1121,10 +1121,15 @@ function read66(raw,match){
  const source=raw.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n')
  const header=source.match(/^(\d{3})班\s*第\s*(\d+)\s*組｜完整及角色劇本[ \t]*$/m)
  if(!header||header.index!==0||header[1]!==match[1]||+header[2]!==+match[2])throw Error('檔名與劇本內的班級或組別不一致，未補登。')
- const part=source.split(/^第二部分[：:]/m)[0].split(/^【組員編寫內容】[ \t]*$/m)
- if(part.length!==2)throw Error('找不到可辨識的組員編寫內容。')
+ const first=source.split(/^[ \t]*(?:第二部分[：:]|【角色[：:])/m)[0]
+ const groupLine=first.match(/^班級[：:]\s*(\d{3})\s*[｜|]\s*第\s*(\d+)\s*組/m)
+ if(groupLine&&(groupLine[1]!==header[1]||+groupLine[2]!==+header[2]))throw Error('共同稿與檔頭班級或組別不一致，未補登。')
+ // Some school exports omit the section title. Distinguish member entries from director metadata.
+ const start=first.search(/^[ \t]*場景[ \t]+(?:[123]|未標明)[ \t]*\n[ \t]*組員[：:]\s*\d{1,3}\s*號[ \t]*$/m)
+ if(start<0)throw Error('找不到附有組員座號的場景。請確認檔案包含組員稿。')
+ const part=[first.slice(0,start).replace(/【組員編寫內容】\s*$/,''),first.slice(start).replace(/^[ \t]+(場景[ \t]+|組員[：:])/gm,'$1')]
  const map=new Map(),extra=[]
- for(const block of part[1].split(/^場景[ \t]+/m).slice(1)){
+ for(const block of part[1].split(/^場景[ \t]+(?=(?:[123]|未標明)[ \t]*\n組員[：:])/m).slice(1)){
  const m=block.trim().match(/^([123]|未標明)\s*\n組員[：:]\s*(\d{1,3})\s*號[ \t]*\n([\s\S]+)$/)
  if(!m){extra.push(block.trim());continue}
  const [,n,seat,t]=m,key=String(+seat)
@@ -1153,11 +1158,12 @@ rescueFile61.onchange=async()=>{
  try{
  if(busy||!uid)throw Error('請先登入並等目前操作完成。')
  notice66('正在核對檔案和小組名單…')
- const full=file.name.match(/^(\d{3})班\s*第\s*(\d{1,3})\s*組_完整及角色劇本(?: ?\(\d+\))?\.txt$/i)
+ if(!/\.txt$/i.test(file.name)||file.size>180000)throw Error('請選擇 180 KB 以內的 TXT。')
+ const raw=await file.text();current()
+ const full=file.name.match(/^(\d{3})班\s*第\s*(\d{1,3})\s*組_完整及角色劇本(?: ?\(\d+\))?\.txt$/i)||raw.match(/^\ufeff?(\d{3})班\s*第\s*(\d+)\s*組｜完整及角色劇本/)
  const match=full||file.name.match(/^個人草稿_(\d{3})_(\d{1,3})_(\d{10,16})(?: ?\(\d+\))?\.txt$/i)
  if(!match||file.size>180000)throw Error('請選擇原檔名的個人草稿或完整及角色劇本 TXT（限 180 KB）。')
  if(match[1]!==c)throw Error('備份班級為 '+match[1]+'，目前選擇 '+c+'，請先切換正確班級。')
- const raw=await file.text();current()
  if(raw.includes('�'))throw Error('檔案文字無法正常解讀，請使用 UTF-8 原檔。')
  const data=full?read66(raw,match):null
  const personal=full?null:splitRescue61(raw)
@@ -1169,7 +1175,7 @@ rescueFile61.onchange=async()=>{
  el(rescueArea61,'h3',label(r)+'｜補登共享劇本')
  el(rescueArea61,'p','只更新勾選的共享幕次。個人稿、分工及評分不變。')
  if(data){
- el(rescueArea61,'p','請選擇一位組員的版本核對。共同稿、未標明幕次的片段與重複角色稿不會自動合併。')
+ el(rescueArea61,'p','請點選一位組員，再勾選要補登的幕次。幕次標示不代表內容完整，請核對結尾。共同稿、未標明幕次的片段與重複角色稿不會自動合併。')
  if(data.common||data.extra.length)el(details(rescueArea61,'查看原檔共同稿與未分類片段（僅供比對）'),'pre',[data.common,...data.extra].join('\n'))
  for(const [seat,acts] of data.versions){
  const nums=acts.flatMap((t,i)=>t?[i+1]:[])
@@ -1186,6 +1192,7 @@ rescueFile61.onchange=async()=>{
  rescueScenes61(old,bodies,[])
  area.replaceChildren()
  el(area,'h4',seat?seat+' 號組員稿':'個人草稿')
+ if(seat)btn(area,'勾選此版本所有空白共享幕次',()=>checks.forEach((b,i)=>{if(!b.disabled&&!String(old[i]?.content??'').trim())b.checked=true}))
  const checks=[]
  for(let i=0;i<3;i++){
  const before=String(old[i]?.content??''),same=before.trim()===bodies[i].trim()

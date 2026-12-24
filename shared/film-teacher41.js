@@ -36,10 +36,11 @@ async function contributionExport(gid, label){
 function roleSections(text){
  const roles=new Map();let scene='未標明場景',previous='',cue=[];
  for(const line of text.replace(/\r/g,'').split('\n')){
-  if(/^\s*(?:場景\s*[123一二三]|第[123一二三][幕場])(?:\s|[：:]|$)/.test(line)){scene=line.trim();previous='';cue=[];continue;}
+  if(/^━━━━━━━━━━$/.test(line)){previous='';cue=[];continue}
+  if(/^[【〔]第\s*[123一二三]\s*幕/.test(line)||/^\s*(?:場景\s*[123一二三]|第[123一二三][幕場])(?:\s|[：:]|$)/.test(line)){scene=line.trim();previous='';cue=[];continue;}
   const m=line.match(/^\s*([^：:\n]{1,30})[：:]\s*(.+)$/);
   if(!m||/^(班級|組長|組員|導演|拍攝者|演員|預估|時間|劇本|台詞|地點|場景|動作|鏡頭|旁白提示|主題|片名|接話提示|音效|備註|內容|分工|畫面|角色|來源)/.test(m[1].trim())){if(line.trim())cue.push(line);continue;}
-  const name=m[1].trim();if(!roles.has(name))roles.set(name,[]);
+  const name=m[1].trim();if(/^[0-9【〔]|^字幕|^各幕來源/.test(name))continue;if(!roles.has(name))roles.set(name,[]);
   roles.get(name).push([scene,previous?'接話提示：'+previous:'',...cue,line].filter(Boolean).join('\n'));previous=line;cue=[];
  }
  return roles;
@@ -62,7 +63,7 @@ function memberLines(g,index){return (g.members||[]).map(m=>seatLabel(index,m.se
 function rosterView(g,index){return {...g,members:(g.members||[]).map(m=>({...m,name:nameFor(index,m.seatNo)}))};}
 function namedTeacherScript(g,index){return ['微電影三場景劇本','班級：'+g.className+'｜第 '+g.groupLabel+' 組','組長：'+seatLabel(index,g.leaderSeatNo),...memberLines(g,index).map(x=>'組員：'+x),...normalizeScenes(g).flatMap((s,i)=>['\n場景 '+(i+1),'導演：'+seatLabel(index,s.director)+'；拍攝者：'+seatLabel(index,s.camera),'演員：'+s.actors.map(a=>seatLabel(index,a.seatNo)+'（'+a.character+'）').join('、'),'預估時間：'+(s.durationSeconds??'未填')+' 秒','劇本：\n'+s.script,'台詞：\n'+s.dialogue])].join('\n');}
 
-async function loadCombined(gid){
+async function archive69(gid){
  const snap=await fs.getDocFromServer(fs.doc(db,'filmGroups',gid));if(!snap.exists())throw Error('找不到小組');const g=snap.data();
  const parts=[],warnings=[];let roster=new Map();try{roster=await readTeacherRoster(g.className);}catch(e){warnings.push('姓名讀取失敗：'+(e.code||e.message));}const add=(label,text)=>{if(String(text||'').trim()&&!parts.some(p=>p.text.trim()===String(text).trim()))parts.push({label,text:String(text)});};
  if(normalizeScenes(g).some(x=>x.script.trim()||x.dialogue.trim()))add('小組共同劇本',namedTeacherScript(g,roster));
@@ -76,11 +77,34 @@ async function loadCombined(gid){
  const text=[label+'｜完整及角色劇本','依現有存檔整理，不代表已正式送審；不同原稿可能有重複或不同版本。',...warnings,'\n小組名單（目前學籍帳號資料）',...memberLines(g,roster),'\n第一部分：完整劇本',...parts.map(x=>'\n【'+x.label+'】\n'+x.text),'\n第二部分：角色劇本（自動辨識，請核對）',...([...roles].map(([name,lines])=>'\n【角色：'+name+'】\n'+lines.join('\n\n'))),...(!roles.size?['尚無可辨識的「角色：台詞」；原稿仍完整保留。']:[])].join('\n');
  return {label,text,has:parts.length>0,warnings,g,parts,printRoster:{...g,members:(g.members||[]).map(m=>({...m,name:roster.has(rosterSeat(m.seatNo))?nameFor(roster,m.seatNo):m.name}))}};
 }
+async function loadCombined(gid){
+ const owner=auth.currentUser?.uid
+ const snap=await fs.getDocFromServer(fs.doc(db,'filmGroups',gid))
+ if(!snap.exists()||!owner)throw Error()
+ const g=snap.data()
+ let docs=[]
+ if([0,1,2].some(i=>!Film69.body(Film69.at(g.finalizedScenes,i))&&!Film69.body(Film69.at(g.scenes,i)))){
+  const c=await fs.getDocsFromServer(fs.collection(db,'filmGroups',gid,'contributions'))
+  docs=c.docs.map(x=>x.data())
+ }
+ if(owner!==auth.currentUser?.uid||g.className+'_'+g.groupLabel!==gid)throw Error()
+ return Film69.compose(g,docs)
+}
 function unifiedScript(parent,gid){
  const status=notice(parent,'');const pre=make('pre',parent);pre.hidden=true;pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;padding:12px;border:1px solid #d4e1eb;border-radius:8px';
- const run=async(action)=>{if(view.disabled)return;view.disabled=save.disabled=print.disabled=true;status.textContent='讀取最新存檔中…';try{const data=await loadCombined(gid);status.textContent=data.warnings.join('；');if(!data.has){status.textContent+=(status.textContent?'；':'')+'目前沒有可讀取的劇本文字';pre.hidden=true;pre.textContent='';return;}if(action==='view'){pre.textContent=data.text;pre.hidden=false;}else if(action==='save'){download(data.label.replace(/[\\/:*?"<>|]/g,'_')+'_完整及角色劇本.txt',data.text);}else{window.FilmPaper41.group(data.label,data.g,data.parts,data.printRoster)} }catch(e){status.textContent='讀取失敗：'+(e.code||e.message);}finally{view.disabled=save.disabled=print.disabled=false;}};
+ const run=async(action)=>{if(view.disabled)return;view.disabled=save.disabled=print.disabled=true;status.textContent='讀取最新存檔中…';try{const owner=auth.currentUser?.uid;const data=await (action==='archive'?archive69(gid):loadCombined(gid));if(!owner||owner!==auth.currentUser?.uid||!parent.isConnected)return;status.textContent=data.warnings.join('；');if(!data.has){status.textContent+=(status.textContent?'；':'')+'目前沒有可讀取的三幕稿，舊討論和上傳檔請從「其他版本與備份」下載。';pre.hidden=true;pre.textContent='';return;}if(action==='archive'){download(data.label+'_完整及角色劇本.txt',data.text);return}
+ if(action==='roles'){
+ const entries=[...roleSections(data.text)].filter(([k])=>/^[\p{L}][\p{L}\d]{0,9}$/u.test(k)&&!/^各幕來源|^字幕/.test(k))
+ if(!entries.length){status.textContent='未辨識到「角色：台詞」，請下載小組劇本。';return}
+ download(data.label+'_角色台詞.txt',entries.map(([k,lines])=>'【'+k+'】\n'+lines.join('\n')).join('\n\n'));return
+ }
+ if(action==='view'){pre.textContent=data.text;pre.hidden=false;}else if(action==='save'){download(data.label.replace(/[\\/:*?"<>|]/g,'_')+'_小組劇本.txt',data.text);}else{window.FilmPaper41.group(data.label,data.g,data.parts,data.printRoster)} }catch(e){status.textContent='讀取失敗：'+(e.code||e.message);}finally{view.disabled=save.disabled=print.disabled=false;}};
  const controls=make('div',parent);parent.insertBefore(controls,status);
- const view=button(controls,'📖 觀看劇本',()=>{if(!pre.hidden){pre.hidden=true;return;}run('view');});const save=button(controls,'📥 下載完整劇本（含角色）',()=>run('save'));const print=button(controls,'只印劇本／PDF',()=>run('print'));
+ const view=button(controls,'📖 觀看劇本',()=>{if(!pre.hidden){pre.hidden=true;return;}run('view');});const save=button(controls,'📥 下載小組劇本 TXT',()=>run('save'));const print=button(controls,'只印劇本／PDF',()=>run('print'));
+ button(controls,'下載角色台詞',()=>run('roles'))
+ const more=make('details',parent);make('summary',more,'其他版本與備份')
+ button(more,'下載所有版本（含重複段落）',()=>run('archive'))
+ 
 }
 let studentFeedbackStop=null;
 function feedbackPanel(parent,gid,teacher){

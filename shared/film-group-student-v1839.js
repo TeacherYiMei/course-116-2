@@ -125,6 +125,20 @@ function isDirector(i){return String(fixedScenes()[i-1]?.directorSeatNo||'').pad
 function guidedFromStore(){try{return window.STORE?.level?.('filmPrep','FP_GUIDED')?.extra?.guidedPlan?.fields||null;}catch{return null;}}
 // AI guidance remains in the student's original learning record; never auto-copy to group documents.
 function syncGuided(){msg('AI 構想保留在原學習紀錄；請在先前的草稿查看，或手動複製到自己的劇本。');}
+
+function repeated71(texts){
+ const normalized=texts.map(text=>String(text||'').normalize('NFKC').split(/\r?\n/).map(line=>line.trim())
+ .filter(line=>! /^(?:導演|場景導演|拍攝者|攝影|組長|組員|演員|出場演員|拍攝地點|地點|場地|預估時間|預估秒數|場景|人物|道具|班級|片名|編劇|分工)\s*:[^。！？「」]*$/.test(line))
+ .map(line=>line.replace(/^(?:【?第\s*[123一二三]\s*幕|場景\s*[123一二三])\s*[:】]?\s*/,'')
+ .replace(/^[〔【(\[]?\d{1,3}(?::\d\d)?\s*[-–—~至]\s*\d{1,3}(?::\d\d)?\s*秒?[】)〕\]]?\s*:?/,'')
+ .replace(/^(?:劇本|台詞|對白|劇情與動作|劇情|鏡頭|畫面)\s*:/,''))
+ .join('').replace(/[^\p{L}\p{N}]/gu,''))
+ const pairs=[]
+ for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(normalized[i]&&normalized[i]===normalized[j])pairs.push([i,j])
+ if(!pairs.length)return ''
+ return pairs.length===3?'三幕正文相同':pairs.map(([a,b])=>'第 '+(a+1)+' 幕與第 '+(b+1)+' 幕正文相同').join('、')
+}
+
 function sceneNumber(x){const m=String(x??'').normalize('NFKC').match(/[123一二三]/);return m?({'一':1,'二':2,'三':3}[m[0]]||Number(m[0])):0;}
 function tasksOf(d){const tasks=Array.isArray(d?.tasks)?d.tasks.filter(t=>t&&typeof t==='object').map(t=>({...t})):[];const legacy={role:d?.role||'',scene:d?.scene||'',task:d?.task||'',content:d?.content||'',plot:d?.plot||'',dialogue:d?.dialogue||'',shots:d?.shots||'',location:d?.location||'',characters:d?.characters||'',seconds:d?.seconds||''};if(!tasks.length&&textFromOldTask(legacy).trim()){
  const a=legacy.content.split(/^[ \t]*第[ \t]*([123一二三])[ \t]*幕[ \t]*$/m)
@@ -201,6 +215,14 @@ function render(){
  function findTask(scene){return taskList.find(t=>sceneNumber(t.scene)===sceneNumber(scene)&&t.source!=='guided-prompt-v1800'&&textFromOldTask(t).trim())||taskList.find(t=>sceneNumber(t.scene)===sceneNumber(scene)&&t.source!=='guided-prompt-v1800');}
  function loadEditor(){const sc=selection.value;editor.value=localDrafts.has(sc)?localDrafts.get(sc):textFromOldTask(findTask(sc));hint.textContent='目前編輯：'+sc+'；這是你的個人稿，按「儲存我的場景草稿」後，全組可以在下方看到，組長可帶入共享版。';}
  selection.addEventListener('change',()=>{loadEditor();if(auto70.checked)hint.textContent=selection.value+'｜自動儲存已開啟，請等候儲存確認再離開。'});editor.addEventListener('input',()=>{editor.dataset.dirty='1';localDrafts.set(selection.value,editor.value);hint.textContent='⚠️ 有未儲存文字，請按「儲存我的場景草稿」。';});loadEditor();
+ const duplicate71=mk('p',workPanel,'')
+ duplicate71.style.cssText='background:#fff1dd;color:#793e08;padding:12px;font-weight:bold';duplicate71.setAttribute('role','status')
+ function check71(){
+  const match=repeated71(['第 1 幕','第 2 幕','第 3 幕'].map(n=>localDrafts.get(n)??textFromOldTask(findTask(n))))
+  duplicate71.hidden=!match
+  duplicate71.textContent=match?match+'。草稿仍可儲存。請核對幕次，讓每一幕都有新的劇情。':''
+ }
+ editor.addEventListener('input',check71)
  const progress=mk('p',workPanel,'目前狀態：'+(myDoc.status||'未開始'));progress.style.fontWeight='bold';
  const autoLabel=mk('label',workPanel);autoLabel.style.cssText='display:block;margin:12px 0'
  const auto70=mk('input',autoLabel);auto70.type='checkbox';auto70.checked=false
@@ -250,6 +272,7 @@ function render(){
    hint.textContent='已找回本分頁未儲存的文字。請核對後再按儲存。'
   }
  }catch{}
+ check71();
  const retry69=btn(workPanel,'重新讀取我的雲端草稿',async()=>{
   retry69.disabled=true
   try{
@@ -257,7 +280,7 @@ function render(){
    if(!current())return
    const data=snap.exists()?snap.data():{}
    if(readWarning)readWarning.remove();myDoc=data;mineReadable=true;taskList.splice(0,taskList.length,...tasksOf(data))
-   loadEditor();progress.textContent='目前狀態：'+(data.status||'未開始')
+   loadEditor();check71();progress.textContent='目前狀態：'+(data.status||'未開始')
    report(localDrafts.size?'已讀取。編輯中的文字仍保留，請先核對。':'已重新讀取個人草稿。')
   }catch{report('暫時無法讀取。請先下載三幕文字，網路恢復後再試。')}
   finally{retry69.disabled=false}
@@ -356,7 +379,7 @@ function render(){
    for(const [n,v] of edits){
     if(localDrafts.get(n)===v){localDrafts.delete(n);origins.delete(n)}else origins.set(n,target(fresh,n))
    }
-   cache69();attempt70=0
+   cache69();check71();attempt70=0
    if(localDrafts.size&&auto70.checked)schedule70()
    if(selection.value!==sc&&!localDrafts.has(selection.value))loadEditor();
    if(!localDrafts.size)delete editor.dataset.dirty;
@@ -547,20 +570,24 @@ function render(){
     const items=[0,1,2].map(i=>{
      const prev=before[i]||{number:i+1,content:''}
      if(!ids.includes(i))return prev
-     if(content53(prior,i)!==baseline[i])reject('第 '+(i+1)+' 幕已有其他人更新。請先備份文字，再重新讀取分組。')
+     if(content53(prior,i)!==baseline[i]&&content53(prior,i)!==bodies[i])reject('第 '+(i+1)+' 幕已有其他人更新。請先備份文字，再重新讀取分組。')
      return {...prev,number:i+1,content:bodies[i]}
     })
     try{backupBeforeWrite('shared',{finalizedScenes:before})}catch{reject('無法備份舊稿，未儲存。請下載文字備份。')}
     tx.update(ref,{finalizedScenes:items,finalizedBy:user53,finalizedAt:fs.serverTimestamp()})
    })
    if(!valid53())return
+   const latest=await fs.getDocFromServer(ref)
+   if(!valid53())return
+   if(!latest.exists()||ids.some(i=>content53(latest.data(),i)!==bodies[i]))reject('共享版本有變化，尚未確認儲存。請先下載文字備份。')
+   group=latest.data()
    for(const i of ids){
     baseline[i]=bodies[i]
     if(leaderInputs[i].value===bodies[i])delete leaderInputs[i].dataset.dirty
    }
    report('已儲存小組修訂版，組員原稿保留。')
    for(const i of ids)if(leaderInputs[i].dataset.dirty)notices[i].textContent='已儲存上一次送出的文字，剛才新增的內容請再儲存。'
-   try{const latest=await fs.getDocFromServer(ref);if(valid53()&&latest.exists()){group=latest.data();sync53();showPublished()}}catch{}
+   sync53();showPublished()
   }catch(e){report(reason||(e.code?.endsWith('permission-denied')?'未能儲存，請老師核對目前的組長座號與儲存權限。':'未能確認儲存，請先下載文字備份。'))}
   finally{saving53=false;saveButtons.forEach(b=>b.disabled=false)}
  }
@@ -582,6 +609,7 @@ function render(){
  function showPublished(){
   published.replaceChildren();
   const display70=window.Film69?.compose(group,draftSnapshots)
+  const repeatGroup71=repeated71(display70?.acts||[])
   const items=Array.isArray(group?.finalizedScenes)?group.finalizedScenes:[];
   for(let i=0;i<3;i++){
    const panel=mk('div',published);panel.style.cssText='margin:8px 0;padding:10px;background:white;border:1px solid #dcd2ea;border-radius:10px';
@@ -611,6 +639,7 @@ function render(){
     const text=mk('pre',d,draft.text);text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto';
    }
   }
+  if(repeatGroup71)published.prepend(Object.assign(document.createElement('p'),{textContent:'⚠️ '+repeatGroup71+'，請核對各幕來源並修正。重複內容暫不計分。'}))
   const last=group?.finalizedAt?.toDate?.();
   if(last)mk('p',published,'最近共享更新：'+last.toLocaleString('zh-TW'));
  }
@@ -625,7 +654,7 @@ function render(){
   if(mine&&!draftBtn.disabled&&Number(mine.revision||0)>=Number(myDoc.revision||0)){
    if(readWarning)readWarning.remove();myDoc=mine;mineReadable=true;taskList.splice(0,taskList.length,...tasksOf(mine))
    if(!localDrafts.has(selection.value)&&editor.value!==textFromOldTask(findTask(selection.value)))loadEditor()
-   progress.textContent='目前狀態：'+(mine.status||'進行中')
+   check71();progress.textContent='目前狀態：'+(mine.status||'進行中')
   }
   draftSnapshots=snap.docs.map(doc=>doc.data()).sort((a,b)=>Number(a.seatNo)-Number(b.seatNo));
   showPublished();

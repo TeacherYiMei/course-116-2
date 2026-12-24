@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.72</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.73</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -236,7 +236,7 @@ setTimeout(()=>{const box=document.getElementById('status40');if(!box.dataset.bo
 <div class="tools"><label>指定替換 <input id="from45" placeholder="例如：手機"></label><label>改為 <input id="to45" placeholder="例如：紙條"></label></div>
 <p>本機依規則調整三幕，不會自動補足所有秒數。請排演確認。批次略過缺稿及已有教師版的組別。</p>
 <div class="tools"><button type="button" id="batch45" class="primary">本機修改全班</button></div></details></details><div id="list40"></div>
-<details open><summary>過關條件</summary><p>三幕完整且必要條件皆符合，才標為通過。取消勾選可改列為建議，不會改變評分配分。通過條件與劇本品質分數分開判定。</p><div class="tools" id="needs"><label><input type="checkbox" checked> 每幕至少 90 秒</label><label><input type="checkbox" checked> 校門口、中廊、草地</label><label><input type="checkbox" checked> 可實際演出</label><label><input type="checkbox" checked> 無不雅用語</label></div></details>
+<details open><summary>過關條件</summary><p>三幕完整且必要條件皆符合，才標為通過。取消勾選可改列為建議，不會改變評分配分。通過條件與劇本品質分數分開判定。</p><div class="tools" id="needs"><label><input type="checkbox" checked> 每幕至少 90 秒</label><label><input type="checkbox" checked> 校門口、中廊、草地、排球場、籃球場（球場請於無體育課或課餘拍攝）</label><label><input type="checkbox" checked> 可實際演出</label><label><input type="checkbox" checked> 無不雅用語</label></div></details>
 <details open><summary>評分標準（100 分）與選稿方式</summary>
 <div class="acts">
 <section><h3>劇本品質 · 60 分</h3><p>劇情結構與連貫 15｜衝突、發展、合理收束</p><p>人物與角色塑造 15｜角色動機、互動、成長</p><p>台詞與對話 10｜自然、有意義、推動情節</p><p>創意與戲劇張力 10｜懸念、幽默、伏筆或反轉</p><p>場景與畫面表現 10｜動作、情境與視覺敘事</p></section>
@@ -439,8 +439,8 @@ function assessAct(text,i){
  }
  const chars=spoken.join('').length,seconds=Math.round(chars/3.5+action+pause)
  const scene=stage.join('\n').replace(/(?:想像|提到|不需|不用|不要|假裝|比喻|模仿)[^。；\n]*/g,'')
- const places=found(scene,/校門口|學校大門|大門口|中廊|草地|籃球場|中庭|教室|操場|走廊|辦公室|圖書館|樓梯間|屋頂|頂樓|餐廳|公園|馬路|捷運站|海邊|校外|停車場|車道|禮堂|操場|廁所|體育館|福利社/g)
- const off=places.filter(x=>!['校門口','學校大門','大門口','中廊','草地'].includes(x))
+ const places=found(scene,/校門口|學校大門|大門口|中廊|草地|排球場|籃球場|中庭|教室|操場|走廊|辦公室|圖書館|樓梯間|屋頂|頂樓|餐廳|公園|馬路|捷運站|海邊|校外|停車場|車道|禮堂|操場|廁所|體育館|福利社/g)
+ const off=places.filter(x=>!['校門口','學校大門','大門口','中廊','草地','排球場','籃球場'].includes(x))
  const place=off.length?'不符':places.length?places[0]:'未明'
  const risk=found(scene,/騎馬|騎著馬|駕駛汽車|開車追逐|飛天|飛上天|爆炸|跳樓|攀爬圍牆|翻牆|打架|推下樓|衝進車道|封路|高空特技|大型特效|直升機|真火/g)
  const words=found(text.replace(/[\s·＊*]/g,''),/白癡|白痴|智障|廢物|垃圾人|蠢貨|王八蛋|混蛋|笨蛋|去死|幹你|他媽的|靠北|靠夭|三小|機掰|雞掰|媽的|\b(?:fuck|shit|bitch)\b/gi)
@@ -451,7 +451,7 @@ function assessAct(text,i){
  const notes=[]
  if(seconds<90)notes.push('補足約 '+(90-seconds)+' 秒，可加入角色回應與解決問題的過程')
  if(seconds>100)notes.push('排演時確認是否可精簡重複對白')
- if(!places.length||off.length)notes.push('請標明校門口、中廊或草地')
+ if(!places.length||off.length)notes.push('請標明校門口、中廊、草地、排球場或籃球場')
  if(risk.length)notes.push('改用對話、表情或簡易道具表現')
  if(words.length||uncertain.length)notes.push('請核對語境，改用「我不同意這個做法」等具體表達')
  if(unparsed)notes.push('部分敘述無法估時，請排演確認')
@@ -628,7 +628,7 @@ function local49(r){
  if(!a.exists)return '第'+(i+1)+'幕｜還沒讀到這幕的完整內容。請確認幕次標題，再補上地點、動作和角色對白。'+(r.review.assignment?.rows[i]?.missing.length?' 分工待補：'+r.review.assignment.rows[i].missing.join('、')+'。':'')
  if(a.seconds<90)tips.push('離 90 秒約差 '+(90-a.seconds)+' 秒。'+['讓兩個角色各說出想法，演出意見不合的原因。','加一段試著解決問題卻遇到困難的對話。','演出角色如何改變，用行動回應第一幕的衝突。'][i])
  if(a.seconds>100)tips.push('請試演計時，精簡重複的台詞。')
- if(!a.parts[1])tips.push('請標明實拍地點，選校門口、中廊或草地。')
+ if(!a.parts[1])tips.push('請標明實拍地點，選校門口、中廊、草地、排球場或籃球場。')
  if(!a.possible)tips.push('把難以實拍的動作改成表情、對話或簡單道具。')
  if(a.language!=='未發現')tips.push('再檢查台詞，用具體感受代替人身批評。')
  const assign=r.review.assignment?.rows[i];if(assign?.missing.length)tips.push('請組長補齊本幕分工：'+assign.missing.join('、')+'。')
@@ -875,7 +875,7 @@ $('file47').onchange=async()=>{
 const places45=['校門口','中廊','草地']
 const locations=places45.map((name,i)=>{
  const l=el($('prefs45'),'label','第'+(i+1)+'幕 '),s=el(l,'select')
- for(const t of places45)s.add(new Option(t,t))
+ for(const t of [...places45,'排球場','籃球場'])s.add(new Option(t,t))
  s.value=name;return s
 })
 const key=r=>'course116:teacher45:'+JSON.stringify([location.pathname.replace(/[^/]+$/,''),r.uid,r.cls,r.id,r.group])
@@ -1018,7 +1018,7 @@ function draft(r){
  if(/^\s*(拍攝地點|地點|場地|位置)\s*[:：]\s*.{1,14}$/.test(line)&&!/[，。！？]/.test(line))return ''
  if($('safe45').checked)line=line.replace(/騎著馬|騎馬/g,'步行').replace(/飛天|飛上天/g,'抬頭望向天空').replace(/打架/g,'隔著兩步爭論').replace(/翻牆|攀爬圍牆/g,'走到牆邊停下').replace(/衝進車道|開車追逐|跳樓|爆炸|高空特技/g,'停下腳步，露出驚訝的表情')
  if($('clean45').checked)line=line.replace(/白癡|白痴|智障|廢物|垃圾人|蠢貨|王八蛋|混蛋|笨蛋|去死|幹你|他媽的|靠北|靠夭|三小|機掰|雞掰|媽的|\b(?:fuck|shit|bitch)\b/gi,'太過分了')
- if(!/^[^：:]{1,12}[:：]/.test(line)||/^(動作|畫面|鏡頭|場景|地點|場地|位置)[:：]/.test(line))line=line.replace(/校門口|學校大門|大門口|中廊|草地|籃球場|中庭|教室|操場|走廊|辦公室|圖書館|樓梯間|屋頂|頂樓|餐廳|公園|馬路|捷運站|海邊|校外|停車場|車道|禮堂|廁所|體育館|福利社/g,place)
+ if(!/^[^：:]{1,12}[:：]/.test(line)||/^(動作|畫面|鏡頭|場景|地點|場地|位置)[:：]/.test(line))line=line.replace(/校門口|學校大門|大門口|中廊|草地|排球場|籃球場|中庭|教室|操場|走廊|辦公室|圖書館|樓梯間|屋頂|頂樓|餐廳|公園|馬路|捷運站|海邊|校外|停車場|車道|禮堂|廁所|體育館|福利社/g,place)
  return line
  }).join('\n').trim()
  const a=assessAct(body,i)

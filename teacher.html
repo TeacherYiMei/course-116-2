@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.73</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.74</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -351,8 +351,8 @@ const act=(a,i)=>a?.find?.(s=>Number(s?.number)===i)||(!a?.[i-1]?.number?a?.[i-1
 function scenes(a,b){
  return [1,2,3].map(i=>{
  const x=act(a,i),y=act(b,i)
- const t=join([x.script,x.content,x.dialogue])
- const body=t||join([y.script,y.content,y.dialogue]);const v=body?join([(x.location||y.location)?'地點：'+(x.location||y.location):'',body]):''
+ const t=join([x.script,x.content,x.dialogue])||join([x.plot,x.shots])
+ const body=t||join([y.script,y.content,y.dialogue])||join([y.plot,y.shots]);const v=body?join([(x.location||y.location)?'地點：'+(x.location||y.location):'',body]):''
  return v?'第'+i+'幕\n'+v:''
  }).filter(Boolean).join('\n\n')
 }
@@ -416,6 +416,27 @@ function splitActs(raw){
  return result
 }
 const found=(s,re)=>Array.from(new Set(s.match(re)||[]))
+function location74(text,scene){
+ const allowed=['校門口','中廊','草地','籃球場','排球場']
+ const norm=t=>t.normalize('NFKC').replace(/[ \t*＿_]/g,'').replace(/學校大門口?|大門口|(?:學校)?校門口?/g,'校門口').replace(/篮球场|籃球塲|篮球場/g,'籃球場').replace(/排球[场塲]/g,'排球場').replace(/中央走廊|中間走廊|中廊走廊|中廊的走廊/g,'中廊').replace(/草坪/g,'草地')
+ const find=t=>found(norm(t),/校門口|中廊|草地|籃球場|排球場|中庭|教室|操場|走廊|辦公室|圖書館|樓梯間|屋頂|頂樓|餐廳|公園|馬路|捷運站|海邊|校外|停車場|車道|禮堂|廁所|體育館|福利社/g)
+ const direct=[],headers=[],moves=[]
+ for(const line of text.split(/\r?\n/)){
+  const l=norm(line).replace(/^[#【〔(\[📍🎬▶•·\-】]+/u,'')
+  const m=l.match(/^(?:(?:實際|預計)?(?:拍攝|拍片|實拍|演出|取景|故事發生|場景|活動|場次))?(?:地點|場地|位置|場景|地理位置|取景地|地點設定|地點安排|地點說明)[123一二三]?[】〕)\]]*[:是為在|｜-]*(.+)$/)
+  if(m){direct.push(...find(m[1].split(/[。；,，|｜]/)[0]));continue}
+  if(/^(?:內景|外景|日景|夜景|場次|場景設定|時間與地點|背景|地點|拍攝地|拍攝處|場景描述|地點與時間|SCENE\d*|EXT\.|INT\.)[:.\-]/i.test(l)||/^(?:校門口|中廊|草地|排球場|籃球場)(?:$|[:|｜，,。】)\]、-])/.test(l))headers.push(...find(l.split(/[，,。]/)[0]))
+  if(/^(?:轉場|切換至|鏡頭切到|場景切換|轉至|移至|畫面切到)/.test(l))moves.push(...find(l))
+ }
+ const named=[...new Set(direct.length?direct:headers)]
+ const all=find(scene)
+ const places=[...new Set([...(named.length?named:all),...moves])]
+ const off=places.filter(p=>!allowed.includes(p))
+ const place=off.length?'不符':places.length?places[0]:'未明'
+ const extra=all.filter(p=>!places.includes(p)&&!allowed.includes(p))
+ const placeNote=places.length?places.join('、')+(off.length?'（不符）':'（符合）')+(extra.length?'，另提到'+extra.join('、')+'，請核對':''):'未辨識，請核對原稿'
+ return {places,off,place,placeNote}
+}
 function assessAct(text,i){
  const number=i+1,lines=Array.from(new Set(text.split('\n').map(l=>l.trim()).filter(Boolean)))
  const stage=[],spoken=[],names=new Set(),seen=new Set()
@@ -439,9 +460,7 @@ function assessAct(text,i){
  }
  const chars=spoken.join('').length,seconds=Math.round(chars/3.5+action+pause)
  const scene=stage.join('\n').replace(/(?:想像|提到|不需|不用|不要|假裝|比喻|模仿)[^。；\n]*/g,'')
- const places=found(scene,/校門口|學校大門|大門口|中廊|草地|排球場|籃球場|中庭|教室|操場|走廊|辦公室|圖書館|樓梯間|屋頂|頂樓|餐廳|公園|馬路|捷運站|海邊|校外|停車場|車道|禮堂|操場|廁所|體育館|福利社/g)
- const off=places.filter(x=>!['校門口','學校大門','大門口','中廊','草地','排球場','籃球場'].includes(x))
- const place=off.length?'不符':places.length?places[0]:'未明'
+ const {places,off,place,placeNote}=location74(text,scene)
  const risk=found(scene,/騎馬|騎著馬|駕駛汽車|開車追逐|飛天|飛上天|爆炸|跳樓|攀爬圍牆|翻牆|打架|推下樓|衝進車道|封路|高空特技|大型特效|直升機|真火/g)
  const words=found(text.replace(/[\s·＊*]/g,''),/白癡|白痴|智障|廢物|垃圾人|蠢貨|王八蛋|混蛋|笨蛋|去死|幹你|他媽的|靠北|靠夭|三小|機掰|雞掰|媽的|\b(?:fuck|shit|bitch)\b/gi)
  const uncertain=found(text,/髒話|髒字|消音|粗口|[幹干]嘛的|(?:^|[「\s，！])幹(?=[」！。\s，]|$)/g)
@@ -455,7 +474,7 @@ function assessAct(text,i){
  if(risk.length)notes.push('改用對話、表情或簡易道具表現')
  if(words.length||uncertain.length)notes.push('請核對語境，改用「我不同意這個做法」等具體表達')
  if(unparsed)notes.push('部分敘述無法估時，請排演確認')
- return {number,exists,chars,action,pause,seconds,names:[...names],turns:spoken.length,stageLines:stage.filter(t=>!/^((拍攝)?地點|場地|位置|場景)[：:]/.test(t)).length,parts,points:parts.reduce((a,b)=>a+b,0),location:places.join('、')||'未辨識',place,possible:!risk.length,why:risk.length?'請確認「'+risk.join('、')+'」是否需要實演':'未命中限制詞，請確認場地與道具',language,languageNote:words.length?'疑似用語「'+words.join('、')+'」，請看原句判斷':uncertain.length?'請教師核對原句':'詞庫未命中',flag:!!(unparsed||words.length||risk.length||off.length),evidence:'僅估算可辨識且不重複的內容。',tip:exists?notes.join('；')||'建議實際排演確認。':'請補寫本幕或確認幕次標題。'}
+ return {number,placeNote,exists,chars,action,pause,seconds,names:[...names],turns:spoken.length,stageLines:stage.filter(t=>!/^((拍攝)?地點|場地|位置|場景)[：:]/.test(t)).length,parts,points:parts.reduce((a,b)=>a+b,0),location:places.join('、')||'未辨識',place,possible:!risk.length,why:risk.length?'請確認「'+risk.join('、')+'」是否需要實演':'未命中限制詞，請確認場地與道具',language,languageNote:words.length?'疑似用語「'+words.join('、')+'」，請看原句判斷':uncertain.length?'請教師核對原句':'詞庫未命中',flag:!!(placeNote.includes('另提到')||unparsed||words.length||risk.length||off.length),evidence:'僅估算可辨識且不重複的內容。',tip:exists?notes.join('；')||'建議實際排演確認。':'請補寫本幕或確認幕次標題。'}
 }
 const RUBRIC55=[
  ['story','劇情結構與連貫',15,'主題明確，衝突、發展、轉折及收束自然'],
@@ -570,7 +589,7 @@ function evaluate(raw,g){
  visual:'辨識 '+visualScenes+' 幕有敘事或畫面文字、'+actions+' 幕有動作或停頓線索；請核對畫面品質。',
  assignment:assignment.rows.map(x=>'第'+x.number+'幕 '+assignmentLine58(x)).join('；')+(assignment.complete?'；三幕完整加1分':''),
  time:'依三幕估時比例給分；超過100秒則逐步減分。請實際排演。',
- location:'依三幕指定地點符合比例給分。',
+ location:acts.map(a=>'第'+a.number+'幕 '+(!a.exists?'缺正文，未計入':a.placeNote)).join(' ｜ ')+'。三幕符合 1、2、3 幕分別得 2、3、5 分。',
  feasible:'依三幕可辨識限制詞初估，請確認實拍可行性。',
  language:'依三幕詞庫初估，請核對用語語境。'
  }
@@ -1573,7 +1592,9 @@ function draw(r){
  }
  btn(head,'同步本組評分',()=>syncOne57(r),'primary')
  const d=details(p,v.acts.map(x=>!x.exists?'第'+x.number+'幕待補':'第'+x.number+'幕 '+x.seconds+' 秒'+(x.seconds<90?'（不足）':'')).join('　')+'　查看評語')
- const alerts=v.acts.filter(x=>x.exists&&(x.parts[1]===0||!x.possible||x.language!=='未發現')).map(x=>'第'+x.number+'幕 '+[x.parts[1]===0?'地點待改':'',!x.possible?'執行有困難':'',x.language!=='未發現'?x.language:''].filter(Boolean).join('、'))
+ const report=el(p,'p','地點判讀　'+v.acts.map(a=>'第'+a.number+'幕 '+(a.exists?a.placeNote:'缺正文')).join('　｜　'))
+ report.style.cssText='background:#eff6fb;padding:10px;border-radius:8px'
+ const alerts=v.acts.filter(x=>x.exists&&(x.parts[1]===0||!x.possible||x.language!=='未發現')).map(x=>'第'+x.number+'幕 '+[x.parts[1]===0?(x.place==='未明'?'請確認地點':'地點待改'):'',!x.possible?'執行有困難':'',x.language!=='未發現'?x.language:''].filter(Boolean).join('、'))
  if(alerts.length)el(head,'span',alerts.join('；'),'warn')
  const all71=details(p,'三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整')
  el(all71,'p','這 25 分已包含在總分內。請通讀三幕，判斷第二幕是否推進開場的問題、結局能否回應開場，以及轉折是否合理。初評只依文字線索，請依內容調整。')
@@ -1587,7 +1608,7 @@ function draw(r){
  const cell=el(['story','creativity'].includes(key)?content71:grid,'div');cell.style.cssText='padding:10px;background:#f4f8fb;border-radius:9px'
  const l=el(cell,'label',name+'（滿分 '+max+'） ')
  const input=el(l,'input');input.type='number';input.min='0';input.max=String(max);input.step='1';input.value=String(v.rubric[key]);input.style.width='65px';input.disabled=v.total===null||busy&&r.state==='評閱中…'
- el(cell,'p',criterion);el(cell,'small',v.evidence[key])
+ el(cell,'p',key==='location'?'校門口、中廊、草地、排球場、籃球場':criterion);el(cell,'small',v.evidence[key])
  input.onchange=()=>{
  if(!ok(r)||busy||!setRubric55(v,key,input.value)){input.value=String(v.rubric[key]);return}
  if(v.repeated)r.warning72.textContent=deduction72(v);input.value=String(v.rubric[key]);grade55.textContent='初評 '+v.total+' / 100';rubricLine.textContent=rubricText55(v);all71.firstElementChild.textContent='三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整'

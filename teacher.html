@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.68</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.70</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -244,10 +244,59 @@ setTimeout(()=>{const box=document.getElementById('status40');if(!box.dataset.bo
 <section><h3>拍攝條件 · 30 分</h3><p>時間與節奏 10｜每幕約 90 秒</p><p>指定地點 5｜符合校園拍攝範圍</p><p>拍攝可行性 10｜符合實際人力、道具及安全</p><p>用語與態度 5｜適切尊重</p></section>
 </div>
 <p>系統以文字線索產生初估，不能真正判讀故事品質或排演效果。教師可逐項調整，總分自動更新；缺幕暫不計總分。台詞以每秒 3.5 字估算，動作及停頓仍依原本規則，請排演核對。</p>
-<p>自動依序採用第一份有文字的稿件。共享稿各幕先用組長稿，空幕以導演稿補足，接著才考慮上傳、送審、組員草稿、討論原稿。可自行指定來源。個人草稿可能含不同構想，請核對原文。</p></details>
+<p>自動選稿逐幕採用共享稿、導演稿，再用組員稿補空幕。三幕都沒有可辨識內容時，才查上傳、送審及討論原稿。請核對分幕來源。可自行指定來源。個人草稿可能含不同構想，請核對原文。</p></details>
 <p>本機規則初評，僅供參考。請核對詞義、場地與排演時間。匯入建議後仍須教師確認發布。</p>
 
 </section>
+<script>
+window.Film69=(()=>{
+ const clean=t=>String(t??'').replace(/\r\n?/g,'\n').trim()
+ const size=t=>clean(t).replace(/\s/g,'').length
+ const no=t=>{const m=clean(t).normalize('NFKC').match(/[123一二三]/);return m?'123一二三'.indexOf(m[0])%3+1:0}
+ const at=(a,i)=>Array.isArray(a)?a.find(x=>Number(x?.number)===i+1)??(a[i]?.number==null?a[i]:null)??{}:{}
+ const body=t=>![t.plot,t.script,t.content,t.dialogue,t.shots].some(x=>clean(x))?'':[...new Set([t.location?'地點：'+t.location:'',t.characters?'人物：'+t.characters:'',t.plot,t.script,t.content,t.dialogue,t.shots].map(clean).filter(Boolean))].join('\n')
+ function choose(base,versions,prior=[]){
+  const ranked=versions.map(([seat,a])=>({seat,a,filled:a.filter(Boolean).length,same:a.filter((t,i)=>t&&t===clean(prior[i])).length,total:a.reduce((n,t)=>n+size(t),0)}))
+  ranked.sort((a,b)=>b.filled-a.filled||b.same-a.same||b.total-a.total||Number(a.seat)-Number(b.seat))
+  const from=[],acts=base.map((v,i)=>{
+   if(clean(v)){from.push('共享稿');return clean(v)}
+   const pool=ranked.filter(r=>r.a[i])
+   if(!pool.length){from.push('缺稿');return ''}
+   const longest=Math.max(...pool.map(r=>size(r.a[i])))
+   const best=pool.find(r=>size(r.a[i])>=longest*.8)
+   from.push(best.seat+' 號');return best.a[i]
+  })
+  return {acts,from}
+ }
+ function compose(g,docs){
+  const map=new Map()
+  for(const d of docs){
+   if(!g.members?.some(m=>Number(m.seatNo)===Number(d.seatNo)))continue
+   const seat=String(+d.seatNo)
+   for(const t of d.tasks?.length?d.tasks:[d]){
+    if(!t||t.source==='guided-prompt-v1800')continue
+    const text=body(t);if(!text)continue
+    if(!map.has(seat))map.set(seat,['','',''])
+    const a=map.get(seat)
+    const chunks=text.split(/^[ \t]*第[ \t]*([123一二三])[ \t]*幕[ \t]*$/m)
+    if(chunks.length===7&&!chunks[0].trim()&&[1,3,5].every((k,i)=>no(chunks[k])===i+1)){
+     for(let i=0;i<3;i++)if(!a[i])a[i]=clean(chunks[i*2+2])
+    }else{const i=no(t.scene||d.scene)-1;if(i>=0&&size(text)>size(a[i]))a[i]=text}
+   }
+  }
+  const base=[0,1,2].map(i=>body(at(g.finalizedScenes,i))||body(at(g.scenes,i)))
+  const result=choose(base,[...map])
+  result.from=result.from.map((name,i)=>name==='共享稿'&&!body(at(g.finalizedScenes,i))?'導演稿':name)
+  const label=g.className+'班 第'+g.groupLabel+'組'
+  const text=[label+'｜小組劇本','各幕來源：'+result.from.join('、'),...result.acts.map((t,i)=>{
+   const h=t.match(/^[【「#* ]*第\s*([一二三123])\s*幕/)
+   return '━━━━━━━━━━\n'+(h&&no(h[1])===i+1?t:'〔第 '+(i+1)+' 幕〕\n'+t)
+  })].join('\n\n')
+  return {...result,label,text,has:result.acts.some(Boolean),warnings:result.acts.every(Boolean)?[]:['部分幕次目前沒有文字，空幕不會覆蓋舊稿。']}
+ }
+ return {clean,size,at,body,choose,compose}
+})()
+</script>
 <script type="module">
 const $=id=>document.getElementById(id),cls=$('classFilter'),pick=$('pick40'),run=$('run40'),stop=$('stop40'),csv=$('csv40'),list=$('list40'),status=$('status40')
 const el=(parent,tag,text='',c='')=>{const e=document.createElement(tag);e.textContent=text;e.className=c;parent.append(e);return e}
@@ -316,6 +365,27 @@ async function source(id,g,pick,r){
  '組員草稿':async()=>{const a=await reader.collection('filmGroups/'+id+'/contributions').get()
  return join(a.docs.map(doc=>{const d=doc.data();return join((Array.isArray(d.tasks)&&d.tasks.length?d.tasks:[d]).filter(t=>t&&t.source!=='guided-prompt-v1800').map(t=>{const x=join([t.location,t.characters,t.plot,t.dialogue,t.shots,t.content]);const num=String(t.scene||d.scene||'').match(/[一二三123１２３]/);return x?join([num?'第'+num[0]+'幕':t.scene,x]):''}))||(!d.tasks?.length?str(d.content):'')}))},
  '討論原稿':()=>str(g.sourceText)}
+ if(pick==='自動'){
+ // Use the same scene selection as the student reader. Never write these previews to the group.
+ let docs=[]
+ if([0,1,2].some(i=>!Film69.body(Film69.at(g.finalizedScenes,i))&&!Film69.body(Film69.at(g.scenes,i)))){
+  try{docs=(await reader.collection('filmGroups/'+id+'/contributions').get()).docs.map(x=>x.data())}
+  catch(e){if(!e.code?.endsWith('permission-denied'))throw e;r.skips.push('組員草稿')}
+ }
+ const view=Film69.compose(g,docs)
+ if(view.has){
+  const mixed=view.from.some(n=>n.endsWith(' 號'))
+  const raw=!mixed&&scenes(g.finalizedScenes,g.scenes)||view.acts.map((text,i)=>text?'第'+(i+1)+'幕\n'+text:'').filter(Boolean).join('\n\n')
+  return {raw,k:mixed?'分幕選稿（'+view.from.join('、')+'）':'小組共享稿'}
+ }
+ // Legacy upload/submission fallback only when the group has no identified acts.
+ for(const k of ['上傳稿','送審稿','討論原稿']){
+  try{const raw=await readers[k]();if(raw)return {raw,k}}
+  catch(e){if(!e.code?.endsWith('permission-denied'))throw e;r.skips.push(k)}
+ }
+  if(docs.some(d=>d.content||d.tasks?.length))fail('有舊稿無法辨識幕次，請選組員草稿核對。')
+  return null
+ }
  if(pick==='all48'){
  const texts=[]
  for(const [name,read] of Object.entries(readers)){
@@ -1097,7 +1167,7 @@ function splitRescue61(text){
  const number=c=>({'一':1,'二':2,'三':3,'１':1,'２':2,'３':3})[c]??Number(c)
  if(marks.length!==3||marks.some((m,i)=>number(m[1])!==i+1)||source.slice(0,marks[0]?.index??0).trim())throw Error('備份須依序含有獨立標題「第 1 幕、 第 2 幕、 第 3 幕」。')
  const bodies=marks.map((m,i)=>source.slice(m.index+m[0].length,marks[i+1]?.index??source.length).trim())
- if(bodies.some(t=>!t||t.length>12000))throw Error('三幕均須有文字，且每幕不可超過 12000 字。')
+ if(!bodies.some(Boolean)||bodies.some(t=>t.length>12000))throw Error('請確認劇本有文字，每幕不超過 12000 字。')
  return bodies
 }
 const stable61=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
@@ -1126,7 +1196,12 @@ function read66(raw,match){
  if(groupLine&&(groupLine[1]!==header[1]||+groupLine[2]!==+header[2]))throw Error('共同稿與檔頭班級或組別不一致，未補登。')
  // Some school exports omit the section title. Distinguish member entries from director metadata.
  const start=first.search(/^[ \t]*場景[ \t]+(?:[123]|未標明)[ \t]*\n[ \t]*組員[：:]\s*\d{1,3}\s*號[ \t]*$/m)
- if(start<0)throw Error('找不到附有組員座號的場景。請確認檔案包含組員稿。')
+ const common=['','','']
+ const segment=first.split('【小組共同劇本】')[1]?.split(/^【(?:小組討論原稿|小組上傳的劇本|場景原稿.*?|組員編寫內容)】/m)[0]||''
+ for(const m of segment.matchAll(/^場景 (\d)\n導演：[^\n]*\n演員：[^\n]*\n預估時間：[^\n]*\n劇本：\n([\s\S]*?)(?=^場景 \d\n(?:導演|組員)：|(?![\s\S]))/gm)){
+ if(+m[1]>=1&&+m[1]<=3)common[+m[1]-1]=m[2].trim().replace(/^台詞：\s*$/gm,'').trim()
+ }
+ if(start<0)return {versions:[],common}
  const part=[first.slice(0,start).replace(/【組員編寫內容】\s*$/,''),first.slice(start).replace(/^[ \t]+(場景[ \t]+|組員[：:])/gm,'$1')]
  const map=new Map(),extra=[]
  for(const block of part[1].split(/^場景[ \t]+(?=(?:[123]|未標明)[ \t]*\n組員[：:])/m).slice(1)){
@@ -1136,18 +1211,19 @@ function read66(raw,match){
  if(n==='未標明'){extra.push(block.trim());continue}
  if(!map.has(key))map.set(key,['','',''])
  const a=map.get(key)
+ if(a[n-1]===t.trim())continue;
  if(a[n-1])throw Error(seat+' 號第 '+n+' 幕有多份稿件，請先核對個人草稿。')
  a[n-1]=t.trim()
  }
  const versions=[...map].filter(([k,a])=>a.some(Boolean))
- if(!versions.length)throw Error('沒有標明幕次的組員稿，請改用個人草稿。')
- return {versions,extra,common:part[0].split('【小組共同劇本】')[1]}
+
+ return {versions,extra,common}
 }
 rescueBtn61.onclick=()=>{
  if(busy)return notice66('請等目前操作完成。')
  if(!auth?.currentUser||!/^\d{3}$/.test(cls.value))return notice66('請先登入並選擇授權班級。')
  rescueFile61.hidden=false;rescueFile61.value=''
- notice66('請選擇個人草稿或完整及角色劇本 TXT。若視窗未開啟，請直接按「選擇檔案」。')
+ notice66('請選擇小組劇本、個人草稿或完整及角色劇本 TXT。若視窗未開啟，請直接按「選擇檔案」。')
  rescueFile61.click()
 }
 rescueFile61.onchange=async()=>{
@@ -1162,12 +1238,26 @@ rescueFile61.onchange=async()=>{
  if(!/\.txt$/i.test(file.name)||file.size>180000)throw Error('請選擇 180 KB 以內的 TXT。')
  const raw=await file.text();current()
  const full=file.name.match(/^(\d{3})班\s*第\s*(\d{1,3})\s*組_完整及角色劇本(?: ?\(\d+\))?\.txt$/i)||raw.match(/^\ufeff?(\d{3})班\s*第\s*(\d+)\s*組｜完整及角色劇本/)
- const match=full||file.name.match(/^個人草稿_(\d{3})_(\d{1,3})_(\d{10,16})(?: ?\(\d+\))?\.txt$/i)
+ if((raw.match(/班 第\d+組｜小組劇本/g)||[]).length>1)throw Error('請選擇單一組別的劇本，整班檔不會自動覆寫。')
+ const simple=raw.match(/^\ufeff?(\d{3})班 第(\d+)組｜小組劇本\r?\n(?:\r?\n)?各幕來源：[^\n]*\n/)
+ const fileGroup=file.name.match(/^(\d{3})班\s*第(\d+)組/)
+ if(simple&&fileGroup&&(simple[1]!==fileGroup[1]||simple[2]!==fileGroup[2]))throw Error('檔名與內容的班組不一致，未更新。')
+ const leaderFile=file.name.match(/^(\d{3})_(\d{1,3})_組長修訂(?: ?\(\d+\))?\.txt$/i)
+ const match=simple||full||leaderFile||file.name.match(/^個人草稿_(\d{3})_(\d{1,3})_(\d{10,16})(?: ?\(\d+\))?\.txt$/i)
  if(!match||file.size>180000)throw Error('請選擇原檔名的個人草稿或完整及角色劇本 TXT（限 180 KB）。')
  if(match[1]!==c)throw Error('備份班級為 '+match[1]+'，目前選擇 '+c+'，請先切換正確班級。')
  if(raw.includes('�'))throw Error('檔案文字無法正常解讀，請使用 UTF-8 原檔。')
- const data=full?read66(raw,match):null
- const personal=full?null:splitRescue61(raw)
+ const data=full&&!simple?read66(raw,match):null
+ let personal=null
+ if(simple){
+ const a=raw.slice(simple[0].length).replace(/\r/g,'').split(/^━━━━━━━━━━$/m)
+ if(a.length!==4||a[0].trim())throw Error('檔案的三幕順序不完整，未更新。')
+ personal=a.slice(1).map((v,i)=>{
+ const t=v.trim(),m=t.match(/^[【「#* 〔]*第\s*([一二三123])\s*幕/)
+ if(!m||'一二三123'.indexOf(m[1])%3!==i)throw Error('幕次不符，未更新。')
+ return t.replace(/^〔第 [123] 幕〕(?:\n|$)/,'').trim()
+ })
+ }else if(!data)personal=splitRescue61(raw)
  const {all,check}=await roster50();current();check()
  const r=all.find(x=>x.id===match[1]+'_'+match[2]&&String(x.group)===String(Number(match[2])))
  if(!r)throw Error('找不到符合備份班級及組別的小組，未修改任何資料。')
@@ -1175,31 +1265,18 @@ rescueFile61.onchange=async()=>{
 
  if(busy)throw Error('請等目前操作完成。')
  const prior=[0,1,2].map(i=>String(old[i]?.content??'').trim())
- const candidates=(data?data.versions.filter(([seat])=>r.record.members.some(m=>Number(m.seatNo)===Number(seat))):[['',personal]])
- .filter(([,a])=>a.length===3&&a.every(t=>t.trim()&&t.length<=12000))
- .map(([seat,a])=>{
- const size=t=>t.replace(/\s/g,'').length
- const lengths=a.map(size)
- const same=a.every((t,i)=>prior[i]===t.trim())
- const shorter=a.some((t,i)=>size(prior[i])>0&&lengths[i]<size(prior[i])*0.8)
- return {seat,a,lengths,same,shorter,total:lengths.reduce((n,x)=>n+x,0)}
- })
- if(!candidates.length)throw Error('找不到同一位組員的三幕稿，未更新。')
- // Skip abbreviated copies and keep an existing complete match when possible.
- const best=[0,1,2].map(i=>Math.max(...candidates.map(x=>x.lengths[i])))
- const complete=candidates.filter(x=>x.lengths.every((n,i)=>n>=best[i]*0.8))
- if(!complete.length)throw Error('各幕分散在不同版本，無法安全選出一份完整稿，未更新。')
- complete.sort((a,b)=>Number(b.same)-Number(a.same)||Number(a.shorter)-Number(b.shorter)||b.total-a.total)
- const {seat,a:bodies,lengths,shorter}=complete[0]
- if(shorter)throw Error('檔案有幕次比現有共享稿短超過兩成，已保留原稿，未更新。')
+ const versions=data?.versions.filter(([seat])=>r.record.members.some(m=>Number(m.seatNo)===Number(seat)))||[]
+ const {acts:bodies,from}=data?Film69.choose(data.common,versions,prior):{acts:personal,from:personal.map(t=>t?(simple?'小組稿':'個人稿'):'保留原稿')}
  rescueScenes61(old,bodies,[])
- const selected=bodies.flatMap((t,i)=>t.trim()===prior[i]?[]:[i])
- const version=seat?seat+' 號三幕稿':'個人草稿'
- const title=label(r)+'｜'+version+'｜三幕共 '+lengths.reduce((n,x)=>n+x,0)+' 字（不含空白）'
+ if(!bodies.some(Boolean)||bodies.some(t=>t.length>12000))throw Error('未找到可補登的幕次，或單幕超過 12000 字。')
+ const selected=bodies.flatMap((t,i)=>!t||t.trim()===prior[i]?[]:[i])
+ const title=label(r)+'｜'+bodies.map((t,i)=>t?from[i]+' '+Film69.size(t)+' 字':'保留原幕').join('、')
+ const short=selected.filter(i=>Film69.size(bodies[i])<Film69.size(prior[i])*.8)
+ if(short.length)throw Error('第 '+short.map(i=>i+1).join('、')+' 幕比現有共享稿短超過兩成，未更新。')
  const row=rows.find(x=>x.id===r.id)
  if(selected.length&&row?.dirty)throw Error('本組有未儲存的教師編輯，請先保留修改，未更新。')
  const changed=selected.filter(i=>prior[i])
- const question=title+'\n'+bodies[0].slice(0,42).replace(/\s+/g,' ')+'…\n是否更新第 '+selected.map(i=>i+1).join('、')+' 幕？'+(changed.length?'\n將取代已有共享稿的第 '+changed.map(i=>i+1).join('、')+' 幕，先在此瀏覽器備份。':'')+'\n保留學生個人稿和已發布評分。'
+ const question=title+'\n'+bodies.map((t,i)=>'第 '+(i+1)+' 幕：'+(t?t.slice(0,48).replace(/\s+/g,' ')+'…':'保留原稿')).join('\n')+'\n是否更新第 '+selected.map(i=>i+1).join('、')+' 幕？'+(changed.length?'\n將取代已有共享稿的第 '+changed.map(i=>i+1).join('、')+' 幕，先在此瀏覽器備份。':'')+'\n保留學生個人稿和已發布評分。'
  if(selected.length&&!confirm(question))return notice66('已取消，沒有更動資料。')
  rescueFile61.disabled=true;rescueBtn61.disabled=true;lock(true);stop.disabled=true;cls.disabled=true
  let backup
@@ -1222,9 +1299,13 @@ rescueFile61.onchange=async()=>{
  if(!verified.exists()||stable61(verified.data().finalizedScenes)!==stable61(next))throw Error('尚未確認雲端存檔，請重新檢查共享劇本後再操作。')
 
  }
- const result=title+(selected.length?'。共享劇本已更新。':'。與共享劇本相同，無須更新。')
+ const result=title+(selected.length?'。共享劇本已更新。':'。可辨識的幕次與共享劇本相同，無須更新。')
  notice66(result+'已發布評分維持原值。')
- if(backup)btn(rescueArea61,'下載更新前備份',()=>download(label(r)+'_補登前共享稿.json',backup))
+ if(backup){
+ const before=Film69.compose({...r.record,scenes:[],finalizedScenes:old},[])
+ if(before.has)btn(rescueArea61,'下載更新前共享稿 TXT',()=>download(label(r)+'_更新前共享稿.txt',before.text))
+ btn(rescueArea61,'下載原始備份 JSON',()=>download(label(r)+'_補登前共享稿.json',backup))
+ }
  if(selected.length&&row&&ok(row)){
  const note=el(row.node,'p','共享稿已更新。此處保留更新前的評閱結果。','warn')
  row.node.prepend(note)
@@ -1406,6 +1487,16 @@ async function backup48(mode){
  let body='',name='',issue=''
  try{
  if(mode===2){await readDraft62(r);if(r.draftError62)throw Error(r.draftError62);body=saved(r)?.text||'';name='教師已修正劇本 '+version60(saved(r))}
+ else if(mode===0&&choice==='自動'){
+ let docs=[]
+ if([0,1,2].some(i=>!Film69.body(Film69.at(g.finalizedScenes,i))&&!Film69.body(Film69.at(g.scenes,i)))){
+ try{docs=(await timed(fs.getDocsFromServer(fs.collection(db,'filmGroups',doc.id,'contributions')))).docs.map(x=>x.data())}
+ catch{r.skips.push('組員稿')}
+ }
+ const compiled=Film69.compose(g,docs)
+ if(compiled.has){body=compiled.text;name='小組劇本';issue=compiled.warnings.join('、')}
+ else{const src=await source(doc.id,g,choice,r);body=src?.raw||'';name=src?.k||choice}
+ }
  else{const src=await source(doc.id,g,mode===1?'all48':choice,r);body=src?.raw||'';name=src?.k||choice}
  }catch(e){issue=mode===2?draftError62(e):'讀取失敗'}
  if(!body)issue=issue||(mode===2?'雲端未找到教師版':'未讀到指定來源的稿件')
@@ -1695,7 +1786,7 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
 <script src="shared/print41.js?v=18.59" defer></script>
-<script src="shared/film-teacher41.js?v=18.59" defer></script>
+<script src="shared/film-teacher41.js?v=18.70" defer></script>
 <style>
 #teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
 </style><script>

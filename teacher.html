@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.74</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.75</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -553,8 +553,41 @@ function assignment58(g){
 function assignmentLine58(a){
  return '分工 '+a.points+'/3（'+(a.missing.length?'待補：'+a.missing.join('、'):'導演、拍攝者、演員與角色皆已填寫')+'）'
 }
+// Use adjacent scenes only to disambiguate the sport, never to carry a location across acts.
+function court75(acts,segments){
+ const cues=segments.map(t=>{
+  const evidence=t.normalize('NFKC').replace(/[ \t]/g,'').replace(/(?:回想|提到|假裝|想像|比喻|不用|不要|不需)[^。；\n]*/g,'')
+  const stage=evidence.split('\n').map(l=>{
+   const m=l.match(/^([^:]{1,14}):(.+)/)
+   if(!m||/地點|場地|場景|位置|鏡頭|畫面|動作|轉場|劇情|背景|分鏡/.test(m[1]))return l.replace(/「[^」]*」/g,'')
+   return (l.match(/\([^)]*\)/g)||[]).join(' ')
+  }).join('\n')
+  const volley=/排球/.test(evidence),basket=/籃球/.test(evidence)
+  return {stage,sport:volley&&basket?'混合':volley?'排球場':basket?'籃球場':'',volley:/扣殺|攔網|托球|舉球|排球網|殺球|發球.{0,10}掛網|魚躍撲救/.test(evidence),basket:/投籃|上籃|灌籃|籃框|籃筐|三分球|罰球線|搶籃板/.test(evidence)}
+ })
+ acts.forEach((a,i)=>{
+  if(!a.exists||a.place!=='未明')return
+  const c=cues[i],stage=c.stage
+  if(/(?:^|[（(：:])休息室[。,.，)\n]/m.test(stage)){a.place='不符';a.location='休息室';a.placeNote='休息室（不符）';a.flag=true;return}
+  if(/休息室|更衣室|保健室|活動中心|校車|公車|遊覽車|室內|家裡|餐廳|教室|走廊|操場|公園|中庭|在場外|棒球場|網球場|足球場|羽球場|桌球場|[羽網足棒]球/.test(stage))return
+  if(/(?:地點|位置|場地|場景)[:】]+(?![「【(]*(?:學校|校內)?(?:球場|排球場|籃球場|場邊))[^\n]+/.test(stage))return
+  const court=/排球場|籃球場|球場上|場邊|跑進球場|進入球場|球網|在球場|^球場|地點:球場/m.test(stage)
+  const nearby=[...new Set(cues.slice(Math.max(0,i-1),i+2).map(x=>x.sport).filter(Boolean))]
+  const sport=c.sport||(nearby.length===1?nearby[0]:'')
+  if(!sport||sport==='混合'||(c.volley&&c.basket))return
+  const active=sport==='排球場'?c.volley:c.basket
+  const action=sport==='排球場'?/扣殺|攔網|托球|舉球|排球網|殺球|撲救|擊中球心|揮臂.{0,10}擊球/.test(stage):/投籃|上籃|灌籃|籃框|籃筐|三分球|罰球線|搶籃板/.test(stage)
+  if(!stage.includes(sport)&&!(court&&(active||stage.includes(sport.slice(0,2))))&&!(c.sport&&action&&/裁判|得分|比數|比賽|決賽|比分|哨聲|全場|球賽/.test(stage)))return
+  a.place=a.location=sport
+  a.placeNote=sport+'（'+(court?'球場與球種':'比賽動作')+'推定，已計分，請核對）'
+  a.inferred75=true;a.flag=true
+  a.parts[1]=5;a.points=a.parts.reduce((n,x)=>n+x,0)
+  a.tip=a.tip.replace('請標明校門口、中廊、草地、排球場或籃球場','請確認實際拍攝地點為'+sport)
+ })
+}
 function evaluate(raw,g){
  const segments=sections72(['','','',raw]),acts=segments.map(assessAct),assignment=assignment58(g)
+ court75(acts,segments)
  const filled=acts.filter(a=>a.exists).length
  const roleNames=a=>a.names.filter(n=>n&&n!=='旁白')
  const continuity=acts.slice(1).filter((a,i)=>roleNames(a).some(n=>roleNames(acts[i]).includes(n))).length
@@ -647,6 +680,7 @@ function local49(r){
  if(!a.exists)return '第'+(i+1)+'幕｜還沒讀到這幕的完整內容。請確認幕次標題，再補上地點、動作和角色對白。'+(r.review.assignment?.rows[i]?.missing.length?' 分工待補：'+r.review.assignment.rows[i].missing.join('、')+'。':'')
  if(a.seconds<90)tips.push('離 90 秒約差 '+(90-a.seconds)+' 秒。'+['讓兩個角色各說出想法，演出意見不合的原因。','加一段試著解決問題卻遇到困難的對話。','演出角色如何改變，用行動回應第一幕的衝突。'][i])
  if(a.seconds>100)tips.push('請試演計時，精簡重複的台詞。')
+ if(a.inferred75)tips.push('依劇情推定在'+a.place+'，請在本幕開頭寫明實際地點。')
  if(!a.parts[1])tips.push('請標明實拍地點，選校門口、中廊、草地、排球場或籃球場。')
  if(!a.possible)tips.push('把難以實拍的動作改成表情、對話或簡單道具。')
  if(a.language!=='未發現')tips.push('再檢查台詞，用具體感受代替人身批評。')
@@ -664,7 +698,7 @@ function summary52(r){
  const title='第'+a.number+'幕'
  const assign=v.assignment?.rows[a.number-1],assignmentText=assign?assignmentLine58(assign):''
  if(!a.exists)return title+'｜尚未讀到完整劇本，請確認幕次與內容。｜'+assignmentText
- return [title,'估計 '+a.seconds+' 秒'+(a.seconds<90?'，差 '+(90-a.seconds)+' 秒':a.seconds===90?'，達到目標':'，多 '+(a.seconds-90)+' 秒'), '地點'+(a.parts[1]?'符合':'待確認')+' · '+(a.possible?'動作可行':'動作待改')+' · '+(a.language==='未發現'?'用語合宜':'用語待確認'),assignmentText].join('｜')
+ return [title,'估計 '+a.seconds+' 秒'+(a.seconds<90?'，差 '+(90-a.seconds)+' 秒':a.seconds===90?'，達到目標':'，多 '+(a.seconds-90)+' 秒'), '地點'+(a.inferred75?'推定為'+a.place+'，請核對':a.parts[1]?'符合':'待確認')+' · '+(a.possible?'動作可行':'動作待改')+' · '+(a.language==='未發現'?'用語合宜':'用語待確認'),assignmentText].join('｜')
  })
  return [(v.total==null?'缺幕，暫不計總分':'初評 '+v.total+' / 100 分')+'　'+r.source+(v.adjusted?'（教師已調整初評）':'（本機文字線索初估）'),rubricText55(v),...lines].join('\n')
 }
@@ -1592,7 +1626,7 @@ function draw(r){
  }
  btn(head,'同步本組評分',()=>syncOne57(r),'primary')
  const d=details(p,v.acts.map(x=>!x.exists?'第'+x.number+'幕待補':'第'+x.number+'幕 '+x.seconds+' 秒'+(x.seconds<90?'（不足）':'')).join('　')+'　查看評語')
- const report=el(p,'p','地點判讀　'+v.acts.map(a=>'第'+a.number+'幕 '+(a.exists?a.placeNote:'缺正文')).join('　｜　'))
+ const report=el(p,'p','指定地點 '+v.rubric.location+' / 5　'+v.acts.map(a=>'第'+a.number+'幕 '+(a.exists?a.placeNote:'缺正文')).join('　｜　'))
  report.style.cssText='background:#eff6fb;padding:10px;border-radius:8px'
  const alerts=v.acts.filter(x=>x.exists&&(x.parts[1]===0||!x.possible||x.language!=='未發現')).map(x=>'第'+x.number+'幕 '+[x.parts[1]===0?(x.place==='未明'?'請確認地點':'地點待改'):'',!x.possible?'執行有困難':'',x.language!=='未發現'?x.language:''].filter(Boolean).join('、'))
  if(alerts.length)el(head,'span',alerts.join('；'),'warn')
@@ -1611,7 +1645,7 @@ function draw(r){
  el(cell,'p',key==='location'?'校門口、中廊、草地、排球場、籃球場':criterion);el(cell,'small',v.evidence[key])
  input.onchange=()=>{
  if(!ok(r)||busy||!setRubric55(v,key,input.value)){input.value=String(v.rubric[key]);return}
- if(v.repeated)r.warning72.textContent=deduction72(v);input.value=String(v.rubric[key]);grade55.textContent='初評 '+v.total+' / 100';rubricLine.textContent=rubricText55(v);all71.firstElementChild.textContent='三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整'
+ if(v.repeated)r.warning72.textContent=deduction72(v);input.value=String(v.rubric[key]);if(key==='location')report.textContent=report.textContent.replace(/^指定地點 \d+/, '指定地點 '+v.rubric.location);grade55.textContent='初評 '+v.total+' / 100';rubricLine.textContent=rubricText55(v);all71.firstElementChild.textContent='三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整'
  modified.textContent='已由教師調整初評（此頁暫存），發布後才會更新學生回饋。'
  if(r.scorePreview55?.isConnected)r.scorePreview55.textContent=summary52(r);paintCloud57(r)
  }

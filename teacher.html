@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.70</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.71</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -243,7 +243,7 @@ setTimeout(()=>{const box=document.getElementById('status40');if(!box.dataset.bo
 <section><h3>三場景分工 · 10 分</h3><p>每幕導演 1 分、拍攝者 1 分、演員與劇中角色完整 1 分，三幕合計 9 分；三幕均完整另加 1 分。</p><p>依小組已儲存分工及現有組員名單檢核，未填或名單外座號不計分。無演員的特殊場景可由教師調整。</p></section>
 <section><h3>拍攝條件 · 30 分</h3><p>時間與節奏 10｜每幕約 90 秒</p><p>指定地點 5｜符合校園拍攝範圍</p><p>拍攝可行性 10｜符合實際人力、道具及安全</p><p>用語與態度 5｜適切尊重</p></section>
 </div>
-<p>系統以文字線索產生初估，不能真正判讀故事品質或排演效果。教師可逐項調整，總分自動更新；缺幕暫不計總分。台詞以每秒 3.5 字估算，動作及停頓仍依原本規則，請排演核對。</p>
+<p>系統以文字線索產生初估，不能真正判讀故事品質或排演效果。教師可逐項調整，總分自動更新；缺幕或跨幕正文重複時暫不計總分。台詞以每秒 3.5 字估算，動作及停頓仍依原本規則，請排演核對。</p>
 <p>自動選稿逐幕採用共享稿、導演稿，再用組員稿補空幕。三幕都沒有可辨識內容時，才查上傳、送審及討論原稿。請核對分幕來源。可自行指定來源。個人草稿可能含不同構想，請核對原文。</p></details>
 <p>本機規則初評，僅供參考。請核對詞義、場地與排演時間。匯入建議後仍須教師確認發布。</p>
 
@@ -323,6 +323,7 @@ const error=e=>e.code?.endsWith('permission-denied')?'請確認此班授權':e.c
 const judges=['時間不足','地點不符','演出不可行','不雅用語']
 function gate(r){
  const needed=[...document.querySelectorAll('#needs input')].map(x=>x.checked),miss=[],tips=[],check=[]
+ if(r.review.repeated)check.push(r.review.repeated+'，請核對存檔與選稿來源')
  for(const a of r.review.acts){
  const n='第'+a.number+'幕 '
  if(!a.exists){miss.push(n+'缺稿');continue}
@@ -468,8 +469,22 @@ const RUBRIC55=[
  ['feasible','拍攝可行性',10,'演出、道具及場地安全可行'],
  ['language','用語與態度',5,'用語適切，尊重他人']
 ]
+
+function repeated71(texts){
+ const normalized=texts.map(text=>String(text||'').normalize('NFKC').split(/\r?\n/).map(line=>line.trim())
+ .filter(line=>! /^(?:導演|場景導演|拍攝者|攝影|組長|組員|演員|出場演員|拍攝地點|地點|場地|預估時間|預估秒數|場景|人物|道具|班級|片名|編劇|分工)\s*:[^。！？「」]*$/.test(line))
+ .map(line=>line.replace(/^(?:【?第\s*[123一二三]\s*幕|場景\s*[123一二三])\s*[:】]?\s*/,'')
+ .replace(/^[〔【(\[]?\d{1,3}(?::\d\d)?\s*[-–—~至]\s*\d{1,3}(?::\d\d)?\s*秒?[】)〕\]]?\s*:?/,'')
+ .replace(/^(?:劇本|台詞|對白|劇情與動作|劇情|鏡頭|畫面)\s*:/,''))
+ .join('').replace(/[^\p{L}\p{N}]/gu,''))
+ const pairs=[]
+ for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(normalized[i]&&normalized[i]===normalized[j])pairs.push([i,j])
+ if(!pairs.length)return ''
+ return pairs.length===3?'三幕正文相同':pairs.map(([a,b])=>'第 '+(a+1)+' 幕與第 '+(b+1)+' 幕正文相同').join('、')
+}
+
 function refreshTotal55(v){
- v.total=v.acts.every(a=>a.exists)?RUBRIC55.reduce((n,[key])=>n+v.rubric[key],0):null
+ v.total=!v.repeated&&v.acts.every(a=>a.exists)?RUBRIC55.reduce((n,[key])=>n+v.rubric[key],0):null
  return v.total
 }
 function assignment58(g){
@@ -534,7 +549,7 @@ function evaluate(raw,g){
  feasible:'依三幕可辨識限制詞初估，請確認實拍可行性。',
  language:'依三幕詞庫初估，請核對用語語境。'
  }
- const v={acts,rubric,evidence,assignment,adjusted:false,total:null};refreshTotal55(v);return v
+ const v={acts,rubric,evidence,assignment,repeated:repeated71(segments),adjusted:false,total:null};refreshTotal55(v);return v
 }
 function rubricText55(v){
  return RUBRIC55.map(([key,name,max])=>name+' '+v.rubric[key]+'/'+max).join('、')
@@ -604,7 +619,7 @@ function summary52(r){
  if(!a.exists)return title+'｜尚未讀到完整劇本，請確認幕次與內容。｜'+assignmentText
  return [title,'估計 '+a.seconds+' 秒'+(a.seconds<90?'，差 '+(90-a.seconds)+' 秒':a.seconds===90?'，達到目標':'，多 '+(a.seconds-90)+' 秒'), '地點'+(a.parts[1]?'符合':'待確認')+' · '+(a.possible?'動作可行':'動作待改')+' · '+(a.language==='未發現'?'用語合宜':'用語待確認'),assignmentText].join('｜')
  })
- return [(v.total==null?'缺幕，暫不計總分':'初評 '+v.total+' / 100 分')+'　'+r.source+(v.adjusted?'（教師已調整初評）':'（本機文字線索初估）'),rubricText55(v),...lines].join('\n')
+ return [(v.repeated?'正文重複，待核對':v.total==null?'缺幕，暫不計總分':'初評 '+v.total+' / 100 分')+'　'+r.source+(v.adjusted?'（教師已調整初評）':'（本機文字線索初估）'),rubricText55(v),...lines].join('\n')
 }
 function cloudText57(r){
  const d=r.cloud57,raw=d?.summary||'',first=raw.split('\n')[0],m=first.match(/初評\s*(\d+)\s*\/\s*100/)
@@ -632,6 +647,7 @@ async function readCloud57(r){
 }
 async function publishOne57(r,advice,statusValue='需要修改',preserveAdvice=false){
  if(!ok(r)||!r.review)fail('班級或組別已變更，請重新評分。')
+ if(r.review.repeated)throw Error('幕次重複，已保留原評分。')
  const ref=fs.doc(db,'filmScriptAssessments',r.id),gr=fs.doc(db,'filmGroups',r.id)
  const live=(await timed(fs.getDocFromServer(gr))).data()
  if(!ok(r)||!live||String(live.className)!==r.cls||String(live.groupLabel)!==String(r.group))fail('分組已變更，請重新評分。')
@@ -1520,23 +1536,35 @@ function draw(r){
  if(ok(r)&&r.state!=='等待評分'&&r.state!=='評閱中…')mount(r,head)
  if(r.assignment58){const a=r.assignment58;const line=el(p,'p','三場景分工檢核：'+a.points+' / 10 分｜'+a.rows.map(x=>'第'+x.number+'幕 '+assignmentLine58(x)).join('；'));line.style.cssText='padding:9px;background:#edf7f1;border-radius:8px;font-weight:700;color:#21675a'}
  if(!r.review){el(head,'span',r.state,'warn');if(r.retry)btn(head,'重試本組',async()=>{if(busy||!ok(r))return;lock(true);stop.disabled=true;await review(r);if(ok(r)){lock(false);summary()}});return}
- const v=r.review;const grade55=el(head,'strong',v.total===null?'缺幕，暫不計總分':'初評 '+v.total+' / 100');el(head,'span',r.source+(r.reused?' · 沿用評分':''));r.badge=el(head,'strong');r.notes=el(p,'p');updateGate(r)
- r.cloudLabel57=el(head,'strong');paintCloud57(r);btn(head,'同步本組評分',()=>syncOne57(r),'primary')
+ const v=r.review;const grade55=el(head,'strong',v.repeated?'正文重複，暫不計分':v.total===null?'缺幕，暫不計總分':'初評 '+v.total+' / 100');el(head,'span',r.source+(r.reused?' · 沿用評分':''));r.badge=el(head,'strong');r.notes=el(p,'p');updateGate(r)
+ r.cloudLabel57=el(head,'strong');paintCloud57(r);
+ if(v.repeated){
+  const warn=el(p,'p',v.repeated+'。先核對學生原稿、導演稿和共享稿。即使每幕都達 90 秒，也不會重複計分。已發布的分數保留。','warn')
+  warn.style.cssText='padding:12px;background:#fff1dd;color:#843f00;font-weight:bold'
+  el(details(p,'比對三幕原文'),'pre',r.raw)
+  btn(head,'列印學生原稿',()=>printOriginal59(r))
+  return
+ }
+ btn(head,'同步本組評分',()=>syncOne57(r),'primary')
  const d=details(p,v.acts.map(x=>!x.exists?'第'+x.number+'幕待補':'第'+x.number+'幕 '+x.seconds+' 秒'+(x.seconds<90?'（不足）':'')).join('　')+'　查看評語')
  const alerts=v.acts.filter(x=>x.exists&&(x.parts[1]===0||!x.possible||x.language!=='未發現')).map(x=>'第'+x.number+'幕 '+[x.parts[1]===0?'地點待改':'',!x.possible?'執行有困難':'',x.language!=='未發現'?x.language:''].filter(Boolean).join('、'))
  if(alerts.length)el(head,'span',alerts.join('；'),'warn')
- const rubricBox=details(p,'分項初評（展開可調整）')
+ const all71=details(p,'三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整')
+ el(all71,'p','這 25 分已包含在總分內。請通讀三幕，判斷第二幕是否推進開場的問題、結局能否回應開場，以及轉折是否合理。初評只依文字線索，請依內容調整。')
+ el(all71,'pre',r.raw).style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8'
+ const content71=el(all71,'div','','acts')
+ const rubricBox=details(p,'其他分項初評（展開可調整）')
  const rubricLine=el(p,'p',rubricText55(v));p.insertBefore(rubricLine,rubricBox)
  const modified=el(rubricBox,'p',v.adjusted?'已由教師調整初評，發布後才會更新學生回饋。':'系統依文字線索初估；故事品質請教師確認。調整後須重新發布或下載 CSV。')
  const grid=el(rubricBox,'div','','acts')
  for(const [key,name,max,criterion] of RUBRIC55){
- const cell=el(grid,'div');cell.style.cssText='padding:10px;background:#f4f8fb;border-radius:9px'
+ const cell=el(['story','creativity'].includes(key)?content71:grid,'div');cell.style.cssText='padding:10px;background:#f4f8fb;border-radius:9px'
  const l=el(cell,'label',name+'（滿分 '+max+'） ')
  const input=el(l,'input');input.type='number';input.min='0';input.max=String(max);input.step='1';input.value=String(v.rubric[key]);input.style.width='65px';input.disabled=v.total===null||busy&&r.state==='評閱中…'
  el(cell,'p',criterion);el(cell,'small',v.evidence[key])
  input.onchange=()=>{
  if(!ok(r)||busy||!setRubric55(v,key,input.value)){input.value=String(v.rubric[key]);return}
- input.value=String(v.rubric[key]);grade55.textContent='初評 '+v.total+' / 100';rubricLine.textContent=rubricText55(v)
+ input.value=String(v.rubric[key]);grade55.textContent='初評 '+v.total+' / 100';rubricLine.textContent=rubricText55(v);all71.firstElementChild.textContent='三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整'
  modified.textContent='已由教師調整初評（此頁暫存），發布後才會更新學生回饋。'
  if(r.scorePreview55?.isConnected)r.scorePreview55.textContent=summary52(r);paintCloud57(r)
  }
@@ -1546,16 +1574,16 @@ function draw(r){
  if(!x.exists){el(a,'p',x.tip);continue}
  const n=x.seconds-90
  for(const t of ['時間 '+x.seconds+' 秒（'+(n===0?'剛好':n>0?'多 '+n+' 秒':'差 '+(-n)+' 秒')+'）','台詞約 '+x.chars+' 字，動作 '+x.action+' 秒，停頓轉場 '+x.pause+' 秒。'+x.evidence,'地點 '+x.location+'（'+x.place+'）','執行 '+(x.possible?'未見限制詞':'需確認')+'。'+x.why,'用語 '+x.language+'。'+x.languageNote,'修改建議　'+x.tip])el(a,'p',t)}
- btn(head,'列印學生原稿',()=>printOriginal59(r));el(details(p,'查看評閱原稿'),'pre',r.raw)
+ btn(head,'列印學生原稿',()=>printOriginal59(r));btn(head,'查看評閱原稿',()=>{all71.open=true;all71.scrollIntoView({block:'start'})})
 
 }
 async function review(r){
  r.state='評閱中…';r.retry=false;draw(r)
- try{let d=await invoke(r,'review');if(!ok(r))return;Object.assign(r,d);r.state=d.empty?'待補稿':d.review.total===null?'缺幕':'已評分'}
+ try{let d=await invoke(r,'review');if(!ok(r))return;Object.assign(r,d);r.state=d.empty?'待補稿':d.review.repeated?'重複待核對':d.review.total===null?'缺幕':'已評分'}
  catch(e){r.retry=true;r.state=error(e)}
  if(ok(r)){await readDraft62(r);if(!ok(r))return;draw(r);if(r.review)await readCloud57(r)}
 }
-function summary(){status.textContent='通過 '+rows.filter(r=>r.review&&gate(r).status==='通過').length+' 組，待教師確認 '+rows.filter(r=>r.review&&gate(r).status==='待教師確認').length+' 組。共 '+rows.length+' 組，已評分 '+rows.filter(r=>r.review?.total!=null).length+' 組，缺幕或待補稿 '+rows.filter(r=>r.empty||r.review?.total===null).length+' 組，失敗 '+rows.filter(r=>r.retry).length+' 組，未處理 '+rows.filter(r=>r.state==='等待評分').length+' 組。'}
+function summary(){status.textContent='通過 '+rows.filter(r=>r.review&&gate(r).status==='通過').length+' 組，待教師確認 '+rows.filter(r=>r.review&&gate(r).status==='待教師確認').length+' 組。共 '+rows.length+' 組，已評分 '+rows.filter(r=>r.review?.total!=null).length+' 組，重複待核對 '+rows.filter(r=>r.review?.repeated).length+' 組，缺幕或待補稿 '+rows.filter(r=>r.empty||r.review?.total===null&&!r.review?.repeated).length+' 組，失敗 '+rows.filter(r=>r.retry).length+' 組，未處理 '+rows.filter(r=>r.state==='等待評分').length+' 組。'}
 run.onclick=()=>{if(confirm('針對目前選定班級重新評分，並將完整劇本的本次初評自動同步給學生？現有教師修正版與已發布建議將保留。'))start('',false,true)}
 $('trial').onclick=()=>{const n=$('trialN').value;if(!/^[1-9]\d?$/.test(n)){status.textContent='請輸入組別';return}start(n)}
 async function start(n,loading=false,sync=false){
@@ -1583,13 +1611,13 @@ async function start(n,loading=false,sync=false){
  catch(e){if(ok(r)){r.cloudError57=publishError57(e);paintCloud57(r)}failed++}
  }
  }finally{cls.disabled=false}
- if(gen===token){summary();status.textContent+=' 同步成功 '+done+' 組，失敗 '+failed+' 組，未評分或缺幕略過 '+skipped+' 組。';status.scrollIntoView({block:'center'})}
+ if(gen===token){summary();status.textContent+=' 同步成功 '+done+' 組，失敗 '+failed+' 組，重複、缺幕或未評分略過 '+skipped+' 組。';status.scrollIntoView({block:'center'})}
  }else if(gen===token){if(rows.length){summary();if(!loading&&rows.some(r=>r.review))status.textContent+=' 試評／已停止：未自動發布，可按同步本組評分。';status.scrollIntoView({block:'center'})}else status.textContent='找不到指定組別，請確認班級及組號。'}
  }catch(e){if(gen===token)status.textContent=error(e)}finally{if(gen===token)lock(false)}
 }
 csv.onclick=()=>{
  const table=[['班級','組別','來源','狀態','判定','必要修改','教師複核','改善建議','初評總分(100)',...RUBRIC55.map(([,name,max])=>name+'('+max+')'),'分數來源','雲端分工檢核分(10)','幕','分工待補','預估秒數','距90秒差值','時間依據','地點','地點符合','可執行','原因','不雅用語檢查','用語建議','修改建議']]
- for(const r of rows)for(const x of r.review?.acts||r.assignment58?.rows.map(a=>({number:a.number}))||[{}])table.push([r.cls,r.group,r.source,r.state,...(r.review?[gate(r).status,...['miss','check','tips'].map(k=>gate(r)[k].join('、'))]:['','','','']),r.review?.total,...RUBRIC55.map(([key])=>r.review?.rubric[key]??(key==='assignment'?r.assignment58?.points:undefined)),r.review?(r.review.adjusted?'教師調整初評':'本機線索初估'):'',r.assignment58?.points,x.number,r.assignment58?.rows[x.number-1]?.missing.join('、'),x.seconds,x.exists?x.seconds-90:'',x.evidence,x.location,x.exists?(x.parts[1]?'符合':'待確認'):'',x.exists?(x.possible?'未見限制詞':'需確認'):'',x.why,x.language,x.languageNote,x.tip])
+ for(const r of rows)for(const x of r.review?.acts||r.assignment58?.rows.map(a=>({number:a.number}))||[{}])table.push([r.cls,r.group,r.source,r.state,...(r.review?[gate(r).status,...['miss','check','tips'].map(k=>gate(r)[k].join('、'))]:['','','','']),r.review?.total,...RUBRIC55.map(([key])=>r.review?.repeated?'':r.review?.rubric[key]??(key==='assignment'?r.assignment58?.points:undefined)),r.review?(r.review.adjusted?'教師調整初評':'本機線索初估'):'',r.assignment58?.points,x.number,r.assignment58?.rows[x.number-1]?.missing.join('、'),x.seconds,x.exists?x.seconds-90:'',x.evidence,x.location,x.exists?(x.parts[1]?'符合':'待確認'):'',x.exists?(x.possible?'未見限制詞':'需確認'):'',x.why,x.language,x.languageNote,x.tip])
  download(cls.value+'_微電影評閱.csv',table.map(row=>row.map(v=>'"'+String(v??'').replace(/^\s*[=+@-]/,m=>typeof v==='string'?"'"+m:m).replaceAll('"','""')+'"').join(',')).join('\r\n'))
 }
 async function init(){
@@ -1786,7 +1814,7 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
 <script src="shared/print41.js?v=18.59" defer></script>
-<script src="shared/film-teacher41.js?v=18.70" defer></script>
+<script src="shared/film-teacher41.js?v=18.71" defer></script>
 <style>
 #teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
 </style><script>

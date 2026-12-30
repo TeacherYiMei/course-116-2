@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.78</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.79</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -1723,7 +1723,7 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 </section>
 <section id="workScores" class="card" data-work-hidden>
 <h2>成績下載中心</h2>
-<p>使用上方「授權班級」選擇班級；也可下載全部授權班級。各單元星星換算、微電影已發布初評與正式教師評分分開。個人劇本分數若尚未正式評定，會標示暫用小組分數；不把未評分當成零分。</p>
+<p>使用上方「授權班級」選擇班級；也可下載全部授權班級。微電影「總初評（簡明）」只匯出小組總初評與各學生的同組初評。需要正式評分或分項資料時，再選「詳細評分與正式成績」。</p>
 <div class="toolbar"><label for="scoreUnit77">選擇單元</label><select id="scoreUnit77"></select><button type="button" class="export" id="scoreExport77">下載選定單元 Excel</button><button type="button" class="primary" id="scoreAll77">下載所有單元 Excel（分工作表）</button></div>
 <p id="scoreStatus77" class="status" role="status" aria-live="polite">請選擇單元或下載全部成績。微電影可直接讀取已發布分數，不需重新評分。</p>
 </section>
@@ -1903,7 +1903,7 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 <script src="shared/firebase-config.js?v=16.36"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="shared/password-reset-config.js?v=16.32"></script>
-<script src="shared/teacher-dashboard.js?v=18.78"></script>
+<script src="shared/teacher-dashboard.js?v=18.79"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
 <script src="shared/print41.js?v=18.59" defer></script>

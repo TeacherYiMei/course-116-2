@@ -1120,7 +1120,7 @@
       const results=await Promise.all(batch.map(async doc=>{
         const g=doc.data();
         const skipped={data:null,error:''};
-        const [assessment,feedback,grade=skipped,ai=skipped,submission=skipped]=await Promise.all((mode==='film'?['filmScriptAssessments','filmScriptFeedback']:['filmScriptAssessments','filmScriptFeedback','filmScriptGrades','filmScriptAIReviews','filmScriptSubmissions']).map(c=>readOne77(scope,c,doc.id)));
+        const [assessment,feedback,grade=skipped,ai=skipped,submission=skipped]=await Promise.all((['film','summary'].includes(mode)?['filmScriptAssessments','filmScriptFeedback']:['filmScriptAssessments','filmScriptFeedback','filmScriptGrades','filmScriptAIReviews','filmScriptSubmissions']).map(c=>readOne77(scope,c,doc.id)));
         return {g,assessment,feedback,grade,ai,submission};
       }));
       scope.check();
@@ -1144,8 +1144,10 @@
     individualRows.sort((a,b)=>String(a['班級']).localeCompare(String(b['班級']),'zh',{numeric:true})||Number(a['座號'])-Number(b['座號'])||Number(a['組別'])-Number(b['組別']));
     const groupSimple=groupRows.map(r=>({'班級':r['班級'],'組別':r['組別'],'小組劇本總初評(100)':r['小組劇本總初評(100)'],'初評狀態':r['初評狀態']}));
     const individualSimple=individualRows.map(r=>({'班級':r['班級'],'座號':r['座號'],'姓名':r['姓名'],'組別':r['組別'],'小組劇本總初評(100)':r['小組劇本總初評(100)'],'初評狀態':r['初評狀態']}));
-    addScoreSheet77(wb,'小組劇本總初評',groupSimple,errors.length?'小組資料無法完整讀取':'尚無小組');
-    addScoreSheet77(wb,'學生劇本初評',individualSimple,errors.length?'小組資料無法完整讀取':'尚無組員');
+    if(mode!=='summary'){
+      addScoreSheet77(wb,'小組劇本總初評',groupSimple,errors.length?'小組資料無法完整讀取':'尚無小組');
+      addScoreSheet77(wb,'學生劇本初評',individualSimple,errors.length?'小組資料無法完整讀取':'尚無組員');
+    }
     if(mode==='filmDetail'){
       addScoreSheet77(wb,'劇本小組評分明細',groupRows,errors.length?'小組資料無法完整讀取':'尚無小組');
       addScoreSheet77(wb,'劇本正式個人成績',individualRows,errors.length?'小組資料無法完整讀取':'尚無組員');
@@ -1174,49 +1176,56 @@
       scope.check();
       const wb=XLSX.utils.book_new(),notes=[];
       const unitKeys=kind==='all'?SCORE_UNITS77.map(([k])=>k):SCORE_UNITS77.some(([k])=>k===kind)?[kind]:[];
-      const wantFilm=kind==='all'||kind==='film'||kind==='filmDetail',wantTravel=kind==='all'||kind==='travel';
-      let rows=rosterRows77(scope),overviewRows=null;
-      if(unitKeys.length){
+      const summaryMode=kind==='all'||unitKeys.length>0;
+      const wantFilm=kind==='all'||kind==='film'||kind==='filmDetail';
+      let rows=rosterRows77(scope),overviewRows=null,activeColumns=[],zeroColumns=[],warnings=[];
+      const ident=r=>String(r['班級'])+'/'+Number(r['座號']);
+      if(summaryMode){
         scoreStatus77.textContent='正在更新各單元學習紀錄…';
         await loadRows(true);scope.check();
         rows=rosterRows77(scope);
-        if($("#dbStatus").textContent.startsWith('讀取失敗'))notes.push({'項目':'學習進度','結果':'讀取失敗','說明':'請重新整理或檢查授權，不以零分代替讀取失敗。'});
-        else if(!rows.length)notes.push({'項目':'學習進度','結果':'沒有學生資料','說明':'請確認授權班級。'});
-        else{
-          if(kind==='all'){
-            const data=rows.map(r=>({'班級':String(r.className),'座號':String(r.seatNo||'').padStart(2,'0'),'姓名':r.name||'',...Object.fromEntries(SCORE_UNITS77.flatMap(([k,label])=>{const u=getStudentUnitData(r,k);return [[label+' 星星',u.stars],[label+' 百分制',u.score]]}))}));
-            overviewRows=data;
-          }
-          for(const [k,label] of SCORE_UNITS77.filter(([k])=>unitKeys.includes(k)))addScoreSheet77(wb,label.replace('｜','_'),rows.map(r=>unitRecord77(r,k)));
-          notes.push({'項目':'各單元學習進度','結果':rows.length+' 位學生','說明':'百分制為星星換算，非正式教師評分。'+(legacyKnowledgeError?'知識闖關舊站讀取異常，請核對。':'')});
+        if($("#dbStatus").textContent.startsWith('讀取失敗'))throw Error('學習成績讀取失敗，未將讀取失敗視為零分。請重新整理後再下載。');
+        if(!rows.length)throw Error('目前沒有可匯出的學生資料。');
+        overviewRows=rows.map(r=>({'班級':String(r.className),'座號':String(r.seatNo||'').padStart(2,'0'),'姓名':r.name||''}));
+        for(const [k,label] of SCORE_UNITS77.filter(([k])=>unitKeys.includes(k))){
+          const title=label.replace(/^上學期｜|^下學期｜/,'')+'總分(100)';
+          const scores=rows.map(r=>getStudentUnitData(r,k).score);
+          if(scores.some(v=>typeof v==='number'&&Number.isFinite(v)&&v>0)){
+            activeColumns.push(title);
+            overviewRows.forEach((r,i)=>r[title]=numeric77(scores[i]));
+          }else zeroColumns.push(title);
         }
+        if(unitKeys.includes('knowledge')&&legacyKnowledgeError)warnings.push('知識闖關舊站讀取異常，請核對該單元。');
       }
       let filmRows=[];
-      if(wantFilm)filmRows=await filmSheets77(wb,scope,rows,notes,kind);
+      if(wantFilm)filmRows=await filmSheets77(wb,scope,rows,notes,kind==='all'?'summary':kind);
       if(overviewRows){
-        const matched=new Map();
-        for(const f of filmRows){
-          const key=f['班級']+'/'+Number(f['座號']), list=matched.get(key)||[];
-          list.push(f);matched.set(key,list);
+        if(kind==='all'){
+          const matched=new Map(),count=new Map();
+          for(const f of filmRows){const key=ident(f),list=matched.get(key)||[];list.push(f);matched.set(key,list)}
+          for(const r of overviewRows)count.set(ident(r),(count.get(ident(r))||0)+1);
+          const values=overviewRows.map(r=>{
+            const list=matched.get(ident(r))||[];
+            return list.length===1&&count.get(ident(r))===1?list[0]['小組劇本總初評(100)']:'';
+          });
+          const title='微電影劇本總初評(100)';
+          if(values.some(v=>typeof v==='number'&&Number.isFinite(v)&&v>0)){
+            activeColumns.push(title);
+            overviewRows.forEach((r,i)=>r[title]=numeric77(values[i]));
+          }else zeroColumns.push(title);
+          if(overviewRows.some(r=>(matched.get(ident(r))||[]).length>1||count.get(ident(r))>1))warnings.push('部分班級座號重複，未自動配對劇本分數。');
+          if(notes.some(n=>/讀取失敗|未能讀取/.test(String(n['說明']))))warnings.push('部分劇本資料未能讀取，請核對。');
         }
-        const count=new Map();
-        for(const r of overviewRows){const key=r['班級']+'/'+Number(r['座號']);count.set(key,(count.get(key)||0)+1)}
-        for(const r of overviewRows){
-          const key=r['班級']+'/'+Number(r['座號']), list=matched.get(key)||[];
-          const item=list.length===1&&count.get(key)===1?list[0]:null;
-          r['微電影小組劇本總初評(100)']=item?.['小組劇本總初評(100)']??'';
-          r['微電影劇本個人總分(100)']=item?.['個人劇本總分(100)']??'';
-          r['微電影劇本個人總分來源']=item?.['個人劇本總分來源']??(list.length>1||count.get(key)>1?'班級座號重複，請核對名單':'未找到可讀小組資料');
-        }
+        scope.check();
+        if(!activeColumns.length)throw Error('所選範圍沒有非零單元總分，未產生空白成績表。'+warnings.join(' '));
         addScoreSheet77(wb,'各單元成績總表',overviewRows);
-        if(Array.isArray(wb.SheetNames)){wb.SheetNames=wb.SheetNames.filter(n=>n!=='各單元成績總表');wb.SheetNames.unshift('各單元成績總表');}
       }
-      if(wantTravel)await travelSheet77(wb,scope,notes);
+      if(kind==='travel')await travelSheet77(wb,scope,notes);
       scope.check();
-      if(kind!=='film'||notes.some(n=>String(n['說明']).includes('部分班級讀取失敗'))||!wb.SheetNames?.length)addScoreSheet77(wb,'匯出說明',notes);
+      if(!summaryMode&&(kind!=='film'||notes.some(n=>String(n['說明']).includes('部分班級讀取失敗'))||!wb.SheetNames?.length))addScoreSheet77(wb,'匯出說明',notes);
       const filename='116_成績_'+(selected?selected+'班':'全部授權班級')+'_'+(kind==='all'?'各單元總表':kind==='film'?'小組劇本總初評':kind==='filmDetail'?'微電影詳細評分':kind==='travel'?'舊旅拍':UNIT_CONFIG[kind]?.name||kind)+'.xlsx';
       XLSX.writeFile(wb,filename.replace(/[/\\:*?"<>|]/g,'_'));
-      scoreStatus77.textContent='已下載 '+filename+'。未有總初評者保留空白，請查看初評狀態。';
+      scoreStatus77.textContent=summaryMode?'已下載 '+filename+'：'+activeColumns.length+' 個非零單元，已略過 '+zeroColumns.length+' 個全零或無分數單元。'+warnings.join(' '):'已下載 '+filename+'。未有總初評者保留空白，請查看初評狀態。';
     }catch(e){scoreStatus77.textContent='無法下載：'+(e.message||error77(e));}
     finally{exporting77=false;buttons.forEach(b=>b.disabled=false)}
   }

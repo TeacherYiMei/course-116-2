@@ -862,25 +862,25 @@
     return {uid,...snap.data()};
   }
 
-  async function queryClass(className){
+  async function queryClass(className,fresh=false){
     const {collection,query,where,getDocs}=mods.fs;
     const q=query(collection(db,"students"),where("className","==",String(className)));
-    const snap=await getDocs(q);
+    const snap=await (fresh===true?mods.fs.getDocsFromServer(q):getDocs(q));
     return snap.docs.map(d=>({id:d.id,...d.data()}));
   }
 
   // 只讀取舊站的 midtermStudents。只以完全相同 UID 自動比對；不跨 UID 合併。
-  async function readLegacyKnowledge(){
+  async function readLegacyKnowledge(fresh=false){
     try{
       const f=mods.fs, col=f.collection(db,"midtermStudents");
       let docs=[];
       if(isAdmin()){
-        const snap=await f.getDocs(col);docs=snap.docs;
+        const snap=await (fresh===true?f.getDocsFromServer(col):f.getDocs(col));docs=snap.docs;
       }else{
         const cls=allowedClasses();
         for(const c of cls){
           const q=f.query(col,f.where("className","==",String(c)));
-          const snap=await f.getDocs(q);docs.push(...snap.docs);
+          const snap=await (fresh===true?f.getDocsFromServer(q):f.getDocs(q));docs.push(...snap.docs);
         }
       }
       legacyKnowledgeDocs=docs.map(d=>({id:d.id,...d.data()}));
@@ -964,11 +964,12 @@
     refresh.insertAdjacentElement('afterend',btn);btn.addEventListener('click',openIntegrityAudit);
   }
 
-  async function loadRows(){
+  async function loadRows(fresh=false){
     $("#dbStatus").textContent="讀取資料中…";
     try{
       if(isAdmin()){
-        const snap=await mods.fs.getDocs(mods.fs.collection(db,"students"));
+        const col=mods.fs.collection(db,"students");
+        const snap=await (fresh===true?mods.fs.getDocsFromServer(col):mods.fs.getDocs(col));
         currentRows=snap.docs.map(d=>({id:d.id,...d.data()}));
       }else{
         const classes=allowedClasses();
@@ -979,13 +980,13 @@
           render();
           return;
         }
-        const result=await Promise.all(classes.map(queryClass));
+        const result=await Promise.all(classes.map(c=>queryClass(c,fresh)));
         const seen=new Map();
         result.flat().forEach(r=>seen.set(r.id,r));
         currentRows=[...seen.values()];
       }
       currentRows=mergeDuplicateStudents(currentRows);
-      const legacyStatus=await readLegacyKnowledge();
+      const legacyStatus=await readLegacyKnowledge(fresh);
       buildClassFilter();
       render();
       $("#dbStatus").textContent=`最後更新：${new Date().toLocaleTimeString("zh-TW")}`;
@@ -1036,6 +1037,151 @@
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,`${cls}班_${currentTerm}_${currentUnit}`.slice(0,31));
     XLSX.writeFile(wb,`學習進度_${cls}班_${currentTerm}_${currentUnit}.xlsx`);
+  }
+
+  // v18.77: one read-only export center. All workbooks keep sources separate.
+  const SCORE_UNITS77=[
+    ['unit1','上學期｜數位時代'],['python','上學期｜Python'],['unit3','上學期｜系統平臺'],
+    ['aiot','上學期｜5016B 專題'],['extension','上學期｜跨章延伸'],['knowledge','上學期｜知識闖關'],
+    ['filmPrep','上學期｜微電影企畫與 AI 提示詞'],['media','下學期｜多媒體'],
+    ['network','下學期｜網路世界'],['data','下學期｜資料偵探'],['sheet','下學期｜試算表'],
+    ['cipher','下學期｜密碼特務'],['arduino2','下學期｜5016B 2.0']
+  ];
+  const scoreSelect77=$("#scoreUnit77"),scoreStatus77=$("#scoreStatus77");
+  if(scoreSelect77){
+    for(const [key,name] of SCORE_UNITS77)scoreSelect77.add(new Option(name,key));
+    scoreSelect77.add(new Option('微電影劇本｜小組與個人評分','film'));
+    scoreSelect77.add(new Option('舊版旅拍｜技術檢測','travel'));
+  }
+  const numeric77=v=>typeof v==='number'&&Number.isFinite(v)?v:'';
+  const term77=k=>SECOND_UNITS.includes(k)?'116-2 下學期':'116-1 上學期';
+  const error77=e=>e?.code?.includes('permission-denied')?'無讀取權限':e?.code?.includes('unavailable')?'連線失敗':'讀取失敗';
+  const scoreBadge77=(data,error)=>error||(!data?'尚無紀錄':'已讀取');
+  function parseAssessment77(newDoc,oldDoc){
+    const newText=String(newDoc?.summary||'').trim();
+    const legacy=String(oldDoc?.feedback||'').match(/【劇本初評】([\s\S]*?)【初評結束】/)?.[1]?.trim()||'';
+    const text=newText||legacy;
+    const first=text.split('\n')[0];
+    const m=first.match(/初評\s*(\d+)\s*\/\s*100/);
+    const value=m&&Number(m[1])<=100?Number(m[1]):'';
+    const count=first.match(/已評\s*([123])\s*\/\s*3\s*幕/);
+    const missing=[...new Set(Array.from(text.matchAll(/第\s*([123])\s*幕\s*[｜|]\s*(?:尚未讀到|尚無|缺稿|待補)/g),m=>m[1]))];
+    const source=newText?'新版已發布初評':legacy?'舊版已發布初評':'尚無初評';
+    const names=['劇情結構與連貫','人物與角色塑造','台詞與對話','創意與戲劇張力','場景與畫面表現','三場景分工完成度','時間與節奏','指定地點','拍攝可行性','用語與態度'];
+    const parts={};for(const name of names){const x=text.match(new RegExp(name+'\\s*(\\d+)\\s*\\/\\s*\\d+'));parts['初評_'+name]=x?Number(x[1]):''}
+    return {value,source,text,parts,completion:count?count[1]+'/3 幕，待補稿':missing.length?(3-missing.length)+'/3 幕，待補稿':text&&value!==''?'已評分':'待確認',time:newText?newDoc?.updatedAt:oldDoc?.updatedAt};
+  }
+  function rosterRows77(scope){
+    return currentRows.filter(r=>scope.can(r.className)).sort((a,b)=>String(a.className).localeCompare(String(b.className),'zh',{numeric:true})||seatSort(a,b));
+  }
+  function unitRecord77(r,k){
+    const u=getStudentUnitData(r,k);
+    return {'學期':term77(k),'班級':String(r.className||''),'座號':String(r.seatNo||'').padStart(2,'0'),'姓名':r.name||'','單元':UNIT_CONFIG[k].name,'星星':u.stars,'滿星數':u.maxStars,'星星換算百分制':u.score,'完成狀態':u.completed?'已完成':u.stars?'進行中':'尚未開始／無星星紀錄','目前進度':u.currentLevel,'最近更新':fmtTime(r.updatedAt),...Object.fromEntries(getSubunitData(r,k).map(x=>[x.label+(x.max===0?'狀態':'星數'),x.max===0?(x.complete?'完成':x.observed?'進行中':'待核對'):x.observed?x.stars:'待核對']))};
+  }
+  function addScoreSheet77(wb,name,rows,emptyNote='目前沒有可讀取的紀錄'){
+    const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{'狀態':emptyNote}]);
+    const keys=Object.keys(rows[0]||{'狀態':''});
+    ws['!cols']=keys.map(k=>({wch:/回饋|建議|說明|讀取狀態|目前進度/.test(k)?42:/姓名|班級|座號|組別/.test(k)?12:Math.min(30,Math.max(12,k.length*2+3))}));
+    if(ws['!ref'])ws['!autofilter']={ref:ws['!ref']};
+    XLSX.utils.book_append_sheet(wb,ws,name.slice(0,31));
+  }
+  async function readScope77(scope,collectionName){
+    const f=mods.fs,col=f.collection(db,collectionName);
+    const qs=scope.selected?[f.query(col,f.where('className','==',scope.selected))]:scope.admin?[col]:scope.classes.map(c=>f.query(col,f.where('className','==',c)));
+    const results=await Promise.allSettled(qs.map(q=>f.getDocsFromServer(q)));
+    scope.check();
+    return {docs:results.flatMap(r=>r.status==='fulfilled'?r.value.docs:[]).filter(d=>scope.can(d.data().className)),errors:results.filter(r=>r.status==='rejected').map(r=>error77(r.reason))};
+  }
+  async function readOne77(scope,collectionName,id){
+    try{const snap=await mods.fs.getDocFromServer(mods.fs.doc(db,collectionName,id));scope.check();return {data:snap.exists()?snap.data():null,error:''}}
+    catch(e){scope.check();return {data:null,error:error77(e)}}
+  }
+  async function filmSheets77(wb,scope,rows,notes){
+    const {docs,errors}=await readScope77(scope,'filmGroups');
+    const groups=docs.filter(d=>d.data().members?.length).sort((a,b)=>String(a.data().className).localeCompare(String(b.data().className),'zh',{numeric:true})||Number(a.data().groupLabel)-Number(b.data().groupLabel));
+    const bySeat=new Map();
+    for(const r of rows){const key=String(r.className)+'/'+Number(r.seatNo),names=bySeat.get(key)||new Set();if(r.name)names.add(r.name);bySeat.set(key,names)}
+    const groupRows=[],individualRows=[];let readIssues=0,scored=0;
+    for(let i=0;i<groups.length;i+=5){
+      const batch=groups.slice(i,i+5);
+      const results=await Promise.all(batch.map(async doc=>{
+        const g=doc.data();
+        const [assessment,feedback,grade,ai,submission]=await Promise.all(['filmScriptAssessments','filmScriptFeedback','filmScriptGrades','filmScriptAIReviews','filmScriptSubmissions'].map(c=>readOne77(scope,c,doc.id)));
+        return {g,assessment,feedback,grade,ai,submission};
+      }));
+      scope.check();
+      for(const {g,assessment,feedback,grade,ai,submission} of results){
+        const p=parseAssessment77(assessment.data,feedback.data),t=grade.data||{},a=ai.data||{};
+        const diagnostics=[['新版初評',assessment],['舊版回饋',feedback],['正式教師評分',grade],['正式AI評審',ai],['送審',submission]].filter(([,x])=>x.error).map(([k,x])=>k+'：'+x.error);
+        if(diagnostics.length)readIssues++;
+        if(p.value!==''||numeric77(t.score)!==''||numeric77(a.total)!=='')scored++;
+        const base={'班級':String(g.className),'組別':String(g.groupLabel),'已發布劇本初評(100)':p.value,'初評來源':p.source,'幕次狀況':p.completion,'初評發布時間':fmtTime(p.time),...p.parts,'正式AI評審(100)':numeric77(a.total),'AI評審讀取狀態':scoreBadge77(ai.data,ai.error),'教師正式小組分數(100)':numeric77(t.score),'教師正式評分狀態':t.status||scoreBadge77(grade.data,grade.error),'教師正式評分時間':fmtTime(t.gradedAt),'送審狀態':submission.error||(!submission.data?'未送審':'已送審'),'讀取異常（不影響其他來源）':diagnostics.join('；'),'教師正式評分說明':t.feedback||''};
+        groupRows.push(base);
+        for(const m of g.members||[]){
+          const seat=String(m.seatNo||'').padStart(2,'0'),names=bySeat.get(String(g.className)+'/'+Number(seat));
+          const name=names?.size===1?[...names][0]:names?.size>1?'姓名待核對':m.name||'';
+          const level=t.individualGrades?.[seat]||'',personal=({A:20,B:16,C:12,D:8,E:4}[level]??''),weighted=numeric77(t.score)===''?'':Math.round(t.score*.8);
+          individualRows.push({'班級':base['班級'],'組別':base['組別'],'座號':seat,'姓名':name,'身分':Number(m.seatNo)===Number(g.leaderSeatNo)||(!g.leaderSeatNo&&m.isLeader)?'組長':'組員','已發布劇本初評(100)':p.value,'初評來源':p.source,'幕次狀況':p.completion,'正式AI評審(100)':numeric77(a.total),'教師正式小組分數(100)':numeric77(t.score),'小組加權80分':weighted,'個人等第':level,'個人20分':personal,'正式個人總分(100)':weighted===''||personal===''?'':weighted+personal,'讀取異常':diagnostics.join('；')});
+        }
+      }
+      scoreStatus77.textContent='正在讀取微電影 '+Math.min(i+batch.length,groups.length)+' / '+groups.length+' 組…';
+    }
+    addScoreSheet77(wb,'劇本小組評分',groupRows,errors.length?'小組資料無法完整讀取':'尚無小組');
+    addScoreSheet77(wb,'劇本個人成績',individualRows,errors.length?'小組資料無法完整讀取':'尚無組員');
+    notes.push({'項目':'微電影劇本','結果':groups.length+' 組，'+scored+' 組有可讀分數','說明':(errors.length?'部分班級讀取失敗；':'')+(readIssues?readIssues+' 組有至少一項來源未能讀取；':'')+'初評、正式 AI 與正式教師成績分開，未評分及讀取失敗不補零。'});
+  }
+  async function travelSheet77(wb,scope,notes){
+    const {docs,errors}=await readScope77(scope,'travelAutoChecks');
+    const rows=docs.map(d=>d.data()).sort((a,b)=>String(a.className).localeCompare(String(b.className))||Number(a.seatNo)-Number(b.seatNo)).map(r=>({'班級':String(r.className),'座號':String(r.seatNo||'').padStart(2,'0'),'姓名':r.name||'','技術檢測分數':numeric77(r.score),'85分技術達標':r.passed===true?'達標':r.passed===false?'未達標':'未確認','影片秒數':numeric77(r.duration),'解析度':r.width&&r.height?r.width+'×'+r.height:'','評分版本':r.gradingVersion||'舊版','檢測時間':fmtTime(r.checkedAt),'來源':'學生端技術檢測（未經伺服器核驗）'}));
+    addScoreSheet77(wb,'舊旅拍技術檢測',rows,errors.length?'資料讀取失敗':'尚無技術檢測紀錄');
+    notes.push({'項目':'舊版旅拍','結果':rows.length+' 筆','說明':errors.length?'有班級讀取失敗，僅匯出可讀資料。':'歷史技術檢測非正式作品評分。'});
+  }
+  let exporting77=false;
+  async function exportCenter77(kind){
+    if(exporting77||!scoreStatus77)return;
+    if(!window.XLSX){scoreStatus77.textContent='Excel 元件未載入，請重新整理後再試。';return}
+    const owner=auth?.currentUser?.uid,selected=$("#classFilter").value;
+    if(!owner||!teacherProfile){scoreStatus77.textContent='請先登入教師帳號。';return}
+    exporting77=true;const buttons=[$("#scoreExport77"),$("#scoreAll77")];buttons.forEach(b=>b.disabled=true);
+    try{
+      const p=await mods.fs.getDocFromServer(mods.fs.doc(db,'teachers',owner));
+      const profile=p.data(),admin=profile?.role==='admin',classes=Array.isArray(profile?.classes)?profile.classes.map(String):[];
+      if(!p.exists()||(!admin&&profile?.role!=='teacher')||(selected&&!admin&&!classes.includes(selected)))throw Error('沒有此班級的教師權限');
+      const scope={selected,admin,classes,can:c=>(!selected||String(c)===selected)&&(admin||classes.includes(String(c))),check:()=>{if(auth?.currentUser?.uid!==owner||$("#classFilter").value!==selected)throw Error('登入或班級已變更，請重新下載。')}};
+      scope.check();
+      const wb=XLSX.utils.book_new(),notes=[];
+      const unitKeys=kind==='all'?SCORE_UNITS77.map(([k])=>k):SCORE_UNITS77.some(([k])=>k===kind)?[kind]:[];
+      const wantFilm=kind==='all'||kind==='film',wantTravel=kind==='all'||kind==='travel';
+      let rows=rosterRows77(scope);
+      if(unitKeys.length){
+        scoreStatus77.textContent='正在更新各單元學習紀錄…';
+        await loadRows(true);scope.check();
+        rows=rosterRows77(scope);
+        if($("#dbStatus").textContent.startsWith('讀取失敗'))notes.push({'項目':'學習進度','結果':'讀取失敗','說明':'請重新整理或檢查授權，不以零分代替讀取失敗。'});
+        else if(!rows.length)notes.push({'項目':'學習進度','結果':'沒有學生資料','說明':'請確認授權班級。'});
+        else{
+          if(kind==='all'){
+            const data=rows.map(r=>({'班級':String(r.className),'座號':String(r.seatNo||'').padStart(2,'0'),'姓名':r.name||'',...Object.fromEntries(SCORE_UNITS77.flatMap(([k,label])=>{const u=getStudentUnitData(r,k);return [[label+' 星星',u.stars],[label+' 百分制',u.score]]}))}));
+            addScoreSheet77(wb,'各單元成績總表',data);
+          }
+          for(const [k,label] of SCORE_UNITS77.filter(([k])=>unitKeys.includes(k)))addScoreSheet77(wb,label.replace('｜','_'),rows.map(r=>unitRecord77(r,k)));
+          notes.push({'項目':'各單元學習進度','結果':rows.length+' 位學生','說明':'百分制為星星換算，非正式教師評分。'+(legacyKnowledgeError?'知識闖關舊站讀取異常，請核對。':'')});
+        }
+      }
+      if(wantFilm)await filmSheets77(wb,scope,rows,notes);
+      if(wantTravel)await travelSheet77(wb,scope,notes);
+      scope.check();
+      addScoreSheet77(wb,'匯出說明',notes);
+      const filename='116_成績_'+(selected?selected+'班':'全部授權班級')+'_'+(kind==='all'?'各單元總表':kind==='film'?'微電影劇本':kind==='travel'?'舊旅拍':UNIT_CONFIG[kind]?.name||kind)+'.xlsx';
+      XLSX.writeFile(wb,filename.replace(/[/\\:*?"<>|]/g,'_'));
+      scoreStatus77.textContent='已下載 '+filename+'。若有資料讀取問題，請查看「匯出說明」及各表讀取狀態。';
+    }catch(e){scoreStatus77.textContent='無法下載：'+(e.message||error77(e));}
+    finally{exporting77=false;buttons.forEach(b=>b.disabled=false)}
+  }
+  if(scoreSelect77){
+    $("#scoreExport77").onclick=()=>exportCenter77(scoreSelect77.value);
+    $("#scoreAll77").onclick=()=>exportCenter77('all');
+    window.courseScoreExport77=(kind)=>{document.querySelector('[data-work="scores"]')?.click();scoreSelect77.value=kind;return exportCenter77(kind)};
   }
 
   async function init(){

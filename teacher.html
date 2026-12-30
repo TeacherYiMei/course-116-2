@@ -189,7 +189,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <div id="loginError" class="error"></div><button id="loginBtn" class="primary">登入教師端</button>
 </section>
 <section id="dashboard" class="hidden">
-<nav id="teacherWorkTabs" aria-label="教師工作台" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" data-work="progress">學習進度</button><button type="button" data-work="scripts">劇本管理與下載</button><button type="button" data-work="ai40">微電影劇本評分</button><button type="button" data-work="groups">小組管理</button><button type="button" data-work="system">系統維護</button><a href="shared/film-materials.html?mode=teacher" style="display:inline-flex;align-items:center;padding:12px 18px;border:1px solid #b8a7ed;border-radius:10px;background:#f4efff;color:#4a3780;font-weight:700;text-decoration:none">📁 素材庫管理</a></nav>
+<nav id="teacherWorkTabs" aria-label="教師工作台" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><button type="button" data-work="progress">學習進度</button><button type="button" data-work="scores">成績下載中心</button><button type="button" data-work="scripts">劇本管理與下載</button><button type="button" data-work="ai40">微電影劇本評分</button><button type="button" data-work="groups">小組管理</button><button type="button" data-work="system">系統維護</button><a href="shared/film-materials.html?mode=teacher" style="display:inline-flex;align-items:center;padding:12px 18px;border:1px solid #b8a7ed;border-radius:10px;background:#f4efff;color:#4a3780;font-weight:700;text-decoration:none">📁 素材庫管理</a></nav>
 
 <div class="card">
 <div class="toolbar"><b>授權班級：</b><select id="classFilter"><option value="">全部班級</option></select>
@@ -200,7 +200,7 @@ dialog.manageDialog::backdrop{background:#22314a80}
 <style>
 #ai40{color:#19354a;background:#f4f8fb;padding:clamp(12px,2vw,28px)}#ai40 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#ai40 article,#ai40 form{background:white;padding:16px;border:1px solid #d4e0e8;border-radius:15px;margin:12px 0}#ai40 h2,#ai40 h3{margin:6px 0 10px}#ai40 :is(select,button,textarea){font:inherit;padding:9px 12px;border:1px solid #b6cbd9;border-radius:9px;background:white;color:#19354a}#ai40 button{font-weight:700;cursor:pointer}#ai40 button.primary{background:#146864;color:white}#ai40 button:disabled{opacity:.55;cursor:default}#ai40 summary{cursor:pointer;font-weight:bold;padding:10px 0}#ai40 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:10px}#ai40 .acts section{background:#eef5f6;border-radius:10px;padding:14px}#ai40 p{line-height:1.65;margin:6px 0}#ai40 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8;max-height:440px;overflow:auto;padding:12px;background:#f6f8fa}#ai40 textarea{width:100%;display:block;box-sizing:border-box;margin:6px 0 12px}#ai40 strong{color:#09655c}#ai40 label{display:block;margin:10px 0}#ai40 .warn{color:#98460a;font-weight:bold}
 </style>
-<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.75</small></h2>
+<h2>微電影劇本評分 <small style="font-size:15px;color:#146864">v18.77</small></h2>
 <p>選好班級就能下載，不必先評分。學生原稿與教師修正版分開保存。</p>
 <section style="background:white;border:1px solid #b3d9d3;border-radius:16px;padding:16px;margin:14px 0">
 <h3>完整劇本改寫與發布</h3><p>每幕 90 秒 · 校園幽默 · 伏筆與反轉　｜　可在下方「教師改稿設定」調整三幕地點與補充要求。</p>
@@ -243,7 +243,7 @@ setTimeout(()=>{const box=document.getElementById('status40');if(!box.dataset.bo
 <section><h3>三場景分工 · 10 分</h3><p>每幕導演 1 分、拍攝者 1 分、演員與劇中角色完整 1 分，三幕合計 9 分；三幕均完整另加 1 分。</p><p>依小組已儲存分工及現有組員名單檢核，未填或名單外座號不計分。無演員的特殊場景可由教師調整。</p></section>
 <section><h3>拍攝條件 · 30 分</h3><p>時間與節奏 10｜每幕約 90 秒</p><p>指定地點 5｜符合校園拍攝範圍</p><p>拍攝可行性 10｜符合實際人力、道具及安全</p><p>用語與態度 5｜適切尊重</p></section>
 </div>
-<p>系統以文字線索產生初估，不能真正判讀故事品質或排演效果。教師可逐項調整，總分自動更新；先依幕別拆分合稿。正文相同只算一次，分工分數保留，其餘得分乘以不同幕數 ÷ 3，四捨五入。單純缺幕仍待補稿。台詞以每秒 3.5 字估算，動作及停頓仍依原本規則，請排演核對。</p>
+<p>系統以文字線索產生初估，不能真正判讀故事品質或排演效果。教師可逐項調整，總分自動更新；先依幕別拆分合稿。正文相同只算一次，分工分數保留，其餘得分乘以不同幕數 ÷ 3，四捨五入。缺幕仍可計算及同步初評：已有正文依原分項計分，缺幕不加分，分工依實際填寫計分，並標記待補。完全無法辨識正文者不計總分。台詞以每秒 3.5 字估算，動作及停頓仍依原本規則，請排演核對。</p>
 <p>自動選稿逐幕採用共享稿、導演稿，再用組員稿補空幕。三幕都沒有可辨識內容時，才查上傳、送審及討論原稿。請核對分幕來源。可自行指定來源。個人草稿可能含不同構想，請核對原文。</p></details>
 <p>本機規則初評，僅供參考。請核對詞義、場地與排演時間。匯入建議後仍須教師確認發布。</p>
 
@@ -330,7 +330,7 @@ function gate(r){
  if(a.language==='待確認'||a.place==='未明'||a.flag)check.push(n+(a.flag?'請核對判定':'請核對場地或用語'))
  ;[a.seconds<90,a.place!=='未明'&&!a.parts[1],!a.possible,a.language==='疑似不雅用語'].forEach((v,i)=>{if(v)(needed[i]?miss:tips).push(n+judges[i])})
  }
- return {miss,tips,check,status:r.review.repeated?'需修改':check.length?'待教師確認':miss.length?'需修改':'通過'}
+ return {miss,tips,check,status:r.review.repeated||r.review.acts.some(a=>!a.exists)?'需修改':check.length?'待教師確認':miss.length?'需修改':'通過'}
 }
 function updateGate(r){
  if(!r.review)return
@@ -527,7 +527,7 @@ function refreshTotal55(v){
  v.before72=RUBRIC55.reduce((n,[key])=>n+v.rubric[key],0)
  const assignment=v.rubric.assignment
  v.distinct72=v.repeated?Math.max(1,v.acts.filter(a=>a.exists).length-(v.repeated==='三幕正文相同'?2:1)):3
- v.total=v.repeated?assignment+Math.round((v.before72-assignment)*v.distinct72/3):v.acts.every(a=>a.exists)?v.before72:null
+ v.total=!v.acts.some(a=>a.exists)?null:v.repeated?assignment+Math.round((v.before72-assignment)*v.distinct72/3):v.before72
  v.cut72=v.total==null?0:v.before72-v.total
  return v.total
 }
@@ -628,6 +628,11 @@ function evaluate(raw,g){
  }
  const v={acts,rubric,evidence,assignment,repeated:repeated71(sections72(['','','',raw],true)),adjusted:false,total:null};refreshTotal55(v);return v
 }
+function scoreLabel76(v,units=false){
+ if(v.total==null)return "尚無可評正文";
+ const filled=v.acts.filter(a=>a.exists).length;
+ return "初評 "+v.total+" / 100"+(units?" 分":"")+(filled<3?"（已評 "+filled+"/3 幕，待補稿）":"")
+}
 function deduction72(v){
  return v.repeated?v.repeated+'。原分 '+v.before72+'，分工 '+v.rubric.assignment+' 分保留，其餘按 '+v.distinct72+'/3 計算，扣 '+v.cut72+' 分，得 '+v.total+' 分。':''
 }
@@ -700,7 +705,7 @@ function summary52(r){
  if(!a.exists)return title+'｜尚未讀到完整劇本，請確認幕次與內容。｜'+assignmentText
  return [title,'估計 '+a.seconds+' 秒'+(a.seconds<90?'，差 '+(90-a.seconds)+' 秒':a.seconds===90?'，達到目標':'，多 '+(a.seconds-90)+' 秒'), '地點'+(a.inferred75?'推定為'+a.place+'，請核對':a.parts[1]?'符合':'待確認')+' · '+(a.possible?'動作可行':'動作待改')+' · '+(a.language==='未發現'?'用語合宜':'用語待確認'),assignmentText].join('｜')
  })
- return [(v.total==null?'缺幕，暫不計總分':'初評 '+v.total+' / 100 分')+'　'+r.source+(v.adjusted?'（教師已調整初評）':'（本機文字線索初估）'),rubricText55(v),...lines].join('\n')
+ return [scoreLabel76(v,true)+'　'+r.source+(v.adjusted?'（教師已調整初評）':'（本機文字線索初估）'),rubricText55(v),...lines].join('\n')
 }
 function cloudText57(r){
  const d=r.cloud57,raw=d?.summary||'',first=raw.split('\n')[0],m=first.match(/初評\s*(\d+)\s*\/\s*100/)
@@ -728,6 +733,7 @@ async function readCloud57(r){
 }
 async function publishOne57(r,advice,statusValue='需要修改',preserveAdvice=false){
  if(!ok(r)||!r.review)fail('班級或組別已變更，請重新評分。')
+ if(r.review.total==null)fail('尚無可評正文，未發布初評。')
 
  const ref=fs.doc(db,'filmScriptAssessments',r.id),gr=fs.doc(db,'filmGroups',r.id)
  const live=(await timed(fs.getDocFromServer(gr))).data()
@@ -754,7 +760,7 @@ async function publishOne57(r,advice,statusValue='需要修改',preserveAdvice=f
 }
 function publishError57(e){return e.code?.endsWith('permission-denied')?'無法同步新版評分：請確認 Firebase 已發布完整 v18.56 規則及教師授權。':error(e)}
 async function syncOne57(r){
- if(busy||!ok(r)||!r.review)return
+ if(busy||!ok(r)||r.review?.total==null)return
  if(!confirm('將 '+label(r)+' 本次初評 '+(r.review.total??'待補稿')+' 同步給學生？原有教師修正版不變。'))return
  lock(true);cls.disabled=true;stop.disabled=true
  try{await authorized(r.uid,r.cls);await publishOne57(r,local49(r),'需要修改',true);status.textContent=label(r)+' 已同步並確認雲端分數。'}
@@ -800,7 +806,7 @@ function list49(items,kind){
 $('quick49').onclick=()=>{
  if(busy)return
  if(!rows.some(r=>ok(r)&&r.review))return note49('請先按上方「全班一鍵評分」。')
- list49(rows.filter(r=>ok(r)&&r.review).map(r=>({r,text:local49(r)})),'本機初評')
+ list49(rows.filter(r=>ok(r)&&r.review?.total!=null).map(r=>({r,text:local49(r)})),'本機初評')
  $('optional51').open=true;fbPanel.scrollIntoView({behavior:'smooth',block:'start'})
 }
 $('send56').onclick=()=>$('quick49').click()
@@ -1100,14 +1106,14 @@ function mount(r,head){
  box.oninput=()=>{r.dirty=true;info.textContent='請確認內容後儲存。';mark()}
  const show=()=>{d.open=true;d.scrollIntoView({block:'start'})}
  r.generate=(batch)=>{
- if(!ok(r)||!r.review||r.review.total==null)return false
+ if(!ok(r)||!r.review||!r.review.acts.every(a=>a.exists))return false
  if(r.dirty||saved(r)?.text){
  if(batch||!confirm('要以學生原稿重建編輯區草稿嗎？已儲存的版本會保留到下次儲存。'))return false
  }
  const v=draft(r);if(!v)return false
  box.value=v;box.oninput();info.textContent='已依規則產生草稿，請檢查語意、場地與演出時間。';if(!batch)show();return true
  }
- if(r.review)btn(bar,'本機產生草稿',()=>{if(!r.generate(false)&&r.review.total==null)info.textContent='缺幕，請直接貼上完整劇本。'})
+ if(r.review)btn(bar,'本機產生草稿',()=>{if(!r.generate(false)&&!r.review.acts.every(a=>a.exists))info.textContent='缺幕，請直接貼上完整劇本。'})
  btn(bar,'儲存教師版',async()=>{
  if(!ok(r)||busy){info.textContent='請等評分完成並確認班級。';return}
  if(!box.value.trim()){info.textContent='請先輸入劇本。';return}
@@ -1617,14 +1623,14 @@ function draw(r){
  if(ok(r)&&r.state!=='等待評分'&&r.state!=='評閱中…')mount(r,head)
  if(r.assignment58){const a=r.assignment58;const line=el(p,'p','三場景分工檢核：'+a.points+' / 10 分｜'+a.rows.map(x=>'第'+x.number+'幕 '+assignmentLine58(x)).join('；'));line.style.cssText='padding:9px;background:#edf7f1;border-radius:8px;font-weight:700;color:#21675a'}
  if(!r.review){el(head,'span',r.state,'warn');if(r.retry)btn(head,'重試本組',async()=>{if(busy||!ok(r))return;lock(true);stop.disabled=true;await review(r);if(ok(r)){lock(false);summary()}});return}
- const v=r.review;const grade55=el(head,'strong',v.total===null?'缺幕，暫不計總分':'初評 '+v.total+' / 100');el(head,'span',r.source+(r.reused?' · 沿用評分':''));r.badge=el(head,'strong');r.notes=el(p,'p');updateGate(r)
+ const v=r.review;const grade55=el(head,'strong',scoreLabel76(v));el(head,'span',r.source+(r.reused?' · 沿用評分':''));r.badge=el(head,'strong');r.notes=el(p,'p');updateGate(r)
  r.cloudLabel57=el(head,'strong');paintCloud57(r);
  if(v.repeated){
   const warn=el(p,'p',deduction72(v)+' 請核對各幕來源，補上不同情節。','warn');r.warning72=warn
   warn.style.cssText='padding:12px;background:#fff1dd;color:#843f00;font-weight:bold'
   el(details(p,'比對分幕內容'),'pre',sections72(['','','',r.raw]).map((a,i)=>'第 '+(i+1)+' 幕\n'+a).join('\n\n'))
  }
- btn(head,'同步本組評分',()=>syncOne57(r),'primary')
+ btn(head,'同步本組評分',()=>syncOne57(r),'primary').disabled=v.total==null
  const d=details(p,v.acts.map(x=>!x.exists?'第'+x.number+'幕待補':'第'+x.number+'幕 '+x.seconds+' 秒'+(x.seconds<90?'（不足）':'')).join('　')+'　查看評語')
  const report=el(p,'p','指定地點 '+v.rubric.location+' / 5　'+v.acts.map(a=>'第'+a.number+'幕 '+(a.exists?a.placeNote:'缺正文')).join('　｜　'))
  report.style.cssText='background:#eff6fb;padding:10px;border-radius:8px'
@@ -1645,7 +1651,7 @@ function draw(r){
  el(cell,'p',key==='location'?'校門口、中廊、草地、排球場、籃球場':criterion);el(cell,'small',v.evidence[key])
  input.onchange=()=>{
  if(!ok(r)||busy||!setRubric55(v,key,input.value)){input.value=String(v.rubric[key]);return}
- if(v.repeated)r.warning72.textContent=deduction72(v);input.value=String(v.rubric[key]);if(key==='location')report.textContent=report.textContent.replace(/^指定地點 \d+/, '指定地點 '+v.rubric.location);grade55.textContent='初評 '+v.total+' / 100';rubricLine.textContent=rubricText55(v);all71.firstElementChild.textContent='三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整'
+ if(v.repeated)r.warning72.textContent=deduction72(v);input.value=String(v.rubric[key]);if(key==='location')report.textContent=report.textContent.replace(/^指定地點 \d+/, '指定地點 '+v.rubric.location);grade55.textContent=scoreLabel76(v);rubricLine.textContent=rubricText55(v);all71.firstElementChild.textContent='三幕整體內容｜'+(v.rubric.story+v.rubric.creativity)+' / 25　連讀與調整'
  modified.textContent='已由教師調整初評（此頁暫存），發布後才會更新學生回饋。'
  if(r.scorePreview55?.isConnected)r.scorePreview55.textContent=summary52(r);paintCloud57(r)
  }
@@ -1660,12 +1666,12 @@ function draw(r){
 }
 async function review(r){
  r.state='評閱中…';r.retry=false;draw(r)
- try{let d=await invoke(r,'review');if(!ok(r))return;Object.assign(r,d);r.state=d.empty?'待補稿':d.review.repeated?'已折算':d.review.total===null?'缺幕':'已評分'}
+ try{let d=await invoke(r,'review');if(!ok(r))return;Object.assign(r,d);r.state=d.empty?'待補稿':d.review.repeated?'已折算':d.review.total===null?'待補稿':d.review.acts.some(a=>!a.exists)?'已評分・缺幕待補':'已評分'}
  catch(e){r.retry=true;r.state=error(e)}
  if(ok(r)){await readDraft62(r);if(!ok(r))return;draw(r);if(r.review)await readCloud57(r)}
 }
-function summary(){status.textContent='通過 '+rows.filter(r=>r.review&&gate(r).status==='通過').length+' 組，待教師確認 '+rows.filter(r=>r.review&&gate(r).status==='待教師確認').length+' 組。共 '+rows.length+' 組，已評分 '+rows.filter(r=>r.review?.total!=null).length+' 組，其中重複已折算 '+rows.filter(r=>r.review?.repeated).length+' 組，缺幕或待補稿 '+rows.filter(r=>r.empty||r.review?.total===null&&!r.review?.repeated).length+' 組，失敗 '+rows.filter(r=>r.retry).length+' 組，未處理 '+rows.filter(r=>r.state==='等待評分').length+' 組。'}
-run.onclick=()=>{if(confirm('重新評分並同步給學生？跨幕重複會折算並更新原分數。現有教師修正版與已發布建議將保留。'))start('',false,true)}
+function summary(){status.textContent='通過 '+rows.filter(r=>r.review&&gate(r).status==='通過').length+' 組，待教師確認 '+rows.filter(r=>r.review&&gate(r).status==='待教師確認').length+' 組。共 '+rows.length+' 組，已評分 '+rows.filter(r=>r.review?.total!=null).length+' 組，其中重複已折算 '+rows.filter(r=>r.review?.repeated).length+' 組，已評分但缺幕 '+rows.filter(r=>r.review?.total!=null&&r.review.acts.some(a=>!a.exists)).length+' 組，無可評正文 '+rows.filter(r=>r.empty||r.review?.total===null).length+' 組，失敗 '+rows.filter(r=>r.retry).length+' 組，未處理 '+rows.filter(r=>r.state==='等待評分').length+' 組。'}
+run.onclick=()=>{if(confirm('重新評分並同步給學生？缺幕也會評分；跨幕重複會折算並更新原分數。現有教師修正版與已發布建議將保留。'))start('',false,true)}
 $('trial').onclick=()=>{const n=$('trialN').value;if(!/^[1-9]\d?$/.test(n)){status.textContent='請輸入組別';return}start(n)}
 async function start(n,loading=false,sync=false){
  if(busy)return
@@ -1692,7 +1698,7 @@ async function start(n,loading=false,sync=false){
  catch(e){if(ok(r)){r.cloudError57=publishError57(e);paintCloud57(r)}failed++}
  }
  }finally{cls.disabled=false}
- if(gen===token){summary();status.textContent+=' 同步成功 '+done+' 組，失敗 '+failed+' 組，缺幕或未評分略過 '+skipped+' 組。';status.scrollIntoView({block:'center'})}
+ if(gen===token){summary();status.textContent+=' 同步成功 '+done+' 組，失敗 '+failed+' 組，無可評正文或未評分略過 '+skipped+' 組。';status.scrollIntoView({block:'center'})}
  }else if(gen===token){if(rows.length){summary();if(!loading&&rows.some(r=>r.review))status.textContent+=' 試評／已停止：未自動發布，可按同步本組評分。';status.scrollIntoView({block:'center'})}else status.textContent='找不到指定組別，請確認班級及組號。'}
  }catch(e){if(gen===token)status.textContent=error(e)}finally{if(gen===token)lock(false)}
 }
@@ -1714,6 +1720,12 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 <section id="filmScriptGradeTeacher" class="card" style="border:3px solid #8195d5;border-radius:16px;padding:18px;margin:16px 0;background:#f4f7ff;scroll-margin-top:14px">
 <h2 style="margin:0 0 8px">📥 三場景劇本收件匣與教師評分</h2>
 <p style="margin:0 0 10px">選擇班級與小組，即可查看已儲存的劇本。</p>
+</section>
+<section id="workScores" class="card" data-work-hidden>
+<h2>成績下載中心</h2>
+<p>使用上方「授權班級」選擇班級；也可下載全部授權班級。各單元星星換算、微電影已發布初評與正式教師評分分開，不把未評分當成零分。</p>
+<div class="toolbar"><label for="scoreUnit77">選擇單元</label><select id="scoreUnit77"></select><button type="button" class="export" id="scoreExport77">下載選定單元 Excel</button><button type="button" class="primary" id="scoreAll77">下載所有單元 Excel（分工作表）</button></div>
+<p id="scoreStatus77" class="status" role="status" aria-live="polite">請選擇單元或下載全部成績。微電影可直接讀取已發布分數，不需重新評分。</p>
 </section>
 <div class="card" id="workProgress">
   <h2 style="margin:0 0 8px">📚 各單元學習進度</h2>
@@ -1891,13 +1903,13 @@ timed(init()).catch(()=>{initError='評分工具連線失敗，請檢查網路�
 <script src="shared/firebase-config.js?v=16.36"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="shared/password-reset-config.js?v=16.32"></script>
-<script src="shared/teacher-dashboard.js?v=18.21"></script>
+<script src="shared/teacher-dashboard.js?v=18.77"></script>
 <script type="module" src="shared/travel-teacher.js?v=16.95"></script>
 <script src="shared/film-group-teacher.js?v=18.20-unified" defer></script>
 <script src="shared/print41.js?v=18.59" defer></script>
-<script src="shared/film-teacher41.js?v=18.72" defer></script>
+<script src="shared/film-teacher41.js?v=18.77" defer></script>
 <style>
 #teacherWorkTabs button{border:1px solid #ced9e8;background:#fff;color:#263b55;padding:12px 18px;border-radius:10px;font-weight:700}#teacherWorkTabs button[aria-pressed=true]{background:#244e85;color:white}#dashboard [data-work-hidden]{display:none!important}#workGroups #filmGroupTeacher{display:block!important}#workGroups #filmGroupTeacher[hidden]{display:block!important}#workSystemActions{flex-wrap:wrap}#filmScriptGradeTeacher summary{cursor:pointer;font-weight:700}#filmScriptGradeTeacher section>details{background:white}#workGroups #filmGroupTeacher{border:0!important;margin:0!important;padding:0!important}
 </style><script>
-(()=>{const $=id=>document.getElementById(id);const nav=$('teacherWorkTabs'),progress=$('workProgress'),scripts=$('filmScriptGradeTeacher'),groups=$('workGroups'),system=$('workSystem'),history=$('workHistory'),summary=$('workSummary');groups.append($('filmGroupTeacher'));system.append(history);const tools=$('workSystemActions');tools.append($('trashStudentBtn'));const audit=document.querySelector('.auditLink');if(audit)tools.append(audit);const moveAudit=()=>{const b=$('integrityAuditBtn');if(b&&b.parentElement!==tools)tools.append(b);};new MutationObserver(moveAudit).observe($('refreshBtn').parentElement,{childList:true});moveAudit();function show(mode){for(const [el,on] of [[$('ai40'),mode==='ai40'],[progress,mode==='progress'],[scripts,mode==='scripts'],[groups,mode==='groups'],[system,mode==='system'],[summary,mode==='progress'],[$('exportBtn'),mode==='progress']]){el.toggleAttribute('data-work-hidden',!on);}groups.hidden=false;system.hidden=false;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.work===mode)));}nav.addEventListener('click',e=>{const b=e.target.closest('[data-work]');if(b)show(b.dataset.work);});function hash(){if(location.hash==='#filmScriptGradeTeacher')show('scripts');else if(location.hash==='#filmGroupTeacher')show('groups');}window.addEventListener('hashchange',hash);show('scripts');hash();})();
+(()=>{const $=id=>document.getElementById(id);const nav=$('teacherWorkTabs'),progress=$('workProgress'),scripts=$('filmScriptGradeTeacher'),groups=$('workGroups'),system=$('workSystem'),history=$('workHistory'),summary=$('workSummary');groups.append($('filmGroupTeacher'));system.append(history);const tools=$('workSystemActions');tools.append($('trashStudentBtn'));const audit=document.querySelector('.auditLink');if(audit)tools.append(audit);const moveAudit=()=>{const b=$('integrityAuditBtn');if(b&&b.parentElement!==tools)tools.append(b);};new MutationObserver(moveAudit).observe($('refreshBtn').parentElement,{childList:true});moveAudit();function show(mode){for(const [el,on] of [[$('ai40'),mode==='ai40'],[progress,mode==='progress'],[$('workScores'),mode==='scores'],[scripts,mode==='scripts'],[groups,mode==='groups'],[system,mode==='system'],[summary,mode==='progress'],[$('exportBtn'),mode==='progress']]){el.toggleAttribute('data-work-hidden',!on);}groups.hidden=false;system.hidden=false;nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.work===mode)));}nav.addEventListener('click',e=>{const b=e.target.closest('[data-work]');if(b)show(b.dataset.work);});function hash(){if(location.hash==='#filmScriptGradeTeacher')show('scripts');else if(location.hash==='#filmGroupTeacher')show('groups');}window.addEventListener('hashchange',hash);show('scripts');hash();})();
 </script></body></html>

@@ -1050,7 +1050,8 @@
   const scoreSelect77=$("#scoreUnit77"),scoreStatus77=$("#scoreStatus77");
   if(scoreSelect77){
     for(const [key,name] of SCORE_UNITS77)scoreSelect77.add(new Option(name,key));
-    scoreSelect77.add(new Option('微電影劇本｜小組與個人評分','film'));
+    scoreSelect77.add(new Option('微電影劇本｜總初評（簡明）','film'));
+    scoreSelect77.add(new Option('微電影劇本｜詳細評分與正式成績','filmDetail'));
     scoreSelect77.add(new Option('舊版旅拍｜技術檢測','travel'));
   }
   const numeric77=v=>typeof v==='number'&&Number.isFinite(v)?v:'';
@@ -1108,7 +1109,7 @@
     if(initial!=='')return {value:initial,source:'暫用已發布小組劇本初評（個人正式成績未完成）',formal,weighted,personal,level};
     return {value:'',source:'尚無已發布初評或教師成績',formal,weighted,personal,level};
   }
-  async function filmSheets77(wb,scope,rows,notes){
+  async function filmSheets77(wb,scope,rows,notes,mode='all'){
     const {docs,errors}=await readScope77(scope,'filmGroups');
     const groups=docs.filter(d=>d.data().members?.length).sort((a,b)=>String(a.data().className).localeCompare(String(b.data().className),'zh',{numeric:true})||Number(a.data().groupLabel)-Number(b.data().groupLabel));
     const bySeat=new Map();
@@ -1118,7 +1119,8 @@
       const batch=groups.slice(i,i+5);
       const results=await Promise.all(batch.map(async doc=>{
         const g=doc.data();
-        const [assessment,feedback,grade,ai,submission]=await Promise.all(['filmScriptAssessments','filmScriptFeedback','filmScriptGrades','filmScriptAIReviews','filmScriptSubmissions'].map(c=>readOne77(scope,c,doc.id)));
+        const skipped={data:null,error:''};
+        const [assessment,feedback,grade=skipped,ai=skipped,submission=skipped]=await Promise.all((mode==='film'?['filmScriptAssessments','filmScriptFeedback']:['filmScriptAssessments','filmScriptFeedback','filmScriptGrades','filmScriptAIReviews','filmScriptSubmissions']).map(c=>readOne77(scope,c,doc.id)));
         return {g,assessment,feedback,grade,ai,submission};
       }));
       scope.check();
@@ -1127,20 +1129,27 @@
         const diagnostics=[['新版初評',assessment],['舊版回饋',feedback],['正式教師評分',grade],['正式AI評審',ai],['送審',submission]].filter(([,x])=>x.error).map(([k,x])=>k+'：'+x.error);
         if(diagnostics.length)readIssues++;
         if(p.value!==''||numeric77(t.score)!==''||numeric77(a.total)!=='')scored++;
-        const base={'班級':String(g.className),'組別':String(g.groupLabel),'已發布劇本初評(100)':p.value,'初評來源':p.source,'幕次狀況':p.completion,'初評發布時間':fmtTime(p.time),...p.parts,'正式AI評審(100)':numeric77(a.total),'AI評審讀取狀態':scoreBadge77(ai.data,ai.error),'教師正式小組分數(100)':numeric77(t.score),'教師正式評分狀態':t.status||scoreBadge77(grade.data,grade.error),'教師正式評分時間':fmtTime(t.gradedAt),'送審狀態':submission.error||(!submission.data?'未送審':'已送審'),'讀取異常（不影響其他來源）':diagnostics.join('；'),'教師正式評分說明':t.feedback||''};
+        const initialStatus=p.value!==''?(p.completion.includes('待補稿')?p.completion:'已發布'):assessment.error||feedback.error?'初評未能確認':'尚無總初評';
+        const base={'班級':String(g.className),'組別':String(g.groupLabel),'小組劇本總初評(100)':p.value,'初評狀態':initialStatus,'已發布劇本初評(100)':p.value,'初評來源':p.source,'幕次狀況':p.completion,'初評發布時間':fmtTime(p.time),...p.parts,'正式AI評審(100)':numeric77(a.total),'AI評審讀取狀態':scoreBadge77(ai.data,ai.error),'教師正式小組分數(100)':numeric77(t.score),'教師正式評分狀態':t.status||scoreBadge77(grade.data,grade.error),'教師正式評分時間':fmtTime(t.gradedAt),'送審狀態':submission.error||(!submission.data?'未送審':'已送審'),'讀取異常（不影響其他來源）':diagnostics.join('；'),'教師正式評分說明':t.feedback||''};
         groupRows.push(base);
         for(const m of g.members||[]){
           const seat=String(m.seatNo||'').padStart(2,'0'),names=bySeat.get(String(g.className)+'/'+Number(seat));
           const name=names?.size===1?[...names][0]:names?.size>1?'姓名待核對':m.name||'';
           const individual=personalScriptScore78(t,p.value,seat);
-          individualRows.push({'班級':base['班級'],'組別':base['組別'],'座號':seat,'姓名':name,'身分':Number(m.seatNo)===Number(g.leaderSeatNo)||(!g.leaderSeatNo&&m.isLeader)?'組長':'組員','個人劇本總分(100)':individual.value,'個人劇本總分來源':individual.source,'已發布劇本初評(100)':p.value,'初評來源':p.source,'幕次狀況':p.completion,'正式AI評審(100)':numeric77(a.total),'教師正式小組分數(100)':numeric77(t.score),'小組加權80分':individual.weighted,'個人等第':individual.level,'個人20分':individual.personal,'正式個人總分(100)':individual.formal,'讀取異常':diagnostics.join('；')});
+          individualRows.push({'班級':base['班級'],'組別':base['組別'],'座號':seat,'姓名':name,'小組劇本總初評(100)':p.value,'初評狀態':initialStatus,'身分':Number(m.seatNo)===Number(g.leaderSeatNo)||(!g.leaderSeatNo&&m.isLeader)?'組長':'組員','個人劇本總分(100)':individual.value,'個人劇本總分來源':individual.source,'已發布劇本初評(100)':p.value,'初評來源':p.source,'幕次狀況':p.completion,'正式AI評審(100)':numeric77(a.total),'教師正式小組分數(100)':numeric77(t.score),'小組加權80分':individual.weighted,'個人等第':individual.level,'個人20分':individual.personal,'正式個人總分(100)':individual.formal,'讀取異常':diagnostics.join('；')});
         }
       }
       scoreStatus77.textContent='正在讀取微電影 '+Math.min(i+batch.length,groups.length)+' / '+groups.length+' 組…';
     }
-    addScoreSheet77(wb,'劇本小組評分',groupRows,errors.length?'小組資料無法完整讀取':'尚無小組');
     individualRows.sort((a,b)=>String(a['班級']).localeCompare(String(b['班級']),'zh',{numeric:true})||Number(a['座號'])-Number(b['座號'])||Number(a['組別'])-Number(b['組別']));
-    addScoreSheet77(wb,'劇本個人成績',individualRows,errors.length?'小組資料無法完整讀取':'尚無組員');
+    const groupSimple=groupRows.map(r=>({'班級':r['班級'],'組別':r['組別'],'小組劇本總初評(100)':r['小組劇本總初評(100)'],'初評狀態':r['初評狀態']}));
+    const individualSimple=individualRows.map(r=>({'班級':r['班級'],'座號':r['座號'],'姓名':r['姓名'],'組別':r['組別'],'小組劇本總初評(100)':r['小組劇本總初評(100)'],'初評狀態':r['初評狀態']}));
+    addScoreSheet77(wb,'小組劇本總初評',groupSimple,errors.length?'小組資料無法完整讀取':'尚無小組');
+    addScoreSheet77(wb,'學生劇本初評',individualSimple,errors.length?'小組資料無法完整讀取':'尚無組員');
+    if(mode==='filmDetail'){
+      addScoreSheet77(wb,'劇本小組評分明細',groupRows,errors.length?'小組資料無法完整讀取':'尚無小組');
+      addScoreSheet77(wb,'劇本正式個人成績',individualRows,errors.length?'小組資料無法完整讀取':'尚無組員');
+    }
     notes.push({'項目':'微電影劇本','結果':groups.length+' 組，'+scored+' 組有可讀分數','說明':(errors.length?'部分班級讀取失敗；':'')+(readIssues?readIssues+' 組有至少一項來源未能讀取；':'')+'個人劇本總分優先採正式個人總分；尚未完成個人參與評分時，暫用教師小組分數或已發布小組初評，並標示來源。正式個人總分仍須小組80%與個人20分皆已評。未評分及讀取失敗不補零。'});
     return individualRows;
   }
@@ -1165,7 +1174,7 @@
       scope.check();
       const wb=XLSX.utils.book_new(),notes=[];
       const unitKeys=kind==='all'?SCORE_UNITS77.map(([k])=>k):SCORE_UNITS77.some(([k])=>k===kind)?[kind]:[];
-      const wantFilm=kind==='all'||kind==='film',wantTravel=kind==='all'||kind==='travel';
+      const wantFilm=kind==='all'||kind==='film'||kind==='filmDetail',wantTravel=kind==='all'||kind==='travel';
       let rows=rosterRows77(scope),overviewRows=null;
       if(unitKeys.length){
         scoreStatus77.textContent='正在更新各單元學習紀錄…';
@@ -1183,7 +1192,7 @@
         }
       }
       let filmRows=[];
-      if(wantFilm)filmRows=await filmSheets77(wb,scope,rows,notes);
+      if(wantFilm)filmRows=await filmSheets77(wb,scope,rows,notes,kind);
       if(overviewRows){
         const matched=new Map();
         for(const f of filmRows){
@@ -1195,6 +1204,7 @@
         for(const r of overviewRows){
           const key=r['班級']+'/'+Number(r['座號']), list=matched.get(key)||[];
           const item=list.length===1&&count.get(key)===1?list[0]:null;
+          r['微電影小組劇本總初評(100)']=item?.['小組劇本總初評(100)']??'';
           r['微電影劇本個人總分(100)']=item?.['個人劇本總分(100)']??'';
           r['微電影劇本個人總分來源']=item?.['個人劇本總分來源']??(list.length>1||count.get(key)>1?'班級座號重複，請核對名單':'未找到可讀小組資料');
         }
@@ -1203,10 +1213,10 @@
       }
       if(wantTravel)await travelSheet77(wb,scope,notes);
       scope.check();
-      addScoreSheet77(wb,'匯出說明',notes);
-      const filename='116_成績_'+(selected?selected+'班':'全部授權班級')+'_'+(kind==='all'?'各單元總表':kind==='film'?'微電影劇本':kind==='travel'?'舊旅拍':UNIT_CONFIG[kind]?.name||kind)+'.xlsx';
+      if(kind!=='film'||notes.some(n=>String(n['說明']).includes('部分班級讀取失敗'))||!wb.SheetNames?.length)addScoreSheet77(wb,'匯出說明',notes);
+      const filename='116_成績_'+(selected?selected+'班':'全部授權班級')+'_'+(kind==='all'?'各單元總表':kind==='film'?'小組劇本總初評':kind==='filmDetail'?'微電影詳細評分':kind==='travel'?'舊旅拍':UNIT_CONFIG[kind]?.name||kind)+'.xlsx';
       XLSX.writeFile(wb,filename.replace(/[/\\:*?"<>|]/g,'_'));
-      scoreStatus77.textContent='已下載 '+filename+'。若有資料讀取問題，請查看「匯出說明」及各表讀取狀態。';
+      scoreStatus77.textContent='已下載 '+filename+'。未有總初評者保留空白，請查看初評狀態。';
     }catch(e){scoreStatus77.textContent='無法下載：'+(e.message||error77(e));}
     finally{exporting77=false;buttons.forEach(b=>b.disabled=false)}
   }

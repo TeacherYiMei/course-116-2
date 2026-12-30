@@ -1167,7 +1167,7 @@
     if(!window.XLSX){scoreStatus77.textContent='Excel 元件未載入，請重新整理後再試。';return}
     const owner=auth?.currentUser?.uid,selected=$("#classFilter").value;
     if(!owner||!teacherProfile){scoreStatus77.textContent='請先登入教師帳號。';return}
-    exporting77=true;const buttons=[$("#scoreExport77"),$("#scoreAll77")];buttons.forEach(b=>b.disabled=true);
+    exporting77=true;const buttons=[$("#scoreExport77"),$("#scoreFirst81"),$("#scoreSecond81")].filter(Boolean);buttons.forEach(b=>b.disabled=true);
     try{
       const p=await mods.fs.getDocFromServer(mods.fs.doc(db,'teachers',owner));
       const profile=p.data(),admin=profile?.role==='admin',classes=Array.isArray(profile?.classes)?profile.classes.map(String):[];
@@ -1175,9 +1175,11 @@
       const scope={selected,admin,classes,can:c=>(!selected||String(c)===selected)&&(admin||classes.includes(String(c))),check:()=>{if(auth?.currentUser?.uid!==owner||$("#classFilter").value!==selected)throw Error('登入或班級已變更，請重新下載。')}};
       scope.check();
       const wb=XLSX.utils.book_new(),notes=[];
-      const unitKeys=kind==='all'?SCORE_UNITS77.map(([k])=>k):SCORE_UNITS77.some(([k])=>k===kind)?[kind]:[];
-      const summaryMode=kind==='all'||unitKeys.length>0;
-      const wantFilm=kind==='all'||kind==='film'||kind==='filmDetail';
+      const semester=kind==='first'?'11601':kind==='second'?'11602':null;
+      const unitKeys=semester==='11601'?SCORE_UNITS77.filter(([k])=>!SECOND_UNITS.includes(k)).map(([k])=>k):semester==='11602'?SCORE_UNITS77.filter(([k])=>SECOND_UNITS.includes(k)).map(([k])=>k):kind==='all'?SCORE_UNITS77.map(([k])=>k):SCORE_UNITS77.some(([k])=>k===kind)?[kind]:[];
+      const summaryMode=!!semester||kind==='all'||unitKeys.length>0;
+      const includeFilm=kind==='first'||kind==='all';
+      const wantFilm=includeFilm||kind==='film'||kind==='filmDetail';
       let rows=rosterRows77(scope),overviewRows=null,activeColumns=[],zeroColumns=[],warnings=[];
       const ident=r=>String(r['班級'])+'/'+Number(r['座號']);
       if(summaryMode){
@@ -1198,9 +1200,9 @@
         if(unitKeys.includes('knowledge')&&legacyKnowledgeError)warnings.push('知識闖關舊站讀取異常，請核對該單元。');
       }
       let filmRows=[];
-      if(wantFilm)filmRows=await filmSheets77(wb,scope,rows,notes,kind==='all'?'summary':kind);
+      if(wantFilm)filmRows=await filmSheets77(wb,scope,rows,notes,includeFilm?'summary':kind);
       if(overviewRows){
-        if(kind==='all'){
+        if(includeFilm){
           const matched=new Map(),count=new Map();
           for(const f of filmRows){const key=ident(f),list=matched.get(key)||[];list.push(f);matched.set(key,list)}
           for(const r of overviewRows)count.set(ident(r),(count.get(ident(r))||0)+1);
@@ -1218,20 +1220,33 @@
         }
         scope.check();
         if(!activeColumns.length)throw Error('所選範圍沒有非零單元總分，未產生空白成績表。'+warnings.join(' '));
-        addScoreSheet77(wb,'各單元成績總表',overviewRows);
+        // v18.81: consistent score columns across the requested classes, one worksheet per class.
+        const groupsByClass=new Map();
+        for(const r of overviewRows){
+          const cls=r['班級'];
+          if(!groupsByClass.has(cls))groupsByClass.set(cls,[]);
+          groupsByClass.get(cls).push(r);
+        }
+        for(const [cls,classRows] of groupsByClass){
+          const base=(cls+'班').replace(/[\[\]:*?\/\\]/g,'_').slice(0,31)||'班級';
+          let sheetName=base,n=2;
+          while(wb.SheetNames.includes(sheetName)){const suffix='_'+n++;sheetName=base.slice(0,31-suffix.length)+suffix;}
+          addScoreSheet77(wb,sheetName,classRows);
+        }
       }
       if(kind==='travel')await travelSheet77(wb,scope,notes);
       scope.check();
       if(!summaryMode&&(kind!=='film'||notes.some(n=>String(n['說明']).includes('部分班級讀取失敗'))||!wb.SheetNames?.length))addScoreSheet77(wb,'匯出說明',notes);
-      const filename='116_成績_'+(selected?selected+'班':'全部授權班級')+'_'+(kind==='all'?'各單元總表':kind==='film'?'小組劇本總初評':kind==='filmDetail'?'微電影詳細評分':kind==='travel'?'舊旅拍':UNIT_CONFIG[kind]?.name||kind)+'.xlsx';
+      const filename='116_成績_'+(selected?selected+'班':'全部授權班級')+'_'+(kind==='first'?'116-1_上學期各單元總分':kind==='second'?'116-2_下學期各單元總分':kind==='all'?'各單元總表':kind==='film'?'小組劇本總初評':kind==='filmDetail'?'微電影詳細評分':kind==='travel'?'舊旅拍':UNIT_CONFIG[kind]?.name||kind)+'.xlsx';
       XLSX.writeFile(wb,filename.replace(/[/\\:*?"<>|]/g,'_'));
-      scoreStatus77.textContent=summaryMode?'已下載 '+filename+'：'+activeColumns.length+' 個非零單元，已略過 '+zeroColumns.length+' 個全零或無分數單元。'+warnings.join(' '):'已下載 '+filename+'。未有總初評者保留空白，請查看初評狀態。';
+      scoreStatus77.textContent=summaryMode?'已下載 '+filename+'：'+wb.SheetNames.length+' 個班級分頁，'+activeColumns.length+' 個非零單元，已略過 '+zeroColumns.length+' 個全零或無分數單元。'+warnings.join(' '):'已下載 '+filename+'。未有總初評者保留空白，請查看初評狀態。';
     }catch(e){scoreStatus77.textContent='無法下載：'+(e.message||error77(e));}
     finally{exporting77=false;buttons.forEach(b=>b.disabled=false)}
   }
   if(scoreSelect77){
     $("#scoreExport77").onclick=()=>exportCenter77(scoreSelect77.value);
-    $("#scoreAll77").onclick=()=>exportCenter77('all');
+    $("#scoreFirst81").onclick=()=>exportCenter77('first');
+    $("#scoreSecond81").onclick=()=>exportCenter77('second');
     window.courseScoreExport77=(kind)=>{document.querySelector('[data-work="scores"]')?.click();scoreSelect77.value=kind;return exportCenter77(kind)};
   }
 
